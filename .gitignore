@@ -1,0 +1,69 @@
+# JavaScript / TypeScript dependencies and build output
+node_modules/
+dist/
+coverage/
+.vite/
+*.tsbuildinfo
+/vite.config.js
+/vite.config.d.ts
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Rust / Tauri build output (Cargo.lock is intentionally tracked)
+target/
+src-tauri/target/
+src-tauri/gen/
+
+# Environment, credentials, signing keys, and local package auth
+.env
+.env.*
+!.env.example
+.npmrc
+*.pem
+*.key
+*.pfx
+*.p12
+*.cer
+*.crt
+credentials*.json
+credential*.json
+secrets*.json
+secret*.json
+*token*.json
+
+# IEC project files, local databases, imports, attachments, and customer data
+*.iecproj
+*.iecproj.*
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+local-data/
+private-data/
+customer-data/
+client-data/
+imports/
+attachments/
+exports/
+reports/
+
+# Temporary files and local backups
+tmp/
+temp/
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*.log
+
+# IDE and operating-system metadata
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini

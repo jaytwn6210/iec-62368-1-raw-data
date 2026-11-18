@@ -1,0 +1,15 @@
+# SQLite 關係模型
+
+核心鏈：
+
+`projects → project_editions` 及 `projects → project_test_items → test_runs → measurement_groups → measurement_values`
+
+規則鏈：
+
+`test_item_families → test_item_revisions → measurement_definitions / calculation_rules → evaluation_results`
+
+證據與治理：
+
+`projects → attachments / import_records / audit_logs / signoffs`
+
+所有主要記錄採 UUIDv4；外鍵開啟、時間使用 RFC 3339 UTC、排序採 `sort_order`，作廢採 `voided_at/by/reason`，不做物理刪除。詳見 `src-tauri/migrations/0001_initial.sql`。

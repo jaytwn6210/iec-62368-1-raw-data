@@ -1,0 +1,25 @@
+# 架構設計
+
+## 邊界
+
+- `src/domain`：不依賴 UI 或儲存媒介的案件、版本、測項與資料組模型。
+- `src/data`：專案狀態持久化介面。瀏覽器開發模式使用 localStorage；Tauri 模式改由 Rust command + SQLite 實作。
+- `src/features`：版本選擇、測項選擇、工作區與資料組管理。
+- `src/templates/<template>`：各測試章節可獨立完成的編輯器／結果元件；由 `templates/registry.ts` 掛入共用工作區。
+- `src/components`：採 shadcn Sidebar-09 的雙層 sidebar/inset 結構與共用 UI primitive。
+- `src/layouts/MainPageTemplate.tsx`：整合專案工具列、雙側欄、測項標題與固定工作頁籤的主頁模板；測項模板只注入內容。
+- `src-tauri/src`：檔案對話框、SQLite migration、原子存檔、完整性檢查、匯入雜湊及稽核邊界。
+
+## 跨版本模型
+
+`TestItemFamily` 是穩定的概念識別，不以條款號碼命名。每個 `TestItemRevision` 綁定 edition，保存條款、欄位、單位、規則與適用條件。`sharing_mode`：
+
+1. `shared_method`：方法與規則共用。
+2. `shared_raw_separate_evaluation`：共用原始數據，各版本獨立計算與判定。
+3. `edition_specific`：方法或資料結構不同，記錄亦分離。
+
+未經審核的限制值只允許 `rule_status = demo`，UI 必須明示不可作合規用途。
+
+## 儲存與鎖定
+
+案件以 UUID 識別。簽核後的 revision immutable；後續修改複製成新 revision。所有新增、修改、軟刪除、匯入、簽核與輸出都寫入 append-only audit log。顯示名稱與排序只屬可變屬性。
