@@ -59,10 +59,41 @@ cargo check --manifest-path src-tauri/Cargo.toml
 - 修改資料 schema 時必須提供 migration 與向後相容策略。
 - 未實際通過的檢查必須如實回報原因，不得宣稱成功。
 
-## Git 規範
+## Git／GitHub 版本管理規範
 
-- `main` 保存可建置版本；初始提交後使用 `feat/`、`fix/`、`docs/`、`chore/` 分支並以 Pull Request 合併。
-- Commit message 採 Conventional Commits，內容保持單一目的且易於審查。
-- 不得 force-push `main`，不得改寫使用者已建立的 commit。
-- Commit 前檢查 staged manifest、secret／客戶資料、`git diff --cached --check` 與必要測試。
-- 產生物、快取、環境設定及本機資料不得以 `git add -f` 強制加入。
+以下規範適用於所有後續開發工作，不需要使用者重複提醒。
+
+### 開發前
+
+- 開始修改前必須執行唯讀檢查，確認目前 Git 狀態及所在 branch。
+- 必須確認是否存在尚未提交的修改；既有修改一律視為使用者資料，不得擅自覆蓋、還原、移除或混入無關 commit。
+- 重大功能、架構調整或跨檔案修改前，必須從最新的 `main` 建立獨立 branch。
+- Branch 依目的命名：`feat/<short-name>`、`fix/<short-name>`、`docs/<short-name>` 或 `chore/<short-name>`。
+- `main` 只保存經確認的正式版本；不得直接在 `main` 上進行功能或文件修改。
+- 若工作目錄不乾淨、branch 來源不明或既有修改與需求重疊，必須先停止並向使用者說明，不得自行處置。
+
+### 開發中
+
+- 僅修改本次需求直接相關的程式碼、測試與文件，保留所有無關變更。
+- 不得破壞或改變既有正常運作功能；必要的相容性調整必須一併測試。
+- 每完成一項可獨立驗證的功能，必須執行相應的 typecheck、單元測試、build 或桌面端檢查。
+- 必須保留完整且可審查的程式修改紀錄；不得以重寫歷史方式隱藏失敗或中間決策。
+- Commit 內容保持單一目的；產生物、快取、環境設定及本機資料不得以 `git add -f` 強制加入。
+
+### 開發完成後
+
+- 必須確認新增功能與既有功能均可正常運作，並如實記錄未通過或無法執行的檢查。
+- 涉及測試資料時，必須確認計算邏輯、版本別判定條件、完整精度保存及操作介面符合需求。
+- Commit 前必須檢查 staged manifest、secret／客戶資料、`git diff --cached --check` 及必要測試結果。
+- 建立 Git commit 時採 Conventional Commits 格式，冒號後以繁體中文清楚描述本次修改，例如：`feat: 新增溫升測試模板`。
+- 完成修改時同步更新相關 README、架構文件、資料模型、migration 或版本紀錄；沒有受影響的文件不得為了湊變更而修改。
+- 完成後先向使用者回報 branch、commit、檔案清單、測試結果及已知限制。
+- 只有在使用者明確確認後，才可將 branch 合併至 `main` 並 Push 至 GitHub；確認前不得自行執行 merge 或 push。
+
+### 安全限制
+
+- 不得擅自刪除 branch、tag、commit、reflog 或任何歷史版本。
+- 不得擅自執行 force push、`git reset --hard`、破壞性 checkout、rebase 或其他會改寫歷史的操作。
+- 不得擅自還原、覆蓋、stash、移動或提交使用者尚未提交的修改。
+- 不得將客戶資料、機密文件、`.iecproj`、資料庫、匯入檔、附件、報告、帳號、密碼、token、憑證或私鑰提交或 Push 至 GitHub。
+- 不得降低 GitHub Repository 的 private visibility、擴大存取權限或新增協作者，除非使用者明確要求並確認。
