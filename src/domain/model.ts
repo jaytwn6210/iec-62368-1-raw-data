@@ -92,6 +92,17 @@ export function previewProject(): ProjectState {
   const project = newProject();
   const groupId = uid();
   const pendingGroupId = uid();
+  const plugTorqueRows = ["輸出朝下", "輸出朝上", "輸出朝右"].map((eutPosition, index) => ({
+    id: uid(),
+    sequence: index + 1,
+    eutPosition,
+    weightN: "1.75",
+    startPositionCm: "",
+    endPositionCm: "",
+    displacementM: "",
+    calculatedMomentNm: "",
+    limitNm: "0.25",
+  }));
   return {
     ...project,
     fileName: "IEC-62368-1-主頁預覽.iecproj",
@@ -105,16 +116,15 @@ export function previewProject(): ProjectState {
           id: groupId,
           name: "Test Run 1",
           sortOrder: 0,
-          rows: [
-            { id: uid(), sequence: 1, eutPosition: "正面朝上", weightN: "1.75", startPositionCm: "10", endPositionCm: "20", displacementM: "0.1", calculatedMomentNm: "0.175", limitNm: "0.25", verdict: "PASS" },
-            { id: uid(), sequence: 2, eutPosition: "側面朝上", weightN: "1.75", startPositionCm: "0", endPositionCm: "20", displacementM: "0.2", calculatedMomentNm: "0.35", limitNm: "0.25", verdict: "FAIL" },
-          ],
+          rows: plugTorqueRows,
         },
         {
           id: uid(),
           name: "Test Run 2",
           sortOrder: 1,
-          rows: [{ id: uid(), sequence: 1, eutPosition: "", weightN: "1.75", startPositionCm: "", endPositionCm: "", displacementM: "", calculatedMomentNm: "", limitNm: "0.25" }],
+          rows: ["輸出朝下", "輸出朝上", "輸出朝右"].map((eutPosition, index) => ({
+            id: uid(), sequence: index + 1, eutPosition, weightN: "1.75", startPositionCm: "", endPositionCm: "", displacementM: "", calculatedMomentNm: "", limitNm: "0.25",
+          })),
         },
       ],
       "family-temperature-rise": [

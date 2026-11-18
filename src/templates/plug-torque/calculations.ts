@@ -2,6 +2,7 @@ import { uid, type MeasurementRow } from "../../domain/model";
 
 export const PLUG_TORQUE_WEIGHT_N = "1.75";
 export const PLUG_TORQUE_LIMIT_NM = "0.25";
+export const PLUG_TORQUE_DEFAULT_POSITIONS = ["輸出朝下", "輸出朝上", "輸出朝右"] as const;
 
 interface DecimalValue {
   coefficient: bigint;
@@ -80,11 +81,11 @@ export function recalculatePlugTorqueRow(row: MeasurementRow): MeasurementRow {
   };
 }
 
-export function createPlugTorqueRow(sequence: number): MeasurementRow {
+export function createPlugTorqueRow(sequence: number, eutPosition = ""): MeasurementRow {
   return {
     id: uid(),
     sequence,
-    eutPosition: "",
+    eutPosition,
     weightN: PLUG_TORQUE_WEIGHT_N,
     startPositionCm: "",
     endPositionCm: "",
@@ -94,4 +95,8 @@ export function createPlugTorqueRow(sequence: number): MeasurementRow {
     verdict: undefined,
     note: "",
   };
+}
+
+export function createInitialPlugTorqueRows(): MeasurementRow[] {
+  return PLUG_TORQUE_DEFAULT_POSITIONS.map((position, index) => createPlugTorqueRow(index + 1, position));
 }

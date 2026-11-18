@@ -15,7 +15,7 @@ export function PendingTestEditor({ group, activeItemId, selectedEditions }: Tem
     </div>
     <div className="pending-template-intro">
       <ClipboardList size={22} />
-      <div><strong>此 Test Run 已獨立建立</strong><p>目前只保存 Test Run 的新增、切換、命名、排序與作廢狀態。取得表格、欄位、公式、限制值及 Word 範本後，再加入此測項的正式資料頁。</p></div>
+      <div><strong>此 Test Run 已獨立建立</strong><p>目前只保存 Test Run 的新增、切換、命名、排序與刪除狀態。取得表格、欄位、公式、限制值及 Word 範本後，再加入此測項的正式資料頁。</p></div>
     </div>
     <div className="revision-list">
       {revisions.map((revision) => <article key={revision.edition}>
