@@ -128,4 +128,21 @@ button { cursor: pointer; }
 .audit-list { background: white; border: 1px solid var(--border); border-radius: 9px; }
 .audit-list > div { min-height: 48px; padding: 9px 12px; display: grid; grid-template-columns: 150px 180px 1fr 70px; align-items: center; gap: 10px; border-bottom: 1px solid #edf0ef; font-size: 12px; }
 .audit-list time, .audit-list code { color: var(--muted); font-size: 11px; }
+.word-export-panel { display: grid; gap: 15px; }
+.word-export-notice { border-left: 3px solid #d09a45; background: #fff8ec; color: #76501c; padding: 11px 13px; font-size: 12px; }
+.word-document-card { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 14px; align-items: center; background: white; border: 1px solid var(--border); border-radius: 9px; padding: 16px; }
+.word-document-icon { width: 44px; height: 44px; border-radius: 9px; display: grid; place-items: center; color: #245b98; background: #edf4fb; }
+.word-document-detail { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.word-document-detail strong { font-size: 14px; }
+.word-document-detail span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 12px; }
+.word-document-detail small { color: #829089; font-size: 11px; }
+.word-document-actions { display: flex; gap: 7px; }
+.word-export-summary { display: grid; grid-template-columns: 105px 1fr; gap: 8px 16px; padding: 16px; border: 1px solid var(--border); border-radius: 9px; background: #fafcfb; font-size: 12px; }
+.word-export-summary span { color: var(--muted); }
+.word-export-feedback { border-radius: 7px; padding: 11px 13px; font-size: 12px; }
+.word-export-feedback.success { color: #155b45; background: #e9f7f1; border: 1px solid #b9ddcf; }
+.word-export-feedback.error { color: #8c2929; background: #fff0f0; border: 1px solid #ebc1c1; }
+.word-export-feedback.info { color: #46534d; background: #f1f4f2; border: 1px solid #dce3df; }
+.word-export-footer { display: flex; align-items: center; justify-content: space-between; gap: 20px; border-top: 1px solid var(--border); padding-top: 15px; }
+.word-export-footer p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
 @media (max-width: 1180px) { .workspace { grid-template-columns: 210px 210px minmax(0,1fr); } .topbar-editions, .offline-indicator { display: none; } }

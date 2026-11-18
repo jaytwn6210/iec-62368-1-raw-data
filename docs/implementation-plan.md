@@ -18,11 +18,13 @@
 
 - Blade securement、溫升虛擬化測點、PS Fault/Annex Q.1 條件矩陣、M.4 Drop 匯入模板。
 - 受審核的 edition revision、版本別公式與判定引擎。
+- 隨各測項定義並驗證獨立 Word field mapping；完成 Content Control、bookmark 與表格儲存格定位器。
 
 ## M3 稽核與輸出
 
 - 簽核鎖定、修訂分支、稽核檢視。
 - Excel/PDF 摘要與附件封存；輸出可重現但永不取代專案檔。
+- Word DOCX 在同目錄暫存副本完成局部更新及驗證後原子替換，並記錄 mapping 版本與匯出結果。
 
 ## 仍缺資料
 

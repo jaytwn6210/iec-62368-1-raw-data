@@ -6,6 +6,7 @@ describe("project snapshot reopen", () => {
   it("preserves editions, selected item, raw value, void metadata and audit events", () => {
     const project = newProject();
     project.selectedEditions = ["2", "3", "4"];
+    project.wordExport = { documentPath: "C:\\reports\\result.docx", documentName: "result.docx", selectedAt: "2026-11-13T07:00:00.000Z" };
     project.selectedTestItemIds = ["family-plug-torque"];
     project.groupsByTestItem["family-plug-torque"] = [{
       id: uid(), name: "Test Run 1", sortOrder: 0,
@@ -17,6 +18,7 @@ describe("project snapshot reopen", () => {
     const reopened = deserializeProject(serializeProject(project));
     expect(reopened).toEqual(project);
     expect(reopened.groupsByTestItem["family-plug-torque"][0].rows[0].torqueNm).toBe("0.123456789");
+    expect(reopened.wordExport?.documentPath).toBe("C:\\reports\\result.docx");
   });
 
   it("rejects unsupported snapshots", () => {

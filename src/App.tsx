@@ -6,6 +6,7 @@ import { deserializeProject, loadProject, saveProject, serializeProject } from "
 import { Badge, Button, EmptyState, Input } from "./components/ui";
 import { TEMPLATE_REGISTRY } from "./templates/registry";
 import { MainPageTemplate, type WorkspaceTab } from "./layouts/MainPageTemplate";
+import { WordExportPanel } from "./word-export/WordExportPanel";
 
 const EDITIONS: Edition[] = ["2", "3", "4"];
 type View = "editions" | "items" | "workspace";
@@ -99,6 +100,7 @@ export function App() {
             {tab === "results" && <NoticePanel title="計算結果尚未啟用">正式公式與限制值尚未提供。結果會保留完整精度與規則版本，不會只保存畫面四捨五入值。</NoticePanel>}
             {tab === "evaluations" && <EditionEvaluations editions={project.selectedEditions} />}
             {tab === "attachments" && <NoticePanel title="附件與原始檔">桌面版將把附件、原始匯入檔及 SHA-256 保存於同一個 .iecproj。MVP UI 尚未接上檔案選擇器。</NoticePanel>}
+            {tab === "word-export" && <WordExportPanel familyId={activeItem.id} editions={project.selectedEditions} testRuns={groups.filter((group) => !group.voidedAt)} project={project} update={update} />}
             {tab === "history" && <AuditLog project={project} />}
           </>}
         </MainPageTemplate>

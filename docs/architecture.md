@@ -9,6 +9,8 @@
 - `src/components`：採 shadcn Sidebar-09 的雙層 sidebar/inset 結構與共用 UI primitive。
 - `src/layouts/MainPageTemplate.tsx`：整合專案工具列、雙側欄、測項標題與固定工作頁籤的主頁模板；測項模板只注入內容。
 - `src-tauri/src`：檔案對話框、SQLite migration、原子存檔、完整性檢查、匯入雜湊及稽核邊界。
+- `src/word-export`：共用 Word 設定介面與依 family 註冊的欄位 mapping；測項模板不直接存取 Word。
+- `src-tauri/src` 的 Word 邊界只接受已解析的寫入操作，負責 DOCX package 驗證、鎖定檢查與未來的原子替換。
 
 ## 跨版本模型
 
@@ -19,6 +21,10 @@
 3. `edition_specific`：方法或資料結構不同，記錄亦分離。
 
 未經審核的限制值只允許 `rule_status = demo`，UI 必須明示不可作合規用途。
+
+## Word 匯出
+
+Word 路徑屬專案層級設定，所有測項共用。各測項以 `familyId` 在 mapping registry 註冊資料轉換，不得把測項欄位判斷放入共用寫入器。沒有 mapping 時前後端均拒絕寫入；詳細契約與安全限制見 `docs/word-export.md`。
 
 ## 儲存與鎖定
 

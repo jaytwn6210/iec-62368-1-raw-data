@@ -28,8 +28,10 @@ describe("MainPageTemplate", () => {
     expect(screen.getByText("案件 A.iecproj")).toBeTruthy();
     expect(screen.getByText("資料組側欄")).toBeTruthy();
     expect(screen.getByText("測項模板內容")).toBeTruthy();
-    expect(screen.getAllByRole("tab")).toHaveLength(5);
+    expect(screen.getAllByRole("tab")).toHaveLength(6);
     fireEvent.click(screen.getByRole("tab", { name: "計算結果" }));
     expect(onTabChange).toHaveBeenCalledWith("results");
+    fireEvent.click(screen.getByRole("tab", { name: "Word 匯出" }));
+    expect(onTabChange).toHaveBeenCalledWith("word-export");
   });
 });

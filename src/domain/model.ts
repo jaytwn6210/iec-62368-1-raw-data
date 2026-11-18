@@ -46,6 +46,7 @@ export interface ProjectState {
   activeTestItemId?: string;
   activeGroupId?: string;
   groupsByTestItem: Record<string, MeasurementGroup[]>;
+  wordExport?: import("./word-export").WordExportSettings;
   audit: AuditEvent[];
   updatedAt: string;
 }
@@ -60,6 +61,7 @@ export function newProject(): ProjectState {
     selectedEditions: [],
     selectedTestItemIds: [],
     groupsByTestItem: {},
+    wordExport: {},
     audit: [],
     updatedAt: new Date().toISOString(),
   };

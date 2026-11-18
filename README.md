@@ -14,6 +14,7 @@ Windows 單機、離線優先的 IEC 62368-1 測試資料管理桌面程式。�
 - 測試資料、計算結果、各版本判定、附件及修改歷程頁籤。
 - `.iecproj` 單一 SQLite 專案檔、原子儲存、匯入雜湊及稽核資料表的後端骨架。
 - 瀏覽器開發模式的本機快照保存與重新開啟測試。
+- 共用 Word DOCX 選擇、檢查、重設與各測項欄位 mapping registry 骨架；實際寫入位置尚未設定。
 
 ## 架構
 
@@ -36,6 +37,7 @@ Tauri / Rust
 - [`data-model.md`](docs/data-model.md)
 - [`project-format.md`](docs/project-format.md)
 - [`implementation-plan.md`](docs/implementation-plan.md)
+- [`word-export.md`](docs/word-export.md)
 
 ## 開發環境
 
