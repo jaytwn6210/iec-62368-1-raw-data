@@ -15,13 +15,22 @@ export interface TestItemDefinition {
 export interface MeasurementRow {
   id: string;
   sequence: number;
-  torqueNm: string;
-  note: string;
+  eutPosition?: string;
+  weightN?: string;
+  startPositionCm?: string;
+  endPositionCm?: string;
+  displacementM?: string;
+  calculatedMomentNm?: string;
+  limitNm?: string;
+  verdict?: "PASS" | "FAIL";
+  torqueNm?: string;
+  note?: string;
 }
 
 export interface MeasurementGroup {
   id: string;
   name: string;
+  eutDescription?: string;
   sortOrder: number;
   rows: MeasurementRow[];
   voidedAt?: string;
@@ -84,15 +93,15 @@ export function previewProject(): ProjectState {
           name: "Test Run 1",
           sortOrder: 0,
           rows: [
-            { id: uid(), sequence: 1, torqueNm: "0.42", note: "示範原始值" },
-            { id: uid(), sequence: 2, torqueNm: "0.45", note: "示範原始值" },
+            { id: uid(), sequence: 1, eutPosition: "正面朝上", weightN: "1.75", startPositionCm: "10", endPositionCm: "20", displacementM: "0.1", calculatedMomentNm: "0.175", limitNm: "0.25", verdict: "PASS" },
+            { id: uid(), sequence: 2, eutPosition: "側面朝上", weightN: "1.75", startPositionCm: "0", endPositionCm: "20", displacementM: "0.2", calculatedMomentNm: "0.35", limitNm: "0.25", verdict: "FAIL" },
           ],
         },
         {
           id: uid(),
           name: "Test Run 2",
           sortOrder: 1,
-          rows: [{ id: uid(), sequence: 1, torqueNm: "", note: "" }],
+          rows: [{ id: uid(), sequence: 1, eutPosition: "", weightN: "1.75", startPositionCm: "", endPositionCm: "", displacementM: "", calculatedMomentNm: "", limitNm: "0.25" }],
         },
       ],
     },

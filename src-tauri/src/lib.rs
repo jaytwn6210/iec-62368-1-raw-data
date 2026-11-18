@@ -3,13 +3,14 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
     fs::{self, File, OpenOptions},
+    io::{Read, Write},
     path::{Path, PathBuf},
     sync::Mutex,
     time::UNIX_EPOCH,
 };
 use tauri::{Manager, State};
 use uuid::Uuid;
-use zip::ZipArchive;
+use zip::{write::SimpleFileOptions, ZipArchive, ZipWriter};
 
 struct AppState {
     autosave_path: Mutex<Option<PathBuf>>,
@@ -28,9 +29,51 @@ struct WordDocumentInfo {
 #[serde(rename_all = "camelCase")]
 struct WordWriteOperation {
     field_key: String,
-    target: Value,
+    target: WordFieldTarget,
     value: String,
     format: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(tag = "kind")]
+enum WordFieldTarget {
+    #[serde(rename = "content_control")]
+    ContentControl { tag: String },
+    #[serde(rename = "bookmark")]
+    Bookmark { name: String },
+    #[serde(rename = "table_rows")]
+    TableRows {
+        #[serde(rename = "tableIndex")]
+        table_index: usize,
+        #[serde(rename = "dataStartRowIndex")]
+        data_start_row_index: usize,
+        #[serde(rename = "minimumDataRows")]
+        minimum_data_rows: usize,
+        #[serde(rename = "requiredDataRows")]
+        required_data_rows: usize,
+        #[serde(rename = "templateRowIndex")]
+        template_row_index: usize,
+        #[serde(rename = "footerRowCount")]
+        footer_row_count: usize,
+    },
+    #[serde(rename = "table_cell")]
+    TableCell {
+        #[serde(rename = "tableIndex")]
+        table_index: usize,
+        #[serde(rename = "rowIndex")]
+        row_index: usize,
+        #[serde(rename = "columnIndex")]
+        column_index: usize,
+        #[serde(rename = "expandRows")]
+        expand_rows: Option<WordRowExpansion>,
+    },
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct WordRowExpansion {
+    template_row_index: usize,
+    insert_before_last_row: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -63,6 +106,302 @@ impl WordExportError {
             message: message.into(),
         }
     }
+}
+
+struct DocxEntry {
+    name: String,
+    bytes: Vec<u8>,
+    compression: zip::CompressionMethod,
+    unix_mode: Option<u32>,
+    is_directory: bool,
+}
+
+fn is_tag_boundary(byte: Option<u8>) -> bool {
+    byte.is_some_and(|value| value == b'>' || value == b'/' || value.is_ascii_whitespace())
+}
+
+fn find_element_ranges(xml: &str, tag: &str, range: std::ops::Range<usize>) -> Vec<(usize, usize)> {
+    let open_pattern = format!("<w:{tag}");
+    let close_pattern = format!("</w:{tag}>");
+    let bytes = xml.as_bytes();
+    let mut result = Vec::new();
+    let mut cursor = range.start;
+
+    while cursor < range.end {
+        let Some(relative_start) = xml[cursor..range.end].find(&open_pattern) else {
+            break;
+        };
+        let start = cursor + relative_start;
+        let boundary_index = start + open_pattern.len();
+        if !is_tag_boundary(bytes.get(boundary_index).copied()) {
+            cursor = boundary_index;
+            continue;
+        }
+        let Some(relative_open_end) = xml[boundary_index..range.end].find('>') else {
+            break;
+        };
+        let open_end = boundary_index + relative_open_end + 1;
+        if bytes.get(open_end.saturating_sub(2)) == Some(&b'/') {
+            result.push((start, open_end));
+            cursor = open_end;
+            continue;
+        }
+
+        let mut depth = 1usize;
+        let mut scan = open_end;
+        let mut element_end = None;
+        while scan < range.end {
+            let next_open = xml[scan..range.end]
+                .find(&open_pattern)
+                .map(|position| scan + position);
+            let next_close = xml[scan..range.end]
+                .find(&close_pattern)
+                .map(|position| scan + position);
+            match (next_open, next_close) {
+                (_, None) => break,
+                (Some(open), Some(close))
+                    if open < close
+                        && is_tag_boundary(bytes.get(open + open_pattern.len()).copied()) =>
+                {
+                    depth += 1;
+                    scan = open + open_pattern.len();
+                }
+                (_, Some(close)) => {
+                    depth -= 1;
+                    scan = close + close_pattern.len();
+                    if depth == 0 {
+                        element_end = Some(scan);
+                        break;
+                    }
+                }
+            }
+        }
+        if let Some(end) = element_end {
+            result.push((start, end));
+            cursor = end;
+        } else {
+            break;
+        }
+    }
+    result
+}
+
+fn escape_xml_text(value: &str) -> String {
+    value
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+}
+
+fn ensure_table_row(
+    xml: &mut String,
+    table_index: usize,
+    row_index: usize,
+    expansion: Option<&WordRowExpansion>,
+) -> Result<(), WordExportError> {
+    loop {
+        let tables = find_element_ranges(xml, "tbl", 0..xml.len());
+        let table = tables.get(table_index).copied().ok_or_else(|| {
+            WordExportError::new(
+                "mapping_target_missing",
+                format!("找不到 Word 表格索引 {table_index}。"),
+            )
+        })?;
+        let rows = find_element_ranges(xml, "tr", table.0..table.1);
+        let needs_expansion = expansion.is_some_and(|rule| {
+            rule.insert_before_last_row && row_index >= rows.len().saturating_sub(1)
+        });
+        if row_index < rows.len() && !needs_expansion {
+            return Ok(());
+        }
+        let rule = expansion.ok_or_else(|| {
+            WordExportError::new(
+                "mapping_target_missing",
+                format!("Word 表格缺少資料列索引 {row_index}。"),
+            )
+        })?;
+        if !rule.insert_before_last_row || rows.len() < 2 {
+            return Err(WordExportError::new(
+                "mapping_target_missing",
+                "Word 動態資料列設定無效。",
+            ));
+        }
+        let template = rows.get(rule.template_row_index).copied().ok_or_else(|| {
+            WordExportError::new("mapping_target_missing", "找不到可複製的 Word 範本資料列。")
+        })?;
+        let cloned_row = xml[template.0..template.1].to_owned();
+        let insertion_index = rows.last().expect("rows length checked").0;
+        xml.insert_str(insertion_index, &cloned_row);
+    }
+}
+
+fn resize_table_data_rows(
+    xml: &mut String,
+    table_index: usize,
+    data_start_row_index: usize,
+    minimum_data_rows: usize,
+    required_data_rows: usize,
+    template_row_index: usize,
+    footer_row_count: usize,
+) -> Result<(), WordExportError> {
+    let desired_data_rows = minimum_data_rows.max(required_data_rows);
+    loop {
+        let tables = find_element_ranges(xml, "tbl", 0..xml.len());
+        let table = tables.get(table_index).copied().ok_or_else(|| {
+            WordExportError::new(
+                "mapping_target_missing",
+                format!("找不到 Word 表格索引 {table_index}。"),
+            )
+        })?;
+        let rows = find_element_ranges(xml, "tr", table.0..table.1);
+        if rows.len() < data_start_row_index + footer_row_count {
+            return Err(WordExportError::new(
+                "mapping_target_missing",
+                "Word 表格列結構與 mapping 不相容。",
+            ));
+        }
+        let current_data_rows = rows.len() - data_start_row_index - footer_row_count;
+        if current_data_rows == desired_data_rows {
+            return Ok(());
+        }
+        if current_data_rows < desired_data_rows {
+            let template = rows.get(template_row_index).copied().ok_or_else(|| {
+                WordExportError::new("mapping_target_missing", "找不到可複製的 Word 範本資料列。")
+            })?;
+            let insertion_row_index = rows.len() - footer_row_count;
+            let insertion_index = rows[insertion_row_index].0;
+            let cloned_row = xml[template.0..template.1].to_owned();
+            xml.insert_str(insertion_index, &cloned_row);
+            continue;
+        }
+
+        let remove_start_row = data_start_row_index + desired_data_rows;
+        let remove_end_row = data_start_row_index + current_data_rows - 1;
+        xml.replace_range(rows[remove_start_row].0..rows[remove_end_row].1, "");
+    }
+}
+
+fn replace_cell_text(
+    xml: &mut String,
+    table_index: usize,
+    row_index: usize,
+    column_index: usize,
+    expansion: Option<&WordRowExpansion>,
+    value: &str,
+) -> Result<(), WordExportError> {
+    ensure_table_row(xml, table_index, row_index, expansion)?;
+    let tables = find_element_ranges(xml, "tbl", 0..xml.len());
+    let table = tables[table_index];
+    let rows = find_element_ranges(xml, "tr", table.0..table.1);
+    let row = rows[row_index];
+    let cells = find_element_ranges(xml, "tc", row.0..row.1);
+    let cell = cells.get(column_index).copied().ok_or_else(|| {
+        WordExportError::new(
+            "mapping_target_missing",
+            format!("Word 表格第 {row_index} 列缺少第 {column_index} 欄。"),
+        )
+    })?;
+    let text_nodes = find_element_ranges(xml, "t", cell.0..cell.1);
+    let escaped = escape_xml_text(value);
+
+    if text_nodes.is_empty() {
+        if value.is_empty() {
+            return Ok(());
+        }
+        if let Some(position) = xml[cell.0..cell.1].rfind("</w:p>") {
+            xml.insert_str(
+                cell.0 + position,
+                &format!("<w:r><w:t xml:space=\"preserve\">{escaped}</w:t></w:r>"),
+            );
+            return Ok(());
+        }
+        let paragraph_start = xml[cell.0..cell.1]
+            .rfind("<w:p")
+            .map(|position| cell.0 + position)
+            .ok_or_else(|| {
+                WordExportError::new("mapping_target_missing", "Word 儲存格內沒有可寫入的段落。")
+            })?;
+        let self_close = xml[paragraph_start..cell.1]
+            .find("/>")
+            .map(|position| paragraph_start + position)
+            .ok_or_else(|| {
+                WordExportError::new("mapping_target_missing", "Word 儲存格段落結構無效。")
+            })?;
+        xml.replace_range(
+            self_close..self_close + 2,
+            &format!("><w:r><w:t xml:space=\"preserve\">{escaped}</w:t></w:r></w:p>"),
+        );
+        return Ok(());
+    }
+
+    for (index, node) in text_nodes.iter().enumerate().rev() {
+        let open_end = xml[node.0..node.1]
+            .find('>')
+            .map(|position| node.0 + position + 1)
+            .ok_or_else(|| WordExportError::new("invalid_document", "Word 文字節點結構無效。"))?;
+        let close_start = xml[open_end..node.1]
+            .rfind("</w:t>")
+            .map(|position| open_end + position)
+            .ok_or_else(|| WordExportError::new("invalid_document", "Word 文字節點結構無效。"))?;
+        xml.replace_range(
+            open_end..close_start,
+            if index == 0 { &escaped } else { "" },
+        );
+    }
+    Ok(())
+}
+
+fn read_docx_entries(path: &Path) -> Result<Vec<DocxEntry>, WordExportError> {
+    let file = File::open(path)
+        .map_err(|error| WordExportError::new("invalid_document", error.to_string()))?;
+    let mut archive = ZipArchive::new(file)
+        .map_err(|error| WordExportError::new("invalid_document", error.to_string()))?;
+    let mut entries = Vec::with_capacity(archive.len());
+    for index in 0..archive.len() {
+        let mut entry = archive
+            .by_index(index)
+            .map_err(|error| WordExportError::new("invalid_document", error.to_string()))?;
+        let mut bytes = Vec::new();
+        entry
+            .read_to_end(&mut bytes)
+            .map_err(|error| WordExportError::new("invalid_document", error.to_string()))?;
+        entries.push(DocxEntry {
+            name: entry.name().to_owned(),
+            bytes,
+            compression: entry.compression(),
+            unix_mode: entry.unix_mode(),
+            is_directory: entry.is_dir(),
+        });
+    }
+    Ok(entries)
+}
+
+fn write_docx_entries(path: &Path, entries: &[DocxEntry]) -> Result<(), WordExportError> {
+    let file = File::create_new(path)
+        .map_err(|error| WordExportError::new("write_failed", error.to_string()))?;
+    let mut writer = ZipWriter::new(file);
+    for entry in entries {
+        let mut options = SimpleFileOptions::default().compression_method(entry.compression);
+        if let Some(mode) = entry.unix_mode {
+            options = options.unix_permissions(mode);
+        }
+        if entry.is_directory {
+            writer
+                .add_directory(entry.name.as_str(), options)
+                .map_err(|error| WordExportError::new("write_failed", error.to_string()))?;
+        } else {
+            writer
+                .start_file(entry.name.as_str(), options)
+                .map_err(|error| WordExportError::new("write_failed", error.to_string()))?;
+            writer
+                .write_all(&entry.bytes)
+                .map_err(|error| WordExportError::new("write_failed", error.to_string()))?;
+        }
+    }
+    writer
+        .finish()
+        .map_err(|error| WordExportError::new("write_failed", error.to_string()))?;
+    Ok(())
 }
 
 fn inspect_docx(path: &Path) -> Result<WordDocumentInfo, WordExportError> {
@@ -137,7 +476,8 @@ fn inspect_word_document(path: String) -> Result<WordDocumentInfo, WordExportErr
 
 #[tauri::command]
 fn write_word_document(request: WordExportRequest) -> Result<WordExportResult, WordExportError> {
-    inspect_docx(Path::new(&request.document_path))?;
+    let target = PathBuf::from(&request.document_path);
+    inspect_docx(&target)?;
     if request.operations.is_empty() {
         return Err(WordExportError::new(
             "mapping_not_configured",
@@ -145,21 +485,180 @@ fn write_word_document(request: WordExportRequest) -> Result<WordExportResult, W
         ));
     }
 
-    // 本階段先固定安全邊界：實際 OOXML 定位器會隨第一個測項 mapping 一併實作及驗證。
-    // 在定位器尚未通過測試前，後端不得以文字搜尋或重建整份 DOCX 的方式冒險寫檔。
-    let operation = &request.operations[0];
-    let _reserved_mapping_contract = (
-        &request.family_id,
-        &request.mapping_version,
-        &operation.field_key,
-        &operation.target,
-        &operation.value,
-        &operation.format,
-    );
-    Err(WordExportError::new(
-        "mapping_not_configured",
-        "此測試項目的 DOCX 定位器尚未實作，Word 文件未被修改。",
-    ))
+    if request.family_id.trim().is_empty() || request.mapping_version.trim().is_empty() {
+        return Err(WordExportError::new(
+            "mapping_not_configured",
+            "Word mapping 識別資訊不完整。",
+        ));
+    }
+    let updated_fields = request
+        .operations
+        .iter()
+        .filter(|operation| matches!(&operation.target, WordFieldTarget::TableCell { .. }))
+        .count();
+
+    let mut entries = read_docx_entries(&target)?;
+    let document = entries
+        .iter_mut()
+        .find(|entry| entry.name == "word/document.xml")
+        .ok_or_else(|| WordExportError::new("invalid_document", "DOCX 缺少 word/document.xml。"))?;
+    let mut document_xml = String::from_utf8(document.bytes.clone()).map_err(|_| {
+        WordExportError::new("invalid_document", "word/document.xml 不是有效的 UTF-8。")
+    })?;
+
+    for operation in &request.operations {
+        match &operation.target {
+            WordFieldTarget::TableRows {
+                table_index,
+                data_start_row_index,
+                minimum_data_rows,
+                required_data_rows,
+                template_row_index,
+                footer_row_count,
+            } => {
+                resize_table_data_rows(
+                    &mut document_xml,
+                    *table_index,
+                    *data_start_row_index,
+                    *minimum_data_rows,
+                    *required_data_rows,
+                    *template_row_index,
+                    *footer_row_count,
+                )?;
+            }
+            WordFieldTarget::TableCell {
+                table_index,
+                row_index,
+                column_index,
+                expand_rows,
+            } => {
+                replace_cell_text(
+                    &mut document_xml,
+                    *table_index,
+                    *row_index,
+                    *column_index,
+                    expand_rows.as_ref(),
+                    &operation.value,
+                )?;
+            }
+            WordFieldTarget::ContentControl { tag } => {
+                return Err(WordExportError::new(
+                    "mapping_target_unsupported",
+                    format!(
+                        "欄位 {} 使用尚未啟用的 Content Control tag：{tag}。",
+                        operation.field_key
+                    ),
+                ));
+            }
+            WordFieldTarget::Bookmark { name } => {
+                return Err(WordExportError::new(
+                    "mapping_target_unsupported",
+                    format!(
+                        "欄位 {} 使用尚未啟用的 Bookmark：{name}。",
+                        operation.field_key
+                    ),
+                ));
+            }
+        }
+        let _display_format = &operation.format;
+    }
+    document.bytes = document_xml.into_bytes();
+
+    let parent = target
+        .parent()
+        .ok_or_else(|| WordExportError::new("write_failed", "Word 文件路徑無效。"))?;
+    let file_name = target
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("document.docx");
+    let operation_id = Uuid::new_v4();
+    let temp = parent.join(format!(".{file_name}.tmp-{operation_id}.docx"));
+    let backup = parent.join(format!(".{file_name}.bak-{operation_id}.docx"));
+
+    if let Err(error) = write_docx_entries(&temp, &entries) {
+        let _ = fs::remove_file(&temp);
+        return Err(error);
+    }
+    if let Err(error) = inspect_docx(&temp) {
+        let _ = fs::remove_file(&temp);
+        return Err(WordExportError::new(
+            "write_failed",
+            format!("暫存 DOCX 驗證失敗：{}", error.message),
+        ));
+    }
+
+    fs::rename(&target, &backup).map_err(|error| {
+        WordExportError::new(
+            "document_locked",
+            format!("無法建立 Word 安全備份：{error}"),
+        )
+    })?;
+    if let Err(error) = fs::rename(&temp, &target) {
+        let _ = fs::rename(&backup, &target);
+        let _ = fs::remove_file(&temp);
+        return Err(WordExportError::new(
+            "write_failed",
+            format!("無法替換 Word 文件：{error}"),
+        ));
+    }
+    let _ = fs::remove_file(&backup);
+
+    let completed_at = std::time::SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_secs().to_string())
+        .unwrap_or_else(|_| "0".to_owned());
+    Ok(WordExportResult {
+        document_path: request.document_path,
+        updated_fields,
+        completed_at,
+    })
+}
+
+#[cfg(test)]
+mod word_export_tests {
+    use super::{replace_cell_text, resize_table_data_rows, WordRowExpansion};
+
+    fn sample_xml() -> String {
+        "<w:document><w:body><w:tbl><w:tr><w:tc><w:p><w:r><w:t>Other</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:tbl><w:tr><w:tc><w:p><w:r><w:t>Header</w:t></w:r></w:p></w:tc><w:tc><w:p/></w:tc></w:tr><w:tr><w:tc><w:p/></w:tc><w:tc><w:p><w:r><w:t>1.75</w:t></w:r></w:p></w:tc></w:tr><w:tr><w:tc><w:p/></w:tc><w:tc><w:p/></w:tc></w:tr><w:tr><w:tc><w:p><w:r><w:t>Footer</w:t></w:r></w:p></w:tc><w:tc><w:p/></w:tc></w:tr></w:tbl></w:body></w:document>".to_owned()
+    }
+
+    #[test]
+    fn writes_text_into_an_empty_table_cell() {
+        let mut xml = sample_xml();
+        replace_cell_text(&mut xml, 1, 1, 0, None, "Vertical & Top").unwrap();
+        assert!(xml.contains("Vertical &amp; Top"));
+        assert!(xml.contains("Other"));
+    }
+
+    #[test]
+    fn clones_a_template_row_before_the_footer() {
+        let mut xml = sample_xml();
+        replace_cell_text(
+            &mut xml,
+            1,
+            3,
+            0,
+            Some(&WordRowExpansion {
+                template_row_index: 2,
+                insert_before_last_row: true,
+            }),
+            "Added row",
+        )
+        .unwrap();
+        assert!(xml.find("Added row").unwrap() < xml.find("Footer").unwrap());
+    }
+
+    #[test]
+    fn resizes_only_the_data_row_region() {
+        let mut xml = sample_xml();
+        resize_table_data_rows(&mut xml, 1, 1, 2, 4, 2, 1).unwrap();
+        assert_eq!(
+            super::find_element_ranges(&xml, "tr", 0..xml.len()).len(),
+            7
+        );
+        assert!(xml.contains("Header"));
+        assert!(xml.contains("Footer"));
+    }
 }
 
 fn open_database(path: &Path) -> Result<Connection, String> {

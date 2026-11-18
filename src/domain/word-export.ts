@@ -10,7 +10,22 @@ export interface WordExportSettings {
 export type WordFieldTarget =
   | { kind: "content_control"; tag: string }
   | { kind: "bookmark"; name: string }
-  | { kind: "table_cell"; tableIndex: number; rowIndex: number; columnIndex: number };
+  | {
+      kind: "table_rows";
+      tableIndex: number;
+      dataStartRowIndex: number;
+      minimumDataRows: number;
+      requiredDataRows: number;
+      templateRowIndex: number;
+      footerRowCount: number;
+    }
+  | {
+      kind: "table_cell";
+      tableIndex: number;
+      rowIndex: number;
+      columnIndex: number;
+      expandRows?: { templateRowIndex: number; insertBeforeLastRow: true };
+    };
 
 export interface WordWriteOperation {
   fieldKey: string;

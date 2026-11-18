@@ -10,11 +10,11 @@ Windows 單機、離線優先的 IEC 62368-1 測試資料管理桌面程式。�
 - IEC 第 2、3、4 版複選與測項篩選。
 - Sidebar-09 概念的雙層側欄：測試項目與資料組。
 - 資料組單筆／批次新增、複製、改名、排序與保留原因的軟刪除模型。
-- 4.7 Plug torque 示範模板與可插拔測項 template registry。
+- 4.7 Plug torque：EUT Description、獨立 Test Run、A/B 位移、完整精度 moment、PASS/FAIL 與流程圖。
 - 測試資料、計算結果、各版本判定、附件及修改歷程頁籤。
 - `.iecproj` 單一 SQLite 專案檔、原子儲存、匯入雜湊及稽核資料表的後端骨架。
 - 瀏覽器開發模式的本機快照保存與重新開啟測試。
-- 共用 Word DOCX 選擇、檢查、重設與各測項欄位 mapping registry 骨架；實際寫入位置尚未設定。
+- 共用 Word DOCX 選擇、檢查、原子寫入與各測項欄位 mapping registry；4.7 已設定 EUT position 與 moment mapping。
 
 ## 架構
 
@@ -38,6 +38,7 @@ Tauri / Rust
 - [`project-format.md`](docs/project-format.md)
 - [`implementation-plan.md`](docs/implementation-plan.md)
 - [`word-export.md`](docs/word-export.md)
+- [`plug-torque.md`](docs/plug-torque.md)
 
 ## 開發環境
 

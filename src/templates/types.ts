@@ -9,4 +9,5 @@ export interface TemplateEditorProps {
 export interface TestTemplateModule {
   familyId: string;
   editor: React.ComponentType<TemplateEditorProps>;
+  createInitialRows?: () => MeasurementGroup["rows"];
 }

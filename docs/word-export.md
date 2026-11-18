@@ -4,7 +4,7 @@
 
 專案層級只指定一次共用 `.docx` 文件。所有測試項目透過各自的 `WordFieldMapping`，把 Test Run 資料轉換成共用寫入操作；測項模板不得自行讀寫檔案。
 
-目前階段完成檔案選擇、路徑保存、重設、DOCX 結構及可寫性檢查、mapping registry、Tauri command 邊界、結果／錯誤 UI 與稽核事件。實際 OOXML 寫入定位器須隨第一個測項 mapping 一併實作及使用人工測試 DOCX 驗證；在此之前後端會拒絕寫入，確保原文件不被修改。
+目前已完成檔案選擇、路徑保存、重設、DOCX 結構及可寫性檢查、mapping registry、表格儲存格定位、動態資料列、同目錄暫存 DOCX、重新驗證、原子替換、結果／錯誤 UI 與稽核事件。Content Control 與 bookmark 定位型別已預留，但在個別定位器完成測試前會由後端拒絕使用。
 
 ## 分層
 
@@ -20,7 +20,7 @@
 - `src/word-export/mapping-registry.ts`：唯一的 mapping 登錄點。沒有 mapping 時必須在寫檔前停止。
 - `src/data/word-export.ts`：檔案選擇與 Tauri command adapter。
 - `src/word-export/WordExportPanel.tsx`：共用設定、檢查、重設與結果介面。
-- `src-tauri/src/lib.rs`：DOCX package 驗證及未來的原子寫入邊界。
+- `src-tauri/src/lib.rs`：DOCX package 驗證、表格儲存格局部更新與原子寫入邊界。
 
 ## Mapping 契約
 
@@ -37,7 +37,7 @@
 - 僅支援 `.docx`，不使用 Word COM 或舊版 `.doc`。
 - 瀏覽器預覽不得取得或模擬本機完整路徑；選檔與寫入只在 Tauri 桌面版啟用。
 - 沒有 mapping、沒有 Test Run、文件無效或不可寫入時不得修改文件。
-- 正式寫入器必須在同目錄暫存副本上更新，驗證 ZIP／OOXML 後再替換目標；失敗時保留原檔。
+- 寫入器在同目錄暫存副本上更新，驗證 ZIP／OOXML 後再替換目標；失敗時還原或保留原檔。
 - 寫入只能觸及 mapping 指定節點，不得以全文件文字取代或重建整份 DOCX。
 - 稽核只記錄動作、測項、mapping 版本及結果；不得把 Word 文件提交至 Git。
 

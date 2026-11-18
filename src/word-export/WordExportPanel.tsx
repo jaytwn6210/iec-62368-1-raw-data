@@ -133,7 +133,7 @@ export function WordExportPanel({ familyId, editions, testRuns, project, update 
     {feedback && <div className={`word-export-feedback ${feedback.tone}`} role="status">{feedback.message}</div>}
 
     <div className="word-export-footer">
-      <p>未設定 Mapping 時會在寫檔前停止，不會修改 Word。實際欄位位置將隨各測項分別定義。</p>
+      <p>{mapping ? "寫入時只更新此測項 Mapping 指定的 Word 欄位；其他內容與版面保持不變。" : "未設定 Mapping 時會在寫檔前停止，不會修改 Word。實際欄位位置將隨各測項分別定義。"}</p>
       <Button disabled={busy || !desktop || !settings.documentPath || !testRuns.some((run) => !run.voidedAt)} onClick={() => void exportCurrentItem()}><FileOutput size={15} />寫入目前測項</Button>
     </div>
   </div>;

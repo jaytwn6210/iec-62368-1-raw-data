@@ -1,8 +1,11 @@
 import type { WordFieldMapping, WordMappingContext, WordExportRequest } from "../domain/word-export";
 import { WordExportIssue } from "../domain/word-export";
+import { plugTorqueWordMapping } from "../templates/plug-torque/word-mapping";
 
 // 各測項完成設計後，僅在此註冊自己的 mapping。現階段刻意不放入實際寫入位置。
-export const WORD_FIELD_MAPPINGS: Record<string, WordFieldMapping> = {};
+export const WORD_FIELD_MAPPINGS: Record<string, WordFieldMapping> = {
+  [plugTorqueWordMapping.familyId]: plugTorqueWordMapping,
+};
 
 export function getWordFieldMapping(familyId: string): WordFieldMapping | undefined {
   return WORD_FIELD_MAPPINGS[familyId];

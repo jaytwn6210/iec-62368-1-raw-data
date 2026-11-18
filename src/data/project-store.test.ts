@@ -24,4 +24,31 @@ describe("project snapshot reopen", () => {
   it("rejects unsupported snapshots", () => {
     expect(() => deserializeProject('{"schemaVersion":99}')).toThrow(/不支援/);
   });
+
+  it("preserves plug torque EUT description, raw positions and full precision result", () => {
+    const project = newProject();
+    project.groupsByTestItem["family-plug-torque"] = [{
+      id: uid(),
+      name: "Test Run 1",
+      eutDescription: "Type A enclosure",
+      sortOrder: 0,
+      rows: [{
+        id: uid(),
+        sequence: 1,
+        eutPosition: "Vertical",
+        weightN: "1.75",
+        startPositionCm: "0",
+        endPositionCm: "14.29",
+        displacementM: "0.1429",
+        calculatedMomentNm: "0.250075",
+        limitNm: "0.25",
+        verdict: "FAIL",
+      }],
+    }];
+
+    const reopened = deserializeProject(serializeProject(project));
+    const testRun = reopened.groupsByTestItem["family-plug-torque"][0];
+    expect(testRun.eutDescription).toBe("Type A enclosure");
+    expect(testRun.rows[0]).toMatchObject({ startPositionCm: "0", endPositionCm: "14.29", calculatedMomentNm: "0.250075", verdict: "FAIL" });
+  });
 });

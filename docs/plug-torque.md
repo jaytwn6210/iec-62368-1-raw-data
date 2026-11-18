@@ -1,0 +1,30 @@
+# 4.7 Plug torque 模板
+
+## Test Run
+
+每個 Test Run 保存獨立的 `eutDescription`、測量列、完整精度計算結果與判定。左側清單優先顯示 EUT Description；內容為空時回復 Test Run 預設名稱。新增 Test Run 由 template registry 的 `createInitialRows` 建立正確的 4.7 空白列，不影響其他模板。
+
+## 資料與計算
+
+每列保存：
+
+- `eutPosition`：原始文字。
+- `startPositionCm`、`endPositionCm`：使用者原始輸入字串。
+- `weightN`：固定 `1.75`。
+- `displacementM`：`(B - A) / 100` 的完整十進位結果。
+- `calculatedMomentNm`：`displacementM × 1.75` 的完整十進位結果。
+- `limitNm`：固定 `0.25`。
+- `verdict`：完整精度 moment 小於等於限制值為 PASS，否則為 FAIL。
+
+計算以 `BigInt` 十進位係數完成，不以畫面四捨五入值判定。A、B 不完整、格式無效或 B 小於 A 時不產生計算結果與判定。
+
+## Word mapping
+
+Mapping ID 為 `family-plug-torque`，版本 `1.0.0`。所有未作廢 Test Run 依 `sortOrder` 排序，各列再依 `sequence` 排序後寫入 DOCX 第 2 個表格：
+
+- EUT position：第 1 欄。
+- calculated moment：第 3 欄。
+
+範本原有 4 筆資料列。資料超過 4 筆時複製最後一筆資料列格式並插入 supplementary information 前；資料減少時移除先前擴充列，並清除未使用的原始欄位。任何列缺少 EUT position 或有效 A、B 時，整次匯出在修改 Word 前停止。
+
+Word 範本 Force 欄目前顯示 `17.5`，但本模板依需求使用 `1.75 N` 計算。本次 mapping 僅更新指定的 EUT position 與 calculated moment，不修改 Force 欄。

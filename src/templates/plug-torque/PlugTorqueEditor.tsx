@@ -1,34 +1,72 @@
 import { Plus, Trash2 } from "lucide-react";
+import flowDiagram from "../../assets/weight-displacement-measurement.png";
 import { Button, Input } from "../../components/ui";
-import { audit, uid } from "../../domain/model";
+import { audit, type MeasurementRow } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
+import { calculatePlugTorque, createPlugTorqueRow, recalculatePlugTorqueRow } from "./calculations";
 
 export function PlugTorqueEditor({ group, activeItemId, update }: TemplateEditorProps) {
-  function replace(rows: typeof group.rows, action = "measurement.updated") {
+  function replaceGroup(nextGroup: typeof group, action = "measurement.updated", detail = `${nextGroup.rows.length} 列`) {
     update((state) => audit({
       ...state,
       groupsByTestItem: {
         ...state.groupsByTestItem,
-        [activeItemId]: state.groupsByTestItem[activeItemId].map((candidate) => candidate.id === group.id ? { ...candidate, rows } : candidate),
+        [activeItemId]: (state.groupsByTestItem[activeItemId] ?? []).map((candidate) => candidate.id === group.id ? nextGroup : candidate),
       },
-    }, action, group.id, `${group.name}：${rows.length} 列`));
+    }, action, group.id, detail));
   }
 
-  return <div>
+  function replaceRows(rows: MeasurementRow[], action = "measurement.updated") {
+    replaceGroup({ ...group, rows }, action, `${group.eutDescription?.trim() || group.name}：${rows.length} 列`);
+  }
+
+  function updateRow(rowId: string, patch: Partial<MeasurementRow>) {
+    replaceRows(group.rows.map((row) => row.id === rowId ? recalculatePlugTorqueRow({ ...row, ...patch }) : row));
+  }
+
+  const displayName = group.eutDescription?.trim() || group.name;
+
+  return <div className="plug-torque-editor">
     <div className="table-title">
-      <div><h2>{group.name}</h2><p>4.7 插頭扭力示範輸入；保存原始值，未套用正式限值。</p></div>
-      <Button className="button-ghost" onClick={() => replace([...group.rows, { id: uid(), sequence: group.rows.length + 1, torqueNm: "", note: "" }], "measurement.row-created")}><Plus size={15} />新增測量列</Button>
+      <div><h2>{displayName}</h2><p>4.7 Direct plug-in equipment-moment test</p></div>
+      <Button className="button-ghost" onClick={() => replaceRows([...group.rows, createPlugTorqueRow(group.rows.length + 1)], "measurement.row-created")}><Plus size={15} />新增測量列</Button>
     </div>
-    <div className="data-table">
-      <div className="data-row data-head"><span>#</span><span>Torque</span><span>Unit</span><span>備註</span><span /></div>
-      {group.rows.map((row, index) => <div className="data-row" key={row.id}>
-        <span className="row-number">{index + 1}</span>
-        <Input inputMode="decimal" value={row.torqueNm} placeholder="原始值" onChange={(event) => replace(group.rows.map((candidate) => candidate.id === row.id ? { ...candidate, torqueNm: event.target.value } : candidate))} />
-        <span>N·m</span>
-        <Input value={row.note} placeholder="選填" onChange={(event) => replace(group.rows.map((candidate) => candidate.id === row.id ? { ...candidate, note: event.target.value } : candidate))} />
-        <Button className="icon-button danger" title="刪除列" disabled={group.rows.length === 1} onClick={() => replace(group.rows.filter((candidate) => candidate.id !== row.id).map((candidate, rowIndex) => ({ ...candidate, sequence: rowIndex + 1 })), "measurement.row-voided")}><Trash2 size={14} /></Button>
-      </div>)}
+
+    <label className="eut-description-field">
+      <span>EUT Description（待測物描述）</span>
+      <Input value={group.eutDescription ?? ""} placeholder={group.name} onChange={(event) => replaceGroup({ ...group, eutDescription: event.target.value }, "test-run.description-updated", event.target.value.trim() || group.name)} />
+      <small>輸入後會即時同步至左側 TEST RUN 清單；清空時恢復原本編號。</small>
+    </label>
+
+    <div className="plug-torque-table-wrap">
+      <div className="plug-torque-table">
+        <div className="plug-torque-row plug-torque-head">
+          <span>#</span><span>EUT position</span><span>法碼重量<br />(N)</span><span>起始點位置 A<br />(cm)</span><span>位移終點位置 B<br />(cm)</span><span>法碼位移 B-A<br />(m)</span><span>Calculated moment<br />(Nm)</span><span>Limited<br />(Nm)</span><span>判定</span><span />
+        </div>
+        {group.rows.map((row, index) => {
+          const calculation = calculatePlugTorque(row.startPositionCm ?? "", row.endPositionCm ?? "");
+          const hasCompleteInput = Boolean(row.startPositionCm?.trim() && row.endPositionCm?.trim());
+          const invalid = hasCompleteInput && !calculation.valid;
+          return <div className="plug-torque-row" key={row.id}>
+            <span className="row-number">{index + 1}</span>
+            <Input className="eut-position-input" value={row.eutPosition ?? ""} placeholder="輸入位置" onChange={(event) => updateRow(row.id, { eutPosition: event.target.value })} />
+            <span className="calculated-cell">1.75</span>
+            <Input className="numeric-input" aria-invalid={invalid} inputMode="decimal" value={row.startPositionCm ?? ""} placeholder="A" onChange={(event) => updateRow(row.id, { startPositionCm: event.target.value })} />
+            <Input className="numeric-input" aria-invalid={invalid} inputMode="decimal" value={row.endPositionCm ?? ""} placeholder="B" onChange={(event) => updateRow(row.id, { endPositionCm: event.target.value })} />
+            <span className="calculated-cell">{row.displacementM || "—"}</span>
+            <span className="calculated-cell moment-cell">{row.calculatedMomentNm || "—"}</span>
+            <span className="calculated-cell">0.25</span>
+            <span className={`verdict-cell ${row.verdict?.toLowerCase() ?? "pending"}`}>{row.verdict ?? (invalid ? "輸入無效" : "—")}</span>
+            <Button className="icon-button danger" title="刪除列" disabled={group.rows.length === 1} onClick={() => replaceRows(group.rows.filter((candidate) => candidate.id !== row.id).map((candidate, rowIndex) => ({ ...candidate, sequence: rowIndex + 1 })), "measurement.row-voided")}><Trash2 size={14} /></Button>
+          </div>;
+        })}
+      </div>
     </div>
-    <div className="precision-note">輸入值會以原始字串保存；解析後數值與日後計算結果將分層保存。</div>
+    <div className="precision-note">判定使用未經顯示位數處理的完整計算值；A、B 未完成、格式無效或 B 小於 A 時暫不判定。</div>
+
+    <figure className="measurement-flow">
+      <img src={flowDiagram} alt="法碼從 A 起始位置移至 B 最終位置的位移測量流程圖" />
+      <figcaption>法碼位移測量流程</figcaption>
+    </figure>
   </div>;
 }

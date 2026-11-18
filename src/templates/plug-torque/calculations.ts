@@ -1,0 +1,97 @@
+import { uid, type MeasurementRow } from "../../domain/model";
+
+export const PLUG_TORQUE_WEIGHT_N = "1.75";
+export const PLUG_TORQUE_LIMIT_NM = "0.25";
+
+interface DecimalValue {
+  coefficient: bigint;
+  scale: number;
+}
+
+export interface PlugTorqueCalculation {
+  displacementM: string;
+  calculatedMomentNm: string;
+  verdict?: "PASS" | "FAIL";
+  valid: boolean;
+}
+
+function parseDecimal(raw: string): DecimalValue | undefined {
+  const value = raw.trim();
+  const match = /^([+-]?)(?:(\d+)(?:\.(\d*))?|\.(\d+))$/.exec(value);
+  if (!match) return undefined;
+  const fraction = match[3] ?? match[4] ?? "";
+  const integer = match[2] ?? "0";
+  const sign = match[1] === "-" ? -1n : 1n;
+  return { coefficient: sign * BigInt(`${integer}${fraction}`), scale: fraction.length };
+}
+
+function powerOfTen(exponent: number): bigint {
+  return 10n ** BigInt(exponent);
+}
+
+function align(left: DecimalValue, right: DecimalValue): [bigint, bigint, number] {
+  const scale = Math.max(left.scale, right.scale);
+  return [
+    left.coefficient * powerOfTen(scale - left.scale),
+    right.coefficient * powerOfTen(scale - right.scale),
+    scale,
+  ];
+}
+
+function formatScaledInteger(coefficient: bigint, scale: number): string {
+  const negative = coefficient < 0n;
+  const digits = (negative ? -coefficient : coefficient).toString().padStart(scale + 1, "0");
+  if (scale === 0) return `${negative ? "-" : ""}${digits}`;
+  const integer = digits.slice(0, -scale);
+  const fraction = digits.slice(-scale).replace(/0+$/, "");
+  return `${negative ? "-" : ""}${integer}${fraction ? `.${fraction}` : ""}`;
+}
+
+export function calculatePlugTorque(startPositionCm: string, endPositionCm: string): PlugTorqueCalculation {
+  if (!startPositionCm.trim() || !endPositionCm.trim()) {
+    return { displacementM: "", calculatedMomentNm: "", valid: false };
+  }
+  const start = parseDecimal(startPositionCm);
+  const end = parseDecimal(endPositionCm);
+  if (!start || !end) return { displacementM: "", calculatedMomentNm: "", valid: false };
+
+  const [startCoefficient, endCoefficient, scale] = align(start, end);
+  const delta = endCoefficient - startCoefficient;
+  if (delta < 0n) return { displacementM: "", calculatedMomentNm: "", valid: false };
+
+  // displacement = (B - A) / 100; moment = displacement × 1.75.
+  const displacementM = formatScaledInteger(delta, scale + 2);
+  const momentCoefficient = delta * 175n;
+  const momentScale = scale + 4;
+  const calculatedMomentNm = formatScaledInteger(momentCoefficient, momentScale);
+  const verdict = momentCoefficient * 4n <= powerOfTen(momentScale) ? "PASS" : "FAIL";
+  return { displacementM, calculatedMomentNm, verdict, valid: true };
+}
+
+export function recalculatePlugTorqueRow(row: MeasurementRow): MeasurementRow {
+  const calculation = calculatePlugTorque(row.startPositionCm ?? "", row.endPositionCm ?? "");
+  return {
+    ...row,
+    weightN: PLUG_TORQUE_WEIGHT_N,
+    limitNm: PLUG_TORQUE_LIMIT_NM,
+    displacementM: calculation.displacementM,
+    calculatedMomentNm: calculation.calculatedMomentNm,
+    verdict: calculation.verdict,
+  };
+}
+
+export function createPlugTorqueRow(sequence: number): MeasurementRow {
+  return {
+    id: uid(),
+    sequence,
+    eutPosition: "",
+    weightN: PLUG_TORQUE_WEIGHT_N,
+    startPositionCm: "",
+    endPositionCm: "",
+    displacementM: "",
+    calculatedMomentNm: "",
+    limitNm: PLUG_TORQUE_LIMIT_NM,
+    verdict: undefined,
+    note: "",
+  };
+}
