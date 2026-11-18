@@ -1,9 +1,16 @@
 import type { TestTemplateModule } from "./types";
+import { TEST_CATALOG } from "../domain/catalog";
+import { PendingTestEditor } from "./pending/PendingTestEditor";
 import { PlugTorqueEditor } from "./plug-torque/PlugTorqueEditor";
 import { createPlugTorqueRow } from "./plug-torque/calculations";
 
 // 各章節可在獨立目錄完成後，僅於此處註冊到共用工作區。
 export const TEMPLATE_REGISTRY: Record<string, TestTemplateModule> = {
+  ...Object.fromEntries(TEST_CATALOG.filter((item) => item.templateStatus === "awaiting_design").map((item) => [item.id, {
+    familyId: item.id,
+    editor: PendingTestEditor,
+    createInitialRows: () => [],
+  }])),
   "family-plug-torque": {
     familyId: "family-plug-torque",
     editor: PlugTorqueEditor,

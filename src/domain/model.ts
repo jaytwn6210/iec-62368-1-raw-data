@@ -1,5 +1,15 @@
 export type Edition = "2" | "3" | "4";
 export type SharingMode = "shared_method" | "shared_raw_separate_evaluation" | "edition_specific";
+export type TemplateStatus = "implemented" | "awaiting_design";
+
+export interface TestItemRevisionDefinition {
+  edition: Edition;
+  clause: string;
+  displayName: string;
+  notes?: string;
+  tableVariant?: string;
+  needsReview?: boolean;
+}
 
 export interface TestItemDefinition {
   id: string;
@@ -9,6 +19,8 @@ export interface TestItemDefinition {
   editions: Edition[];
   sharingMode: SharingMode;
   groupLabel: string;
+  revisions: TestItemRevisionDefinition[];
+  templateStatus: TemplateStatus;
   isDemo: true;
 }
 
@@ -79,11 +91,12 @@ export function newProject(): ProjectState {
 export function previewProject(): ProjectState {
   const project = newProject();
   const groupId = uid();
+  const pendingGroupId = uid();
   return {
     ...project,
     fileName: "IEC-62368-1-主頁預覽.iecproj",
     selectedEditions: ["2", "3", "4"],
-    selectedTestItemIds: ["family-plug-torque", "family-temperature-rise", "family-ps-fault", "family-m4-drop"],
+    selectedTestItemIds: ["family-plug-torque", "family-temperature-rise", "family-power-source-circuit-classification", "family-m4-drop"],
     activeTestItemId: "family-plug-torque",
     activeGroupId: groupId,
     groupsByTestItem: {
@@ -102,6 +115,14 @@ export function previewProject(): ProjectState {
           name: "Test Run 2",
           sortOrder: 1,
           rows: [{ id: uid(), sequence: 1, eutPosition: "", weightN: "1.75", startPositionCm: "", endPositionCm: "", displacementM: "", calculatedMomentNm: "", limitNm: "0.25" }],
+        },
+      ],
+      "family-temperature-rise": [
+        {
+          id: pendingGroupId,
+          name: "Test Run 1",
+          sortOrder: 0,
+          rows: [],
         },
       ],
     },

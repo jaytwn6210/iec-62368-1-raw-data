@@ -1,0 +1,41 @@
+# 2–4 版測試項目錄
+
+本目錄依 `測試項目.xlsx` 的「工作表1」A3:D39 建立。每個測試概念使用固定的 family ID，並在 family 下保存 E2、E3、E4 各自的條款、顯示名稱、表格版本與待確認事項。
+
+## 實作狀態
+
+- `4.7 Direct plug-in equipment-moment test` 已具備完整 TEST RUN 表格、即時計算、PASS／FAIL 與 Word 欄位映射。
+- 其餘 16 個測項已納入版本選擇、測項選擇、左側清單與獨立 TEST RUN 流程。
+- 未取得測項欄位、公式、限制值與 Word 寫入位置前，編輯區顯示「模板待設計」，只呈現適用版本及來源備註，不建立推測性的計算或判定。
+
+## 已建立的 family
+
+| 測試項目 | 適用版本 | 版本差異 |
+| --- | --- | --- |
+| Direct plug-in equipment-moment test | E2／E3／E4 | 共用；已實作 |
+| Direct plug-in blade securement test (UL ONLY) | E2／E3／E4 | 共用 |
+| Direct plug-in security of input contacts (UL ONLY) | E2／E3／E4 | 共用 |
+| Temperature measurements | E2／E3／E4 | E2 與 E3 有一處公式差異；E3／E4 表格相同 |
+| Power source circuit classification | E2／E3／E4 | 共用 |
+| Mechanical energy source classifications (Fan blades) | E2／E3／E4 | 共用 |
+| Mounting means for rack mounted equipment | E2／E3／E4 | E2 表格不同；E3／E4 相同 |
+| Input test | E2／E3／E4 | 共用 |
+| Tubing and fittings compatibility test | E2／E3／E4 | 條款、名稱與表格版本不同 |
+| Tubing and fittings compatibility test (For modular LFC) | E4 | 僅 E4 適用 |
+| Criteria for telephone ringing signals - Method A Europe | E2／E3／E4 | 共用 |
+| Drop test of equipment containing a secondary lithium battery | E2／E3／E4 | 共用 |
+| Limited power source | E2／E3／E4 | 共用 |
+| Input test (驗算) | E2／E3／E4 | 共用 |
+| Transformer Construction | E2／E3／E4 | 來源未提供條款，待確認 |
+| 5.4.2.2, 5.4.2.4 and 5.4.3 | E2／E3／E4 | 正式測項名稱與條款欄位待確認 |
+| ATX Formula | E2／E3／E4 | 來源未提供條款，待確認 |
+
+## 後續新增單一測項模板
+
+1. 在 `src/templates/<test-item>/` 建立該測項的資料型別、編輯器、計算與測試。
+2. 將 `src/domain/catalog.ts` 中該 family 的 `templateStatus` 改為 `implemented`。
+3. 在 `src/templates/registry.ts` 將待設計編輯器替換成正式模板。
+4. 在 Word mapping registry 新增該測項獨立 mapping；不得修改共用 DOCX 寫入核心。
+5. 驗證 E2／E3／E4 的適用範圍、共享方式、公式精度、判定界線與專案重新開啟後的資料保存。
+
+來源清單內標記為待確認的資料，必須由使用者補充或確認後才能改成正式規則。

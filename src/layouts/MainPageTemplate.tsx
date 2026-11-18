@@ -106,7 +106,7 @@ export function MainPageTemplate({
               <div className="breadcrumb"><span>測試項目</span><ChevronRight size={12} /><span>{activeItem.chapter}</span></div>
               <h1><span>{activeItem.code}</span>{activeItem.name}</h1>
             </div>
-            <div className="header-tags"><Badge tone="warning">示範規則</Badge><Badge tone="muted">{activeItem.sharingMode.replaceAll("_", " ")}</Badge></div>
+            <div className="header-tags"><Badge tone="warning">示範規則</Badge>{activeItem.templateStatus === "awaiting_design" && <Badge tone="warning">模板待設計</Badge>}<Badge tone="muted">{activeItem.sharingMode.replaceAll("_", " ")}</Badge></div>
           </div>
           <div className="tabs" role="tablist" aria-label="測項工作區">
             {WORKSPACE_TABS.map((workspaceTab) => <button
