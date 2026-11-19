@@ -135,11 +135,12 @@ export function recalculateUlPlugPinRow(row: MeasurementRow): MeasurementRow {
   };
 }
 
-export function createUlPlugPinRow(sequence: number, plugPin = ""): MeasurementRow {
+export function createUlPlugPinRow(sequence: number, plugPin = "", plugPinGroup: 1 | 2 | 3 = getUlPlugPinGroup(sequence)): MeasurementRow {
   return {
     id: uid(),
     sequence,
     plugPin,
+    plugPinGroup,
     beforeLengthMm: "",
     afterLengthMm: "",
     displacementMm: "",
@@ -153,16 +154,28 @@ export function getUlPlugPinLabel(sequence: number): string {
   return UL_PLUG_PIN_SEQUENCE[(sequence - 1) % UL_PLUG_PIN_SEQUENCE.length];
 }
 
+export function getUlPlugPinGroup(sequence: number): 1 | 2 | 3 {
+  return Math.min(3, Math.floor((sequence - 1) / UL_PLUG_PIN_SEQUENCE.length) + 1) as 1 | 2 | 3;
+}
+
 export function normalizeUlPlugPinRows(rows: MeasurementRow[]): MeasurementRow[] {
-  return Array.from({ length: UL_DIRECT_PLUG_IN_DEFAULT_ROW_COUNT }, (_, index) => {
+  if (!rows.length) return createInitialUlPlugPinRows();
+  return rows.slice(0, UL_DIRECT_PLUG_IN_DEFAULT_ROW_COUNT).map((existing, index) => {
     const sequence = index + 1;
-    const existing = rows[index];
-    return existing
-      ? { ...existing, sequence, plugPin: getUlPlugPinLabel(sequence), limitMm: UL_PLUG_PIN_LIMIT_MM }
-      : createUlPlugPinRow(sequence, getUlPlugPinLabel(sequence));
+    const hasFixedIdentity = existing.plugPinGroup !== undefined && UL_PLUG_PIN_SEQUENCE.includes(existing.plugPin as (typeof UL_PLUG_PIN_SEQUENCE)[number]);
+    return {
+      ...existing,
+      sequence,
+      plugPin: hasFixedIdentity ? existing.plugPin : getUlPlugPinLabel(sequence),
+      plugPinGroup: hasFixedIdentity ? existing.plugPinGroup : getUlPlugPinGroup(sequence),
+      limitMm: UL_PLUG_PIN_LIMIT_MM,
+    };
   });
 }
 
 export function createInitialUlPlugPinRows(): MeasurementRow[] {
-  return normalizeUlPlugPinRows([]);
+  return Array.from({ length: UL_DIRECT_PLUG_IN_DEFAULT_ROW_COUNT }, (_, index) => {
+    const sequence = index + 1;
+    return createUlPlugPinRow(sequence, getUlPlugPinLabel(sequence), getUlPlugPinGroup(sequence));
+  });
 }

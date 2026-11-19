@@ -35,6 +35,7 @@ export interface MeasurementRow {
   calculatedMomentNm?: string;
   limitNm?: string;
   plugPin?: string;
+  plugPinGroup?: 1 | 2 | 3;
   beforeLengthMm?: string;
   afterLengthMm?: string;
   displacementMm?: string;
@@ -115,6 +116,7 @@ export function previewProject(): ProjectState {
     id: uid(),
     sequence: index + 1,
     plugPin: ulPlugPinSequence[index % ulPlugPinSequence.length],
+    plugPinGroup: (Math.floor(index / ulPlugPinSequence.length) + 1) as 1 | 2 | 3,
     beforeLengthMm: "",
     afterLengthMm: "",
     displacementMm: "",
