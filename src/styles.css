@@ -147,22 +147,22 @@ button { cursor: pointer; }
 .measurement-flow figcaption { margin-top: 10px; color: var(--muted); font-size: 11px; text-align: center; }
 .pending-template { display: grid; gap: 16px; }
 .power-source-editor, .power-source-results { display: grid; gap: 16px; }
-.power-source-measurement-table { overflow: hidden; background: white; border: 1px solid #7f8582; border-radius: 4px; }
-.power-source-meta-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); min-height: 42px; border-bottom: 1px solid #7f8582; }
-.power-source-meta-row label { display: flex; align-items: center; padding: 8px 10px; background: #c8c8c8; border-right: 1px solid #7f8582; color: #202522; font-size: 12px; }
-.power-source-meta-row .input { height: 100%; border: 0; border-radius: 0; }
+.power-source-measurement-table { display: grid; gap: 8px; padding: 10px; overflow: hidden; background: white; border: 1px solid var(--border); border-radius: 10px; }
+.power-source-meta-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px; min-height: 42px; }
+.power-source-meta-row label { display: flex; align-items: center; padding: 8px 10px; background: #edf1ef; border: 1px solid #d9dfdc; border-radius: 7px; color: #202522; font-size: 12px; }
+.power-source-meta-row .input { height: 100%; border: 1px solid #d9dfdc; border-radius: 7px; background: white; }
 .power-source-source-row { min-height: 72px; }
-.power-source-measurement-row { display: grid; grid-template-columns: 1fr 1fr 2fr; min-height: 40px; border-bottom: 1px solid #7f8582; }
-.power-source-measurement-row > * { min-width: 0; border-right: 1px solid #7f8582; }
-.power-source-measurement-row > *:last-child { border-right: 0; }
-.power-source-measurement-head { min-height: 56px; background: #c8c8c8; }
-.power-source-measurement-head > span { display: grid; place-content: center; gap: 3px; padding: 7px; text-align: center; font-size: 12px; }
+.power-source-measurement-row { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 8px; min-height: 40px; }
+.power-source-measurement-row > * { min-width: 0; }
+.power-source-measurement-head { min-height: 56px; }
+.power-source-measurement-head > span { display: grid; place-content: center; gap: 3px; padding: 7px; background: #dfe4e1; border: 1px solid #d2d9d5; border-radius: 7px; text-align: center; font-size: 12px; }
 .power-source-measurement-head small { font-size: 11px; font-weight: 700; }
 .power-source-measurement-head .voltage-label { color: #d42a2a; }
 .power-source-measurement-head .current-label { color: #1767b0; }
-.power-source-measurement-row .input { height: 100%; border: 0; border-radius: 0; text-align: center; }
-.power-source-va { display: grid; place-items: center; padding: 8px; color: #254137; background: #f7f9f8; font-weight: 700; }
-.power-source-remark { padding: 7px 9px; color: #27352f; font-size: 12px; }
+.power-source-measurement-row .input { height: 100%; border: 1px solid #d9dfdc; border-radius: 7px; background: white; text-align: center; }
+.power-source-va { display: grid; place-items: center; padding: 8px; color: #254137; background: #edf1ef; border: 1px solid #d9dfdc; border-radius: 7px; font-weight: 700; }
+.power-source-table-actions { display: flex; justify-content: flex-end; padding-top: 2px; }
+.power-source-remark { padding: 9px 10px; color: #27352f; background: #f7f9f8; border: 1px solid #e0e5e2; border-radius: 7px; font-size: 12px; }
 .power-source-layout-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .power-source-layout-card { min-width: 0; overflow: hidden; background: white; border: 1px solid var(--border); border-radius: 9px; }
 .power-source-layout-heading { padding: 16px 18px; border-bottom: 1px solid var(--border); }

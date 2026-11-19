@@ -1,11 +1,11 @@
 import { useEffect } from "react";
-import { LayoutPanelTop } from "lucide-react";
+import { LayoutPanelTop, Plus } from "lucide-react";
 import { SequentialInput, SequentialInputGroup, isDecimalInputValue } from "../../components/SequentialInput";
-import { Badge } from "../../components/ui";
+import { Badge, Button } from "../../components/ui";
 import { getTestItemDefinition } from "../../domain/catalog";
 import { audit } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
-import { calculateApparentPower, createInitialPowerSourceRows, recalculatePowerSourceRow } from "./calculations";
+import { calculateApparentPower, createInitialPowerSourceRows, createPowerSourceRow, recalculatePowerSourceRow } from "./calculations";
 
 export function PowerSourceCircuitEditor({ group, activeItemId, update }: TemplateEditorProps) {
   const item = getTestItemDefinition(activeItemId);
@@ -27,9 +27,18 @@ export function PowerSourceCircuitEditor({ group, activeItemId, update }: Templa
     updateGroup({ rows: group.rows.map((row) => row.id === rowId ? recalculatePowerSourceRow({ ...row, ...patch }) : row) }, "measurement.updated", `${displayName}：更新量測資料`);
   }
 
+  function addRow() {
+    updateGroup({ rows: [...group.rows, createPowerSourceRow(group.rows.length + 1)] }, "measurement.row-created", `${displayName}：新增第 ${group.rows.length + 1} 列量測資料`);
+  }
+
   useEffect(() => {
-    if (group.rows.length === 0) updateGroup({ rows: createInitialPowerSourceRows() }, "measurement.schema-normalized", `${displayName}：建立 6 列量測資料`);
-  }, [group.id, group.rows.length]);
+    if (group.rows.length === 0 || group.description === undefined) {
+      updateGroup({
+        ...(group.rows.length === 0 ? { rows: createInitialPowerSourceRows() } : {}),
+        ...(group.description === undefined ? { description: "Normal / ??? short" } : {}),
+      }, "measurement.schema-normalized", `${displayName}：建立預設測試資料`);
+    }
+  }, [group.id, group.rows.length, group.description]);
 
   return <div className="power-source-editor">
     <div className="table-title">
@@ -44,7 +53,7 @@ export function PowerSourceCircuitEditor({ group, activeItemId, update }: Templa
       </div>
       <div className="power-source-meta-row">
         <label htmlFor={`power-source-description-${group.id}`}>Description</label>
-        <SequentialInput id={`power-source-description-${group.id}`} value={group.description ?? ""} placeholder="輸入 Description" onChange={(event) => updateGroup({ description: event.target.value }, "test-run.description-detail-updated", event.target.value.trim() || "清空 Description")} />
+        <SequentialInput id={`power-source-description-${group.id}`} value={group.description ?? ""} placeholder="Normal / ??? short" onChange={(event) => updateGroup({ description: event.target.value }, "test-run.description-detail-updated", event.target.value.trim() || "清空 Description")} />
       </div>
       <div className="power-source-measurement-row power-source-measurement-head">
         <span>Volts (V)<small className="voltage-label">電壓</small></span>
@@ -63,6 +72,9 @@ export function PowerSourceCircuitEditor({ group, activeItemId, update }: Templa
           <span className="power-source-va" title={row.apparentPowerVa ? `完整精度：${row.apparentPowerVa}` : undefined}>{calculation.displayVa || "—"}</span>
         </div>;
       })}
+      <div className="power-source-table-actions">
+        <Button className="button-ghost" type="button" onClick={addRow}><Plus size={15} />新增一列</Button>
+      </div>
       <div className="power-source-remark">Remark: VA = V*A，無條件進位至小數第二位</div>
     </SequentialInputGroup>
   </div>;

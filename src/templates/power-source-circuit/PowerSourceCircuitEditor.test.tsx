@@ -22,6 +22,7 @@ function DataHarness() {
     <output data-testid="stored-source">{group.eutDescription ?? ""}</output>
     <output data-testid="stored-description">{group.description ?? ""}</output>
     <output data-testid="stored-va">{group.rows[0]?.apparentPowerVa ?? ""}</output>
+    <output data-testid="row-count">{group.rows.length}</output>
   </>;
 }
 
@@ -33,6 +34,8 @@ describe("PowerSourceCircuitEditor", () => {
     render(<DataHarness />);
     const source = screen.getByLabelText("Source");
     const description = screen.getByLabelText("Description");
+    expect(description.getAttribute("value")).toBe("Normal / ??? short");
+    expect(screen.getByTestId("stored-description").textContent).toBe("Normal / ??? short");
     const firstVolts = screen.getByLabelText("第 1 列 Volts (V)");
     const firstLoad = screen.getByLabelText("第 1 列 Load (A)");
     const secondVolts = screen.getByLabelText("第 2 列 Volts (V)");
@@ -55,6 +58,15 @@ describe("PowerSourceCircuitEditor", () => {
     expect(screen.getByText("14.82")).toBeTruthy();
     vi.advanceTimersByTime(SEQUENTIAL_INPUT_DELAY_MS);
     expect(document.activeElement).toBe(secondVolts);
+  });
+
+  it("adds an empty measurement row", () => {
+    render(<DataHarness />);
+    expect(screen.getByTestId("row-count").textContent).toBe("6");
+    fireEvent.click(screen.getByRole("button", { name: "新增一列" }));
+    expect(screen.getByTestId("row-count").textContent).toBe("7");
+    expect(screen.getByLabelText("第 7 列 Volts (V)")).toBeTruthy();
+    expect(screen.getByLabelText("第 7 列 Load (A)")).toBeTruthy();
   });
 
   it("shows version layouts only in results", () => {
