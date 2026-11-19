@@ -75,22 +75,22 @@ describe("PowerSourceCircuitEditor", () => {
     expect(screen.getByTestId("table-count").textContent).toBe("1");
     fireEvent.click(screen.getByRole("button", { name: "新增 Source 表格" }));
     expect(screen.getByTestId("table-count").textContent).toBe("2");
-    expect(screen.getByLabelText("第 2 組 Source")).toBeTruthy();
+    expect(screen.queryByLabelText("第 2 組 Source")).toBeNull();
     expect(screen.getByLabelText("第 2 組 Description").getAttribute("value")).toBe("Normal / ??? short");
     expect(screen.getAllByLabelText(/第 2 組第 \d+ 列 Volts \(V\)/)).toHaveLength(6);
     expect(screen.getAllByRole("button", { name: "新增一列" })).toHaveLength(2);
   });
 
-  it("continues sequential input from one Source table to the next", () => {
+  it("continues sequential input from the first table to the next Description", () => {
     vi.useFakeTimers();
     render(<DataHarness />);
     fireEvent.click(screen.getByRole("button", { name: "新增 Source 表格" }));
     const lastLoadInFirstTable = screen.getByLabelText("第 1 組第 6 列 Load (A)");
-    const secondSource = screen.getByLabelText("第 2 組 Source");
+    const secondDescription = screen.getByLabelText("第 2 組 Description");
     lastLoadInFirstTable.focus();
     fireEvent.change(lastLoadInFirstTable, { target: { value: "1" } });
     vi.advanceTimersByTime(SEQUENTIAL_INPUT_DELAY_MS);
-    expect(document.activeElement).toBe(secondSource);
+    expect(document.activeElement).toBe(secondDescription);
   });
 
   it("shows version layouts only in results", () => {

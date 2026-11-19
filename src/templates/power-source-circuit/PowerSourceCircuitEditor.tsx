@@ -66,10 +66,10 @@ export function PowerSourceCircuitEditor({ group, activeItemId, update }: Templa
     <SequentialInputGroup className="power-source-table-list">
       {tables.map((table, tableIndex) => <section aria-label={`Source 表格 ${tableIndex + 1}`} className="power-source-measurement-table" key={table.id}>
         <div className="power-source-table-number">Source 表格 {tableIndex + 1}</div>
-        <div className="power-source-meta-row power-source-source-row">
+        {tableIndex === 0 && <div className="power-source-meta-row power-source-source-row">
           <label htmlFor={`power-source-source-${table.id}`}>Source</label>
-          <SequentialInput id={`power-source-source-${table.id}`} aria-label={`第 ${tableIndex + 1} 組 Source`} value={table.source} placeholder={group.name} onChange={(event) => updateTable(table.id, { source: event.target.value }, "test-run.description-updated", event.target.value.trim() || group.name)} />
-        </div>
+          <SequentialInput id={`power-source-source-${table.id}`} aria-label="第 1 組 Source" value={table.source} placeholder={group.name} onChange={(event) => updateTable(table.id, { source: event.target.value }, "test-run.description-updated", event.target.value.trim() || group.name)} />
+        </div>}
         <div className="power-source-meta-row">
           <label htmlFor={`power-source-description-${table.id}`}>Description</label>
           <SequentialInput id={`power-source-description-${table.id}`} aria-label={`第 ${tableIndex + 1} 組 Description`} value={table.description} placeholder="Normal / ??? short" onChange={(event) => updateTable(table.id, { description: event.target.value }, "test-run.description-detail-updated", event.target.value.trim() || "清空 Description")} />
