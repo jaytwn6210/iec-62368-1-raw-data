@@ -10,8 +10,12 @@ describe("provided test item catalog", () => {
     }
   });
 
-  it("marks only the completed 4.7 template as implemented", () => {
+  it("distinguishes the completed 4.7 template from the two UL layout-only templates", () => {
     expect(TEST_CATALOG.filter((item) => item.templateStatus === "implemented").map((item) => item.id)).toEqual(["family-plug-torque"]);
+    expect(TEST_CATALOG.filter((item) => item.templateStatus === "layout_ready").map((item) => item.id)).toEqual([
+      "family-blade-securement",
+      "family-input-contact-security",
+    ]);
   });
 
   it("keeps the E4 modular LFC test edition-specific", () => {

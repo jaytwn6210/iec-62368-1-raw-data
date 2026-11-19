@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculatePlugTorque, createInitialPlugTorqueRows } from "./calculations";
+import { calculatePlugTorque, createInitialDirectPlugInLayoutRows, createInitialPlugTorqueRows } from "./calculations";
 
 describe("plug torque calculations", () => {
   it("calculates displacement, moment and PASS without display rounding", () => {
@@ -31,5 +31,11 @@ describe("plug torque calculations", () => {
     expect(rows).toHaveLength(3);
     expect(rows.map((row) => row.eutPosition)).toEqual(["輸出朝下", "輸出朝上", "輸出朝右"]);
     expect(rows.every((row) => row.startPositionCm === "" && row.endPositionCm === "")).toBe(true);
+  });
+
+  it("creates UL layout rows without copying moment constants or results", () => {
+    const rows = createInitialDirectPlugInLayoutRows();
+    expect(rows.map((row) => row.eutPosition)).toEqual(["輸出朝下", "輸出朝上", "輸出朝右"]);
+    expect(rows.every((row) => row.weightN === "" && row.limitNm === "" && row.verdict === undefined)).toBe(true);
   });
 });

@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { newProject, uid, type ProjectState } from "../../domain/model";
-import { PlugTorqueEditor } from "./PlugTorqueEditor";
-import { createPlugTorqueRow } from "./calculations";
+import { PlugTorqueEditor, UlDirectPlugInEditor } from "./PlugTorqueEditor";
+import { createInitialDirectPlugInLayoutRows, createPlugTorqueRow } from "./calculations";
+
+afterEach(cleanup);
 
 function Harness() {
   const initial = newProject();
@@ -20,6 +22,19 @@ function Harness() {
   </>;
 }
 
+function UlHarness() {
+  const initial = newProject();
+  const groupId = uid();
+  initial.groupsByTestItem["family-blade-securement"] = [{ id: groupId, name: "Test Run 1", sortOrder: 0, rows: createInitialDirectPlugInLayoutRows() }];
+  const [project, setProject] = useState<ProjectState>(initial);
+  const group = project.groupsByTestItem["family-blade-securement"][0];
+  return <>
+    <UlDirectPlugInEditor group={group} activeItemId="family-blade-securement" selectedEditions={["2", "3", "4"]} update={setProject} />
+    <output data-testid="stored-ul-a">{group.rows[0].startPositionCm ?? ""}</output>
+    <output data-testid="stored-ul-moment">{group.rows[0].calculatedMomentNm ?? ""}</output>
+  </>;
+}
+
 describe("PlugTorqueEditor", () => {
   it("persists EUT description and recalculates a row immediately", () => {
     render(<Harness />);
@@ -30,5 +45,18 @@ describe("PlugTorqueEditor", () => {
     fireEvent.change(screen.getByPlaceholderText("B"), { target: { value: "20" } });
     expect(screen.getByTestId("stored-moment").textContent).toBe("0.175");
     expect(screen.getByTestId("stored-verdict").textContent).toBe("PASS");
+  });
+
+  it("renders the UL layout without applying moment rules or showing the flow diagram", () => {
+    const view = render(<UlHarness />);
+    expect(screen.getByText(/Direct plug-in blade securement test/)).toBeTruthy();
+    expect(screen.getAllByText("待提供").length).toBeGreaterThan(0);
+    expect(screen.getAllByDisplayValue(/輸出朝/)).toHaveLength(3);
+    expect(view.container.querySelector("img")).toBeNull();
+
+    fireEvent.change(screen.getAllByPlaceholderText("A")[0], { target: { value: "10" } });
+    fireEvent.change(screen.getAllByPlaceholderText("B")[0], { target: { value: "20" } });
+    expect(screen.getByTestId("stored-ul-a").textContent).toBe("10");
+    expect(screen.getByTestId("stored-ul-moment").textContent).toBe("");
   });
 });

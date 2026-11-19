@@ -5,16 +5,17 @@
 ## 實作狀態
 
 - `4.7 Direct plug-in equipment-moment test` 已具備完整 TEST RUN 表格、即時計算、PASS／FAIL 與 Word 欄位映射。
-- 其餘 16 個測項已納入版本選擇、測項選擇、左側清單與獨立 TEST RUN 流程。
-- 未取得測項欄位、公式、限制值與 Word 寫入位置前，編輯區顯示「模板待設計」，只呈現適用版本及來源備註，不建立推測性的計算或判定。
+- 兩個 `4.7 UL` 測項已具備相同 TEST RUN 操作、EUT Description、預設三列方向及表格格式；固定值、公式、限制值、判定及 Word mapping 待提供。
+- 其餘 14 個測項已納入版本選擇、測項選擇、左側清單與獨立 TEST RUN 流程。
+- 其餘未取得測項欄位、公式、限制值與 Word 寫入位置的項目，編輯區顯示「模板待設計」，只呈現適用版本及來源備註，不建立推測性的計算或判定。
 
 ## 已建立的 family
 
 | 測試項目 | 適用版本 | 版本差異 |
 | --- | --- | --- |
 | Direct plug-in equipment-moment test | E2／E3／E4 | 共用；已實作 |
-| Direct plug-in blade securement test (UL ONLY) | E2／E3／E4 | 共用 |
-| Direct plug-in security of input contacts (UL ONLY) | E2／E3／E4 | 共用 |
+| Direct plug-in blade securement test (UL ONLY) | E2／E3／E4 | TEST RUN 與表格格式已建立；規則待提供 |
+| Direct plug-in security of input contacts (UL ONLY) | E2／E3／E4 | TEST RUN 與表格格式已建立；規則待提供 |
 | Temperature measurements | E2／E3／E4 | E2 與 E3 有一處公式差異；E3／E4 表格相同 |
 | Power source circuit classification | E2／E3／E4 | 共用 |
 | Mechanical energy source classifications (Fan blades) | E2／E3／E4 | 共用 |
@@ -33,7 +34,7 @@
 ## 後續新增單一測項模板
 
 1. 在 `src/templates/<test-item>/` 建立該測項的資料型別、編輯器、計算與測試。
-2. 將 `src/domain/catalog.ts` 中該 family 的 `templateStatus` 改為 `implemented`。
+2. 僅完成操作與格式時將 `templateStatus` 改為 `layout_ready`；公式、判定與必要整合都完成後才改為 `implemented`。
 3. 在 `src/templates/registry.ts` 將待設計編輯器替換成正式模板。
 4. 在 Word mapping registry 新增該測項獨立 mapping；不得修改共用 DOCX 寫入核心。
 5. 驗證 E2／E3／E4 的適用範圍、共享方式、公式精度、判定界線與專案重新開啟後的資料保存。

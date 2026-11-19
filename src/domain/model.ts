@@ -1,6 +1,6 @@
 export type Edition = "2" | "3" | "4";
 export type SharingMode = "shared_method" | "shared_raw_separate_evaluation" | "edition_specific";
-export type TemplateStatus = "implemented" | "awaiting_design";
+export type TemplateStatus = "implemented" | "layout_ready" | "awaiting_design";
 
 export interface TestItemRevisionDefinition {
   edition: Edition;
@@ -92,6 +92,8 @@ export function previewProject(): ProjectState {
   const project = newProject();
   const groupId = uid();
   const pendingGroupId = uid();
+  const bladeSecurementGroupId = uid();
+  const inputContactSecurityGroupId = uid();
   const plugTorqueRows = ["輸出朝下", "輸出朝上", "輸出朝右"].map((eutPosition, index) => ({
     id: uid(),
     sequence: index + 1,
@@ -103,11 +105,22 @@ export function previewProject(): ProjectState {
     calculatedMomentNm: "",
     limitNm: "0.25",
   }));
+  const createUlLayoutRows = () => ["輸出朝下", "輸出朝上", "輸出朝右"].map((eutPosition, index) => ({
+    id: uid(),
+    sequence: index + 1,
+    eutPosition,
+    weightN: "",
+    startPositionCm: "",
+    endPositionCm: "",
+    displacementM: "",
+    calculatedMomentNm: "",
+    limitNm: "",
+  }));
   return {
     ...project,
     fileName: "IEC-62368-1-主頁預覽.iecproj",
     selectedEditions: ["2", "3", "4"],
-    selectedTestItemIds: ["family-plug-torque", "family-temperature-rise", "family-power-source-circuit-classification", "family-m4-drop"],
+    selectedTestItemIds: ["family-plug-torque", "family-blade-securement", "family-input-contact-security", "family-temperature-rise", "family-power-source-circuit-classification", "family-m4-drop"],
     activeTestItemId: "family-plug-torque",
     activeGroupId: groupId,
     groupsByTestItem: {
@@ -125,6 +138,22 @@ export function previewProject(): ProjectState {
           rows: ["輸出朝下", "輸出朝上", "輸出朝右"].map((eutPosition, index) => ({
             id: uid(), sequence: index + 1, eutPosition, weightN: "1.75", startPositionCm: "", endPositionCm: "", displacementM: "", calculatedMomentNm: "", limitNm: "0.25",
           })),
+        },
+      ],
+      "family-blade-securement": [
+        {
+          id: bladeSecurementGroupId,
+          name: "Test Run 1",
+          sortOrder: 0,
+          rows: createUlLayoutRows(),
+        },
+      ],
+      "family-input-contact-security": [
+        {
+          id: inputContactSecurityGroupId,
+          name: "Test Run 1",
+          sortOrder: 0,
+          rows: createUlLayoutRows(),
         },
       ],
       "family-temperature-rise": [

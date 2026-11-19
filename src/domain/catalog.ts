@@ -2,7 +2,7 @@ import type { Edition, TestItemDefinition, TestItemRevisionDefinition } from "./
 
 const shared = (clause: string, displayName: string, notes = "E2、E3、E4 完全相同"): TestItemRevisionDefinition[] => (["2", "3", "4"] as Edition[]).map((edition) => ({ edition, clause, displayName, notes }));
 
-// 來源為使用者提供的測項清單。清單未包含欄位、公式或限制值的項目一律維持 awaiting_design。
+// 來源為使用者提供的測項清單。未取得規則的項目維持 awaiting_design；僅完成操作與版面的項目使用 layout_ready。
 export const TEST_CATALOG: TestItemDefinition[] = [
   {
     id: "family-plug-torque", code: "4.7", name: "Direct plug-in equipment-moment test", chapter: "4.7",
@@ -11,12 +11,12 @@ export const TEST_CATALOG: TestItemDefinition[] = [
   },
   {
     id: "family-blade-securement", code: "4.7 UL", name: "Direct plug-in blade securement test (UL ONLY)", chapter: "4.7 (UL only)",
-    editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "awaiting_design", isDemo: true,
+    editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
     revisions: shared("4.7 (UL only)", "Direct plug-in blade securement test (UL ONLY)"),
   },
   {
     id: "family-input-contact-security", code: "4.7 UL", name: "Direct plug-in security of input contacts (UL ONLY)", chapter: "4.7 (UL only)",
-    editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "awaiting_design", isDemo: true,
+    editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
     revisions: shared("4.7 (UL only)", "Direct plug-in security of input contacts (UL ONLY)"),
   },
   {

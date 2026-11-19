@@ -100,3 +100,23 @@ export function createPlugTorqueRow(sequence: number, eutPosition = ""): Measure
 export function createInitialPlugTorqueRows(): MeasurementRow[] {
   return PLUG_TORQUE_DEFAULT_POSITIONS.map((position, index) => createPlugTorqueRow(index + 1, position));
 }
+
+export function createDirectPlugInLayoutRow(sequence: number, eutPosition = ""): MeasurementRow {
+  return {
+    id: uid(),
+    sequence,
+    eutPosition,
+    weightN: "",
+    startPositionCm: "",
+    endPositionCm: "",
+    displacementM: "",
+    calculatedMomentNm: "",
+    limitNm: "",
+    verdict: undefined,
+    note: "",
+  };
+}
+
+export function createInitialDirectPlugInLayoutRows(): MeasurementRow[] {
+  return PLUG_TORQUE_DEFAULT_POSITIONS.map((position, index) => createDirectPlugInLayoutRow(index + 1, position));
+}

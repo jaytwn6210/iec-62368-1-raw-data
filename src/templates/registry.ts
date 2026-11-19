@@ -1,8 +1,8 @@
 import type { TestTemplateModule } from "./types";
 import { TEST_CATALOG } from "../domain/catalog";
 import { PendingTestEditor } from "./pending/PendingTestEditor";
-import { PlugTorqueEditor } from "./plug-torque/PlugTorqueEditor";
-import { createInitialPlugTorqueRows } from "./plug-torque/calculations";
+import { PlugTorqueEditor, UlDirectPlugInEditor } from "./plug-torque/PlugTorqueEditor";
+import { createInitialDirectPlugInLayoutRows, createInitialPlugTorqueRows } from "./plug-torque/calculations";
 
 // 各章節可在獨立目錄完成後，僅於此處註冊到共用工作區。
 export const TEMPLATE_REGISTRY: Record<string, TestTemplateModule> = {
@@ -15,5 +15,15 @@ export const TEMPLATE_REGISTRY: Record<string, TestTemplateModule> = {
     familyId: "family-plug-torque",
     editor: PlugTorqueEditor,
     createInitialRows: createInitialPlugTorqueRows,
+  },
+  "family-blade-securement": {
+    familyId: "family-blade-securement",
+    editor: UlDirectPlugInEditor,
+    createInitialRows: createInitialDirectPlugInLayoutRows,
+  },
+  "family-input-contact-security": {
+    familyId: "family-input-contact-security",
+    editor: UlDirectPlugInEditor,
+    createInitialRows: createInitialDirectPlugInLayoutRows,
   },
 };

@@ -34,4 +34,28 @@ describe("MainPageTemplate", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Word 匯出" }));
     expect(onTabChange).toHaveBeenCalledWith("word-export");
   });
+
+  it("labels a layout-only template without claiming its rules are implemented", () => {
+    render(<MainPageTemplate
+      projectName="案件 B.iecproj"
+      editions={["2", "3", "4"]}
+      dirty={false}
+      testItems={[TEST_CATALOG[1]]}
+      activeItem={TEST_CATALOG[1]}
+      activeTab="data"
+      secondarySidebar={<aside>TEST RUN</aside>}
+      onImport={vi.fn()}
+      onExport={vi.fn()}
+      onSave={vi.fn()}
+      onSelectItem={vi.fn()}
+      onManageItems={vi.fn()}
+      onTabChange={vi.fn()}
+    >
+      <div>UL 格式內容</div>
+    </MainPageTemplate>);
+
+    expect(screen.getByText("格式已建立／規則待提供")).toBeTruthy();
+    expect(screen.getByText("格式示範")).toBeTruthy();
+    expect(screen.queryByText("模板待設計")).toBeNull();
+  });
 });

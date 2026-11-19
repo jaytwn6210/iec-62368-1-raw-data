@@ -51,4 +51,26 @@ describe("project snapshot reopen", () => {
     expect(testRun.eutDescription).toBe("Type A enclosure");
     expect(testRun.rows[0]).toMatchObject({ startPositionCm: "0", endPositionCm: "14.29", calculatedMomentNm: "0.250075", verdict: "FAIL" });
   });
+
+  it("reopens the three direct plug-in families without mixing their Test Run data", () => {
+    const project = newProject();
+    for (const [familyId, position, startPositionCm] of [
+      ["family-plug-torque", "原 4.7", "1"],
+      ["family-blade-securement", "Blade UL", "2"],
+      ["family-input-contact-security", "Contact UL", "3"],
+    ] as const) {
+      project.groupsByTestItem[familyId] = [{
+        id: uid(),
+        name: "Test Run 1",
+        eutDescription: position,
+        sortOrder: 0,
+        rows: [{ id: uid(), sequence: 1, eutPosition: position, startPositionCm, endPositionCm: "10" }],
+      }];
+    }
+
+    const reopened = deserializeProject(serializeProject(project));
+    expect(reopened.groupsByTestItem["family-plug-torque"][0].rows[0].startPositionCm).toBe("1");
+    expect(reopened.groupsByTestItem["family-blade-securement"][0].rows[0].startPositionCm).toBe("2");
+    expect(reopened.groupsByTestItem["family-input-contact-security"][0].rows[0].startPositionCm).toBe("3");
+  });
 });

@@ -4,6 +4,8 @@
 
 每個 Test Run 保存獨立的 `eutDescription`、測量列、完整精度計算結果與判定。左側清單優先顯示 EUT Description；內容為空時回復 Test Run 預設名稱。新增 Test Run 由 template registry 的 `createInitialRows` 建立正確的 4.7 空白列，不影響其他模板。
 
+兩個 4.7 UL 測項重用相同的 TEST RUN、EUT Description、三列預設方向與資料表版面，但資料依 family ID 完全分離。UL 固定值、公式、限制值與判定尚未提供，因此只保存 EUT position、A、B 原始輸入，規則欄顯示「待提供」，不顯示法碼流程圖，也不註冊 Word mapping。
+
 ## 資料與計算
 
 每列保存：
