@@ -35,7 +35,9 @@ describe("plug torque calculations", () => {
 
   it("creates UL layout rows without copying moment constants or results", () => {
     const rows = createInitialDirectPlugInLayoutRows();
-    expect(rows.map((row) => row.eutPosition)).toEqual(["輸出朝下", "輸出朝上", "輸出朝右"]);
+    expect(rows).toHaveLength(15);
+    expect(rows.slice(0, 3).map((row) => row.eutPosition)).toEqual(["輸出朝下", "輸出朝上", "輸出朝右"]);
+    expect(rows.slice(3).every((row) => row.eutPosition === "")).toBe(true);
     expect(rows.every((row) => row.weightN === "" && row.limitNm === "" && row.verdict === undefined)).toBe(true);
   });
 });

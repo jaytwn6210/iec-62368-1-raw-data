@@ -47,12 +47,15 @@ describe("PlugTorqueEditor", () => {
     expect(screen.getByTestId("stored-verdict").textContent).toBe("PASS");
   });
 
-  it("renders the UL layout without applying moment rules or showing the flow diagram", () => {
+  it("renders the UL layout with Model, fifteen rows and the caliper diagram without applying moment rules", () => {
     const view = render(<UlHarness />);
     expect(screen.getByText(/Direct plug-in blade securement test/)).toBeTruthy();
+    expect(screen.getByLabelText(/Model/)).toBeTruthy();
     expect(screen.getAllByText("待提供").length).toBeGreaterThan(0);
     expect(screen.getAllByDisplayValue(/輸出朝/)).toHaveLength(3);
-    expect(view.container.querySelector("img")).toBeNull();
+    expect(view.container.querySelectorAll(".plug-torque-row:not(.plug-torque-head)")).toHaveLength(15);
+    expect(view.getByRole("img", { name: /卡尺精密測量充電器插腳/ })).toBeTruthy();
+    expect(view.queryByRole("img", { name: /法碼/ })).toBeNull();
 
     fireEvent.change(screen.getAllByPlaceholderText("A")[0], { target: { value: "10" } });
     fireEvent.change(screen.getAllByPlaceholderText("B")[0], { target: { value: "20" } });

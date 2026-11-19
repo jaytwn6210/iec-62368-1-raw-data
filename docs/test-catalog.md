@@ -5,7 +5,7 @@
 ## 實作狀態
 
 - `4.7 Direct plug-in equipment-moment test` 已具備完整 TEST RUN 表格、即時計算、PASS／FAIL 與 Word 欄位映射。
-- 兩個 `4.7 UL` 測項已具備相同 TEST RUN 操作、EUT Description、預設三列方向及表格格式；固定值、公式、限制值、判定及 Word mapping 待提供。
+- 兩個 `4.7 UL` 測項已具備相同 TEST RUN 操作、Model、預設 15 列、表格格式及卡尺量測示意圖；固定值、公式、限制值、判定及 Word mapping 待提供。
 - 其餘 14 個測項已納入版本選擇、測項選擇、左側清單與獨立 TEST RUN 流程。
 - 其餘未取得測項欄位、公式、限制值與 Word 寫入位置的項目，編輯區顯示「模板待設計」，只呈現適用版本及來源備註，不建立推測性的計算或判定。
 

@@ -1,4 +1,5 @@
 import { Plus, Trash2 } from "lucide-react";
+import caliperDiagram from "../../assets/caliper-charger-pin-measurement.png";
 import flowDiagram from "../../assets/weight-displacement-measurement.png";
 import { Button, Input } from "../../components/ui";
 import { getTestItemDefinition } from "../../domain/catalog";
@@ -51,7 +52,7 @@ function DirectPlugInEditor({ group, activeItemId, update, mode }: TemplateEdito
     </div>
 
     <label className="eut-description-field">
-      <span>EUT Description（待測物描述）</span>
+      <span>{hasMomentRules ? "EUT Description（待測物描述）" : "Model"}</span>
       <Input value={group.eutDescription ?? ""} placeholder={group.name} onChange={(event) => replaceGroup({ ...group, eutDescription: event.target.value }, "test-run.description-updated", event.target.value.trim() || group.name)} />
       <small>輸入後會即時同步至左側 TEST RUN 清單；清空時恢復原本編號。</small>
     </label>
@@ -59,7 +60,7 @@ function DirectPlugInEditor({ group, activeItemId, update, mode }: TemplateEdito
     <div className="plug-torque-table-wrap">
       <div className="plug-torque-table">
         <div className="plug-torque-row plug-torque-head">
-          <span>#</span><span>EUT position</span><span>法碼重量<br />(N)</span><span>起始點位置 A<br />(cm)</span><span>位移終點位置 B<br />(cm)</span><span>法碼位移 B-A<br />(m)</span><span>Calculated moment<br />(Nm)</span><span>Limited<br />(Nm)</span><span>判定</span><span />
+          <span>#</span><span>EUT position</span><span>法碼重量<br />(N)</span><span>法碼的起始點位置 A<br />(cm)</span><span>法碼的位移終點位置 B<br />(cm)</span><span>法碼位移 (B-A)<br />(m)</span><span>The calculated moment<br />(Nm)</span><span>Limited<br />(Nm)</span><span>判定</span><span />
         </div>
         {group.rows.map((row, index) => {
           const calculation = hasMomentRules ? calculatePlugTorque(row.startPositionCm ?? "", row.endPositionCm ?? "") : undefined;
@@ -85,6 +86,10 @@ function DirectPlugInEditor({ group, activeItemId, update, mode }: TemplateEdito
     {hasMomentRules && <figure className="measurement-flow">
       <img src={flowDiagram} alt="法碼從 A 起始位置移至 B 最終位置的位移測量流程圖" />
       <figcaption>法碼位移測量流程</figcaption>
+    </figure>}
+    {!hasMomentRules && <figure className="measurement-flow">
+      <img src={caliperDiagram} alt="使用卡尺精密測量充電器插腳的示意圖" />
+      <figcaption>卡尺精密測量充電器插腳示意圖</figcaption>
     </figure>}
   </div>;
 }

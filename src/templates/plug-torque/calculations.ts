@@ -3,6 +3,7 @@ import { uid, type MeasurementRow } from "../../domain/model";
 export const PLUG_TORQUE_WEIGHT_N = "1.75";
 export const PLUG_TORQUE_LIMIT_NM = "0.25";
 export const PLUG_TORQUE_DEFAULT_POSITIONS = ["輸出朝下", "輸出朝上", "輸出朝右"] as const;
+export const UL_DIRECT_PLUG_IN_DEFAULT_ROW_COUNT = 15;
 
 interface DecimalValue {
   coefficient: bigint;
@@ -118,5 +119,5 @@ export function createDirectPlugInLayoutRow(sequence: number, eutPosition = ""):
 }
 
 export function createInitialDirectPlugInLayoutRows(): MeasurementRow[] {
-  return PLUG_TORQUE_DEFAULT_POSITIONS.map((position, index) => createDirectPlugInLayoutRow(index + 1, position));
+  return Array.from({ length: UL_DIRECT_PLUG_IN_DEFAULT_ROW_COUNT }, (_, index) => createDirectPlugInLayoutRow(index + 1, PLUG_TORQUE_DEFAULT_POSITIONS[index] ?? ""));
 }

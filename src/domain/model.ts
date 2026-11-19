@@ -105,10 +105,11 @@ export function previewProject(): ProjectState {
     calculatedMomentNm: "",
     limitNm: "0.25",
   }));
-  const createUlLayoutRows = () => ["輸出朝下", "輸出朝上", "輸出朝右"].map((eutPosition, index) => ({
+  const ulDefaultPositions = ["輸出朝下", "輸出朝上", "輸出朝右"];
+  const createUlLayoutRows = () => Array.from({ length: 15 }, (_, index) => ({
     id: uid(),
     sequence: index + 1,
-    eutPosition,
+    eutPosition: ulDefaultPositions[index] ?? "",
     weightN: "",
     startPositionCm: "",
     endPositionCm: "",
