@@ -63,4 +63,14 @@ describe("project snapshot reopen", () => {
     expect(reopened.groupsByTestItem["family-blade-securement"][0].rows[0]).toMatchObject({ plugPin: "Blade 1", displacementMm: "2.5", verdict: "FAIL" });
     expect(reopened.groupsByTestItem["family-input-contact-security"][0].rows[0]).toMatchObject({ plugPin: "Earthing Pin", displacementMm: "2" });
   });
+
+  it("preserves the 6.2.2 Test Run Model without inventing measurement rows", () => {
+    const project = newProject();
+    project.groupsByTestItem["family-power-source-circuit-classification"] = [{ id: uid(), name: "Test Run 1", eutDescription: "PS-100", sortOrder: 0, rows: [] }];
+
+    const reopened = deserializeProject(serializeProject(project));
+    const testRun = reopened.groupsByTestItem["family-power-source-circuit-classification"][0];
+    expect(testRun.eutDescription).toBe("PS-100");
+    expect(testRun.rows).toEqual([]);
+  });
 });

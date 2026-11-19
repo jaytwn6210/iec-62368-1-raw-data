@@ -100,6 +100,7 @@ export function previewProject(): ProjectState {
   const pendingGroupId = uid();
   const bladeSecurementGroupId = uid();
   const inputContactSecurityGroupId = uid();
+  const powerSourceCircuitGroupId = uid();
   const plugTorqueRows = ["輸出朝下", "輸出朝上", "輸出朝右"].map((eutPosition, index) => ({
     id: uid(),
     sequence: index + 1,
@@ -152,6 +153,14 @@ export function previewProject(): ProjectState {
           name: "Test Run 1",
           sortOrder: 0,
           rows: createUlLayoutRows(),
+        },
+      ],
+      "family-power-source-circuit-classification": [
+        {
+          id: powerSourceCircuitGroupId,
+          name: "Test Run 1",
+          sortOrder: 0,
+          rows: [],
         },
       ],
       "family-temperature-rise": [

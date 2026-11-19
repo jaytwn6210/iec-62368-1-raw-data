@@ -17,7 +17,9 @@ describe("provided test item catalog", () => {
       "family-blade-securement",
       "family-input-contact-security",
     ]);
-    expect(TEST_CATALOG.filter((item) => item.templateStatus === "layout_ready")).toEqual([]);
+    expect(TEST_CATALOG.filter((item) => item.templateStatus === "layout_ready").map((item) => item.id)).toEqual([
+      "family-power-source-circuit-classification",
+    ]);
   });
 
   it("keeps the E4 modular LFC test edition-specific", () => {
@@ -47,5 +49,7 @@ describe("provided test item catalog", () => {
     expect(project.groupsByTestItem["family-plug-torque"]).toHaveLength(1);
     expect(project.groupsByTestItem["family-blade-securement"][0].rows).toHaveLength(12);
     expect(project.groupsByTestItem["family-input-contact-security"][0].rows).toHaveLength(12);
+    expect(project.groupsByTestItem["family-power-source-circuit-classification"]).toHaveLength(1);
+    expect(project.groupsByTestItem["family-power-source-circuit-classification"][0].rows).toEqual([]);
   });
 });

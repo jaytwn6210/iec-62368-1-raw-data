@@ -30,7 +30,7 @@ export const TEST_CATALOG: TestItemDefinition[] = [
   },
   {
     id: "family-power-source-circuit-classification", code: "6.2.2", name: "Power source circuit classification", chapter: "6.2.2",
-    editions: ["2", "3", "4"], sharingMode: "edition_specific", groupLabel: "Test Run", templateStatus: "awaiting_design", isDemo: true,
+    editions: ["2", "3", "4"], sharingMode: "edition_specific", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
     revisions: [
       { edition: "2", clause: "6.2.2", displayName: "Power source circuit classification", tableVariant: "E2", notes: "測試方法與 E3、E4 相同；輸出格式不同" },
       { edition: "3", clause: "6.2.2", displayName: "Power source circuit classification", tableVariant: "E3-E4", notes: "測試方法相同；與 E4 使用相同輸出格式" },

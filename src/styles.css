@@ -146,6 +146,17 @@ button { cursor: pointer; }
 .measurement-flow img { display: block; width: 100%; height: auto; border-radius: 6px; }
 .measurement-flow figcaption { margin-top: 10px; color: var(--muted); font-size: 11px; text-align: center; }
 .pending-template { display: grid; gap: 16px; }
+.power-source-editor { display: grid; gap: 16px; }
+.power-source-editor .eut-description-field { margin-bottom: 0; }
+.power-source-layout-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+.power-source-layout-card { min-width: 0; overflow: hidden; background: white; border: 1px solid var(--border); border-radius: 9px; }
+.power-source-layout-heading { padding: 16px 18px; border-bottom: 1px solid var(--border); }
+.power-source-layout-heading > div { display: flex; gap: 6px; }
+.power-source-layout-heading h3 { margin: 12px 0 5px; font-size: 15px; }
+.power-source-layout-heading p { margin: 0; color: var(--muted); font-size: 12px; }
+.power-source-layout-empty { min-height: 150px; display: flex; align-items: center; justify-content: center; gap: 13px; padding: 22px; color: var(--green); background: #f8faf9; }
+.power-source-layout-empty strong { color: #314039; font-size: 13px; }
+.power-source-layout-empty p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
 .pending-template-intro { display: flex; gap: 14px; padding: 18px; color: var(--green); background: white; border: 1px solid var(--border); border-radius: 9px; }
 .pending-template-intro strong { color: #283730; font-size: 14px; }
 .pending-template-intro p { margin: 6px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
