@@ -110,11 +110,11 @@ export function previewProject(): ProjectState {
     calculatedMomentNm: "",
     limitNm: "0.25",
   }));
-  const ulDefaultPlugPins = ["Blade 1", "Blade 2", "Earthing Pin", "Blade 1 and 2"];
-  const createUlLayoutRows = () => Array.from({ length: 15 }, (_, index) => ({
+  const ulPlugPinSequence = ["Blade 1", "Blade 2", "Blade 1 and 2", "Earthing Pin"];
+  const createUlLayoutRows = () => Array.from({ length: 12 }, (_, index) => ({
     id: uid(),
     sequence: index + 1,
-    plugPin: ulDefaultPlugPins[index] ?? "",
+    plugPin: ulPlugPinSequence[index % ulPlugPinSequence.length],
     beforeLengthMm: "",
     afterLengthMm: "",
     displacementMm: "",
@@ -134,14 +134,6 @@ export function previewProject(): ProjectState {
           name: "Test Run 1",
           sortOrder: 0,
           rows: plugTorqueRows,
-        },
-        {
-          id: uid(),
-          name: "Test Run 2",
-          sortOrder: 1,
-          rows: ["輸出朝下", "輸出朝上", "輸出朝右"].map((eutPosition, index) => ({
-            id: uid(), sequence: index + 1, eutPosition, weightN: "1.75", startPositionCm: "", endPositionCm: "", displacementM: "", calculatedMomentNm: "", limitNm: "0.25",
-          })),
         },
       ],
       "family-blade-securement": [

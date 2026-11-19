@@ -121,7 +121,14 @@ button { cursor: pointer; }
 .plug-torque-table { min-width: 900px; }
 .plug-torque-row { min-height: 58px; display: grid; grid-template-columns: 36px minmax(130px, 1.2fr) 64px 88px 88px 95px 115px 64px 75px 32px; gap: 6px; align-items: center; padding: 8px; border-bottom: 1px solid #e8ecea; }
 .ul-plug-pin-table { min-width: 940px; }
-.ul-plug-pin-row { grid-template-columns: 36px minmax(135px, 1fr) minmax(155px, 1.2fr) minmax(155px, 1.2fr) 110px 90px 100px 32px; }
+.ul-plug-pin-row { grid-template-columns: 36px minmax(135px, 1fr) minmax(155px, 1.2fr) minmax(155px, 1.2fr) 110px 90px 100px; }
+.fixed-text-cell { justify-items: start; padding: 0 12px; background: #eef2f0; font-weight: 700; }
+.ul-plug-pin-group-1 { background: #f1f8f4; box-shadow: inset 4px 0 #4f9b79; }
+.ul-plug-pin-group-2 { background: #fff8eb; box-shadow: inset 4px 0 #d49a32; }
+.ul-plug-pin-group-3 { background: #f1f5fb; box-shadow: inset 4px 0 #5d82b8; }
+.ul-plug-pin-group-1 .fixed-text-cell { background: #dff0e7; }
+.ul-plug-pin-group-2 .fixed-text-cell { background: #f8e9c9; }
+.ul-plug-pin-group-3 .fixed-text-cell { background: #dfe8f5; }
 .plug-torque-row:last-child { border-bottom: 0; }
 .plug-torque-head { min-height: 52px; background: #eef2f0; color: #44524c; font-size: 11px; font-weight: 700; text-align: center; line-height: 1.35; }
 .plug-torque-head span:nth-child(2) { text-align: left; }

@@ -48,15 +48,20 @@ describe("PlugTorqueEditor", () => {
     expect(screen.getByTestId("stored-verdict").textContent).toBe("PASS");
   });
 
-  it("renders and calculates the UL plug-pin table with Model, fifteen rows and the caliper diagram", () => {
+  it("renders and calculates the UL plug-pin table with Model, twelve fixed rows and the caliper diagram", () => {
     const view = render(<UlHarness />);
     expect(screen.getByText(/Direct plug-in blade securement test/)).toBeTruthy();
     expect(screen.getByLabelText(/Model/)).toBeTruthy();
-    expect(screen.getByDisplayValue("Blade 1")).toBeTruthy();
-    expect(screen.getByDisplayValue("Blade 2")).toBeTruthy();
-    expect(screen.getByDisplayValue("Earthing Pin")).toBeTruthy();
-    expect(screen.getByDisplayValue("Blade 1 and 2")).toBeTruthy();
-    expect(view.container.querySelectorAll(".plug-torque-row:not(.plug-torque-head)")).toHaveLength(15);
+    expect(screen.getAllByText("Blade 1")).toHaveLength(3);
+    expect(screen.getAllByText("Blade 2")).toHaveLength(3);
+    expect(screen.getAllByText("Blade 1 and 2")).toHaveLength(3);
+    expect(screen.getAllByText("Earthing Pin")).toHaveLength(3);
+    expect(view.container.querySelectorAll(".plug-torque-row:not(.plug-torque-head)")).toHaveLength(12);
+    expect(view.container.querySelectorAll(".ul-plug-pin-group-1")).toHaveLength(4);
+    expect(view.container.querySelectorAll(".ul-plug-pin-group-2")).toHaveLength(4);
+    expect(view.container.querySelectorAll(".ul-plug-pin-group-3")).toHaveLength(4);
+    expect(view.queryByRole("button", { name: "新增測量列" })).toBeNull();
+    expect(view.queryByTitle("刪除列")).toBeNull();
     expect(view.getByRole("img", { name: /卡尺精密測量充電器插腳/ })).toBeTruthy();
     expect(view.queryByRole("img", { name: /法碼/ })).toBeNull();
 

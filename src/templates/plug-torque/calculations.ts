@@ -3,9 +3,9 @@ import { uid, type MeasurementRow } from "../../domain/model";
 export const PLUG_TORQUE_WEIGHT_N = "1.75";
 export const PLUG_TORQUE_LIMIT_NM = "0.25";
 export const PLUG_TORQUE_DEFAULT_POSITIONS = ["輸出朝下", "輸出朝上", "輸出朝右"] as const;
-export const UL_DIRECT_PLUG_IN_DEFAULT_ROW_COUNT = 15;
+export const UL_DIRECT_PLUG_IN_DEFAULT_ROW_COUNT = 12;
 export const UL_PLUG_PIN_LIMIT_MM = "2.4";
-export const UL_PLUG_PIN_DEFAULT_LABELS = ["Blade 1", "Blade 2", "Earthing Pin", "Blade 1 and 2"] as const;
+export const UL_PLUG_PIN_SEQUENCE = ["Blade 1", "Blade 2", "Blade 1 and 2", "Earthing Pin"] as const;
 
 interface DecimalValue {
   coefficient: bigint;
@@ -149,6 +149,20 @@ export function createUlPlugPinRow(sequence: number, plugPin = ""): MeasurementR
   };
 }
 
+export function getUlPlugPinLabel(sequence: number): string {
+  return UL_PLUG_PIN_SEQUENCE[(sequence - 1) % UL_PLUG_PIN_SEQUENCE.length];
+}
+
+export function normalizeUlPlugPinRows(rows: MeasurementRow[]): MeasurementRow[] {
+  return Array.from({ length: UL_DIRECT_PLUG_IN_DEFAULT_ROW_COUNT }, (_, index) => {
+    const sequence = index + 1;
+    const existing = rows[index];
+    return existing
+      ? { ...existing, sequence, plugPin: getUlPlugPinLabel(sequence), limitMm: UL_PLUG_PIN_LIMIT_MM }
+      : createUlPlugPinRow(sequence, getUlPlugPinLabel(sequence));
+  });
+}
+
 export function createInitialUlPlugPinRows(): MeasurementRow[] {
-  return Array.from({ length: UL_DIRECT_PLUG_IN_DEFAULT_ROW_COUNT }, (_, index) => createUlPlugPinRow(index + 1, UL_PLUG_PIN_DEFAULT_LABELS[index] ?? ""));
+  return normalizeUlPlugPinRows([]);
 }

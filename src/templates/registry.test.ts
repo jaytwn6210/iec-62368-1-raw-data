@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import { TEMPLATE_REGISTRY } from "./registry";
 
 describe("test template registry", () => {
-  it("registers both UL direct plug-in families with fifteen plug-pin rows", () => {
+  it("registers both UL direct plug-in families with twelve fixed plug-pin rows", () => {
     for (const familyId of ["family-blade-securement", "family-input-contact-security"]) {
       const rows = TEMPLATE_REGISTRY[familyId].createInitialRows?.();
-      expect(rows).toHaveLength(15);
-      expect(rows?.slice(0, 4).map((row) => row.plugPin)).toEqual(["Blade 1", "Blade 2", "Earthing Pin", "Blade 1 and 2"]);
+      expect(rows).toHaveLength(12);
+      expect(rows?.slice(0, 4).map((row) => row.plugPin)).toEqual(["Blade 1", "Blade 2", "Blade 1 and 2", "Earthing Pin"]);
+      expect(rows?.slice(4, 8).map((row) => row.plugPin)).toEqual(rows?.slice(0, 4).map((row) => row.plugPin));
       expect(rows?.every((row) => row.limitMm === "2.4" && row.verdict === undefined)).toBe(true);
     }
   });

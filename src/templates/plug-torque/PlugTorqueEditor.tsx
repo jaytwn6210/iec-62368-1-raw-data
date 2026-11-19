@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import caliperDiagram from "../../assets/caliper-charger-pin-measurement.png";
 import flowDiagram from "../../assets/weight-displacement-measurement.png";
@@ -5,7 +6,7 @@ import { Button, Input } from "../../components/ui";
 import { getTestItemDefinition } from "../../domain/catalog";
 import { audit, type MeasurementRow } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
-import { calculatePlugTorque, calculateUlPlugPinDisplacement, createPlugTorqueRow, createUlPlugPinRow, recalculatePlugTorqueRow, recalculateUlPlugPinRow } from "./calculations";
+import { calculatePlugTorque, calculateUlPlugPinDisplacement, createPlugTorqueRow, getUlPlugPinLabel, normalizeUlPlugPinRows, recalculatePlugTorqueRow, recalculateUlPlugPinRow } from "./calculations";
 
 type DirectPlugInEditorMode = "moment" | "ul_plug_pin";
 
@@ -34,7 +35,7 @@ function DirectPlugInEditor({ group, activeItemId, update, mode }: TemplateEdito
       const nextRow = { ...row, ...patch };
       return hasMomentRules ? recalculatePlugTorqueRow(nextRow) : recalculateUlPlugPinRow({
         ...nextRow,
-        plugPin: nextRow.plugPin ?? nextRow.eutPosition ?? "",
+        plugPin: getUlPlugPinLabel(nextRow.sequence),
         beforeLengthMm: nextRow.beforeLengthMm ?? nextRow.startPositionCm ?? "",
         afterLengthMm: nextRow.afterLengthMm ?? nextRow.endPositionCm ?? "",
       });
@@ -43,10 +44,16 @@ function DirectPlugInEditor({ group, activeItemId, update, mode }: TemplateEdito
 
   const displayName = group.eutDescription?.trim() || group.name;
 
+  useEffect(() => {
+    if (hasMomentRules) return;
+    const needsNormalization = group.rows.length !== 12 || group.rows.some((row, index) => row.sequence !== index + 1 || row.plugPin !== getUlPlugPinLabel(index + 1));
+    if (needsNormalization) replaceRows(normalizeUlPlugPinRows(group.rows), "measurement.schema-normalized");
+  }, [group.id, hasMomentRules]);
+
   return <div className="plug-torque-editor">
     <div className="table-title">
       <div><h2>{displayName}</h2><p>{item?.code ?? "4.7"} {itemName}</p></div>
-      <Button className="button-ghost" onClick={() => replaceRows([...group.rows, hasMomentRules ? createPlugTorqueRow(group.rows.length + 1) : createUlPlugPinRow(group.rows.length + 1)], "measurement.row-created")}><Plus size={15} />新增測量列</Button>
+      {hasMomentRules && <Button className="button-ghost" onClick={() => replaceRows([...group.rows, createPlugTorqueRow(group.rows.length + 1)], "measurement.row-created")}><Plus size={15} />新增測量列</Button>}
     </div>
 
     <label className="eut-description-field">
@@ -81,7 +88,7 @@ function DirectPlugInEditor({ group, activeItemId, update, mode }: TemplateEdito
     </div> : <div className="plug-torque-table-wrap">
       <div className="plug-torque-table ul-plug-pin-table">
         <div className="plug-torque-row plug-torque-head ul-plug-pin-row">
-          <span>#</span><span>Plug pin</span><span>測試前量測插頭長度 A<br />(mm)</span><span>測試後量測插頭長度 B<br />(mm)</span><span>位移 B-A<br />(mm)</span><span>限制值<br />(mm)</span><span>判定</span><span />
+          <span>#</span><span>Plug pin</span><span>測試前量測插頭長度 A<br />(mm)</span><span>測試後量測插頭長度 B<br />(mm)</span><span>位移 B-A<br />(mm)</span><span>限制值<br />(mm)</span><span>判定</span>
         </div>
         {group.rows.map((row, index) => {
           const beforeLengthMm = row.beforeLengthMm ?? row.startPositionCm ?? "";
@@ -90,15 +97,14 @@ function DirectPlugInEditor({ group, activeItemId, update, mode }: TemplateEdito
           const hasCompleteInput = Boolean(beforeLengthMm.trim() && afterLengthMm.trim());
           const invalid = hasCompleteInput && !calculation.valid;
           const verdict = row.verdict ?? calculation.verdict;
-          return <div className="plug-torque-row ul-plug-pin-row" key={row.id}>
+          return <div className={`plug-torque-row ul-plug-pin-row ul-plug-pin-group-${Math.floor(index / 4) + 1}`} key={row.id}>
             <span className="row-number">{index + 1}</span>
-            <Input className="eut-position-input" value={row.plugPin ?? row.eutPosition ?? ""} placeholder="輸入 Plug pin" onChange={(event) => updateRow(row.id, { plugPin: event.target.value })} />
+            <span className="calculated-cell fixed-text-cell">{getUlPlugPinLabel(index + 1)}</span>
             <Input className="numeric-input" aria-invalid={invalid} inputMode="decimal" value={beforeLengthMm} placeholder="A" onChange={(event) => updateRow(row.id, { beforeLengthMm: event.target.value })} />
             <Input className="numeric-input" aria-invalid={invalid} inputMode="decimal" value={afterLengthMm} placeholder="B" onChange={(event) => updateRow(row.id, { afterLengthMm: event.target.value })} />
             <span className="calculated-cell">{row.displacementMm || calculation.displacementMm || "—"}</span>
             <span className="calculated-cell">2.4</span>
             <span className={`verdict-cell ${verdict?.toLowerCase() ?? "pending"}`}>{verdict ?? (invalid ? "輸入無效" : "—")}</span>
-            <Button className="icon-button danger" title="刪除列" disabled={group.rows.length === 1} onClick={() => replaceRows(group.rows.filter((candidate) => candidate.id !== row.id).map((candidate, rowIndex) => ({ ...candidate, sequence: rowIndex + 1 })), "measurement.row-voided")}><Trash2 size={14} /></Button>
           </div>;
         })}
       </div>

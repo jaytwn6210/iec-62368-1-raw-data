@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TEST_CATALOG } from "./catalog";
+import { previewProject } from "./model";
 
 describe("provided test item catalog", () => {
   it("contains 17 stable families with matching edition revisions", () => {
@@ -30,5 +31,12 @@ describe("provided test item catalog", () => {
     expect(item?.revisions.find((revision) => revision.edition === "2")?.tableVariant).toBe("E2");
     expect(item?.revisions.find((revision) => revision.edition === "3")?.needsReview).toBe(true);
     expect(item?.revisions.find((revision) => revision.edition === "4")?.tableVariant).toBe("E3-E4");
+  });
+
+  it("starts the preview with one Test Run and twelve fixed UL rows", () => {
+    const project = previewProject();
+    expect(project.groupsByTestItem["family-plug-torque"]).toHaveLength(1);
+    expect(project.groupsByTestItem["family-blade-securement"][0].rows).toHaveLength(12);
+    expect(project.groupsByTestItem["family-input-contact-security"][0].rows).toHaveLength(12);
   });
 });

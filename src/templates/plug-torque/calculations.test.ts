@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculatePlugTorque, calculateUlPlugPinDisplacement, createInitialPlugTorqueRows, createInitialUlPlugPinRows } from "./calculations";
+import { calculatePlugTorque, calculateUlPlugPinDisplacement, createInitialPlugTorqueRows, createInitialUlPlugPinRows, normalizeUlPlugPinRows } from "./calculations";
 
 describe("plug torque calculations", () => {
   it("calculates displacement, moment and PASS without display rounding", () => {
@@ -40,11 +40,22 @@ describe("plug torque calculations", () => {
     expect(calculateUlPlugPinDisplacement("invalid", "12.4").valid).toBe(false);
   });
 
-  it("creates fifteen UL plug-pin rows from the supplied field definition", () => {
+  it("creates twelve fixed UL plug-pin rows in three repeated groups", () => {
     const rows = createInitialUlPlugPinRows();
-    expect(rows).toHaveLength(15);
-    expect(rows.slice(0, 4).map((row) => row.plugPin)).toEqual(["Blade 1", "Blade 2", "Earthing Pin", "Blade 1 and 2"]);
-    expect(rows.slice(4).every((row) => row.plugPin === "")).toBe(true);
+    expect(rows).toHaveLength(12);
+    expect(rows.map((row) => row.plugPin)).toEqual([
+      "Blade 1", "Blade 2", "Blade 1 and 2", "Earthing Pin",
+      "Blade 1", "Blade 2", "Blade 1 and 2", "Earthing Pin",
+      "Blade 1", "Blade 2", "Blade 1 and 2", "Earthing Pin",
+    ]);
     expect(rows.every((row) => row.limitMm === "2.4" && row.verdict === undefined)).toBe(true);
+  });
+
+  it("normalizes old UL rows to twelve fixed labels while preserving measurements", () => {
+    const oldRows = Array.from({ length: 15 }, (_, index) => ({ id: `row-${index}`, sequence: index + 1, plugPin: "old", beforeLengthMm: `${index}` }));
+    const normalized = normalizeUlPlugPinRows(oldRows);
+    expect(normalized).toHaveLength(12);
+    expect(normalized[2]).toMatchObject({ id: "row-2", sequence: 3, plugPin: "Blade 1 and 2", beforeLengthMm: "2" });
+    expect(normalized[11]).toMatchObject({ id: "row-11", sequence: 12, plugPin: "Earthing Pin", beforeLengthMm: "11" });
   });
 });
