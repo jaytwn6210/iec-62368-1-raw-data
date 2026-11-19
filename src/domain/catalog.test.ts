@@ -33,6 +33,15 @@ describe("provided test item catalog", () => {
     expect(item?.revisions.find((revision) => revision.edition === "4")?.tableVariant).toBe("E3-E4");
   });
 
+  it("separates the 6.2.2 E2 output format while sharing E3 and E4", () => {
+    const item = TEST_CATALOG.find((candidate) => candidate.id === "family-power-source-circuit-classification");
+    expect(item?.sharingMode).toBe("edition_specific");
+    expect(item?.revisions.map((revision) => revision.clause)).toEqual(["6.2.2", "6.2.2", "6.2.2"]);
+    expect(item?.revisions.find((revision) => revision.edition === "2")?.tableVariant).toBe("E2");
+    expect(item?.revisions.find((revision) => revision.edition === "3")?.tableVariant).toBe("E3-E4");
+    expect(item?.revisions.find((revision) => revision.edition === "4")?.tableVariant).toBe("E3-E4");
+  });
+
   it("starts the preview with one Test Run and twelve fixed UL rows", () => {
     const project = previewProject();
     expect(project.groupsByTestItem["family-plug-torque"]).toHaveLength(1);

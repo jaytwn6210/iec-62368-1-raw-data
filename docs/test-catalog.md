@@ -17,7 +17,7 @@
 | Direct plug-in blade securement test (UL ONLY) | E2／E3／E4 | Plug pin、A／B、位移與 2.4 mm 判定已實作 |
 | Direct plug-in security of input contacts (UL ONLY) | E2／E3／E4 | Plug pin、A／B 與位移計算已實作；不顯示限制值及判定 |
 | Temperature measurements | E2／E3／E4 | E2 與 E3 有一處公式差異；E3／E4 表格相同 |
-| Power source circuit classification | E2／E3／E4 | 共用 |
+| Power source circuit classification | E2／E3／E4 | 測試方法相同；E2 輸出格式獨立，E3／E4 輸出格式相同 |
 | Mechanical energy source classifications (Fan blades) | E2／E3／E4 | 共用 |
 | Mounting means for rack mounted equipment | E2／E3／E4 | E2 表格不同；E3／E4 相同 |
 | Input test | E2／E3／E4 | 共用 |
