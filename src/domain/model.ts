@@ -34,6 +34,11 @@ export interface MeasurementRow {
   displacementM?: string;
   calculatedMomentNm?: string;
   limitNm?: string;
+  plugPin?: string;
+  beforeLengthMm?: string;
+  afterLengthMm?: string;
+  displacementMm?: string;
+  limitMm?: string;
   verdict?: "PASS" | "FAIL";
   torqueNm?: string;
   note?: string;
@@ -105,17 +110,15 @@ export function previewProject(): ProjectState {
     calculatedMomentNm: "",
     limitNm: "0.25",
   }));
-  const ulDefaultPositions = ["輸出朝下", "輸出朝上", "輸出朝右"];
+  const ulDefaultPlugPins = ["Blade 1", "Blade 2", "Earthing Pin", "Blade 1 and 2"];
   const createUlLayoutRows = () => Array.from({ length: 15 }, (_, index) => ({
     id: uid(),
     sequence: index + 1,
-    eutPosition: ulDefaultPositions[index] ?? "",
-    weightN: "",
-    startPositionCm: "",
-    endPositionCm: "",
-    displacementM: "",
-    calculatedMomentNm: "",
-    limitNm: "",
+    plugPin: ulDefaultPlugPins[index] ?? "",
+    beforeLengthMm: "",
+    afterLengthMm: "",
+    displacementMm: "",
+    limitMm: "2.4",
   }));
   return {
     ...project,

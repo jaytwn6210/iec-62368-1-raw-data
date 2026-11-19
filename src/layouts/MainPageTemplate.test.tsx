@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { MainPageTemplate } from "./MainPageTemplate";
 import { TEST_CATALOG } from "../domain/catalog";
+
+afterEach(cleanup);
 
 describe("MainPageTemplate", () => {
   it("renders the reusable project toolbar, navigation, group slot and workspace tabs", () => {
@@ -35,7 +37,7 @@ describe("MainPageTemplate", () => {
     expect(onTabChange).toHaveBeenCalledWith("word-export");
   });
 
-  it("labels a layout-only template without claiming its rules are implemented", () => {
+  it("labels a completed UL template as a demo rule", () => {
     render(<MainPageTemplate
       projectName="案件 B.iecproj"
       editions={["2", "3", "4"]}
@@ -54,8 +56,8 @@ describe("MainPageTemplate", () => {
       <div>UL 格式內容</div>
     </MainPageTemplate>);
 
-    expect(screen.getByText("格式已建立／規則待提供")).toBeTruthy();
-    expect(screen.getByText("格式示範")).toBeTruthy();
+    expect(screen.getByText("示範規則")).toBeTruthy();
+    expect(screen.queryByText("格式已建立／規則待提供")).toBeNull();
     expect(screen.queryByText("模板待設計")).toBeNull();
   });
 });

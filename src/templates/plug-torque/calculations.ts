@@ -4,6 +4,8 @@ export const PLUG_TORQUE_WEIGHT_N = "1.75";
 export const PLUG_TORQUE_LIMIT_NM = "0.25";
 export const PLUG_TORQUE_DEFAULT_POSITIONS = ["輸出朝下", "輸出朝上", "輸出朝右"] as const;
 export const UL_DIRECT_PLUG_IN_DEFAULT_ROW_COUNT = 15;
+export const UL_PLUG_PIN_LIMIT_MM = "2.4";
+export const UL_PLUG_PIN_DEFAULT_LABELS = ["Blade 1", "Blade 2", "Earthing Pin", "Blade 1 and 2"] as const;
 
 interface DecimalValue {
   coefficient: bigint;
@@ -13,6 +15,12 @@ interface DecimalValue {
 export interface PlugTorqueCalculation {
   displacementM: string;
   calculatedMomentNm: string;
+  verdict?: "PASS" | "FAIL";
+  valid: boolean;
+}
+
+export interface UlPlugPinCalculation {
+  displacementMm: string;
   verdict?: "PASS" | "FAIL";
   valid: boolean;
 }
@@ -70,6 +78,21 @@ export function calculatePlugTorque(startPositionCm: string, endPositionCm: stri
   return { displacementM, calculatedMomentNm, verdict, valid: true };
 }
 
+export function calculateUlPlugPinDisplacement(beforeLengthMm: string, afterLengthMm: string): UlPlugPinCalculation {
+  if (!beforeLengthMm.trim() || !afterLengthMm.trim()) {
+    return { displacementMm: "", valid: false };
+  }
+  const before = parseDecimal(beforeLengthMm);
+  const after = parseDecimal(afterLengthMm);
+  if (!before || !after) return { displacementMm: "", valid: false };
+
+  const [beforeCoefficient, afterCoefficient, scale] = align(before, after);
+  const delta = afterCoefficient - beforeCoefficient;
+  const displacementMm = formatScaledInteger(delta, scale);
+  const verdict = delta * 10n <= 24n * powerOfTen(scale) ? "PASS" : "FAIL";
+  return { displacementMm, verdict, valid: true };
+}
+
 export function recalculatePlugTorqueRow(row: MeasurementRow): MeasurementRow {
   const calculation = calculatePlugTorque(row.startPositionCm ?? "", row.endPositionCm ?? "");
   return {
@@ -102,22 +125,30 @@ export function createInitialPlugTorqueRows(): MeasurementRow[] {
   return PLUG_TORQUE_DEFAULT_POSITIONS.map((position, index) => createPlugTorqueRow(index + 1, position));
 }
 
-export function createDirectPlugInLayoutRow(sequence: number, eutPosition = ""): MeasurementRow {
+export function recalculateUlPlugPinRow(row: MeasurementRow): MeasurementRow {
+  const calculation = calculateUlPlugPinDisplacement(row.beforeLengthMm ?? "", row.afterLengthMm ?? "");
+  return {
+    ...row,
+    displacementMm: calculation.displacementMm,
+    limitMm: UL_PLUG_PIN_LIMIT_MM,
+    verdict: calculation.verdict,
+  };
+}
+
+export function createUlPlugPinRow(sequence: number, plugPin = ""): MeasurementRow {
   return {
     id: uid(),
     sequence,
-    eutPosition,
-    weightN: "",
-    startPositionCm: "",
-    endPositionCm: "",
-    displacementM: "",
-    calculatedMomentNm: "",
-    limitNm: "",
+    plugPin,
+    beforeLengthMm: "",
+    afterLengthMm: "",
+    displacementMm: "",
+    limitMm: UL_PLUG_PIN_LIMIT_MM,
     verdict: undefined,
     note: "",
   };
 }
 
-export function createInitialDirectPlugInLayoutRows(): MeasurementRow[] {
-  return Array.from({ length: UL_DIRECT_PLUG_IN_DEFAULT_ROW_COUNT }, (_, index) => createDirectPlugInLayoutRow(index + 1, PLUG_TORQUE_DEFAULT_POSITIONS[index] ?? ""));
+export function createInitialUlPlugPinRows(): MeasurementRow[] {
+  return Array.from({ length: UL_DIRECT_PLUG_IN_DEFAULT_ROW_COUNT }, (_, index) => createUlPlugPinRow(index + 1, UL_PLUG_PIN_DEFAULT_LABELS[index] ?? ""));
 }

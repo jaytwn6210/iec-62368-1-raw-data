@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculatePlugTorque, createInitialDirectPlugInLayoutRows, createInitialPlugTorqueRows } from "./calculations";
+import { calculatePlugTorque, calculateUlPlugPinDisplacement, createInitialPlugTorqueRows, createInitialUlPlugPinRows } from "./calculations";
 
 describe("plug torque calculations", () => {
   it("calculates displacement, moment and PASS without display rounding", () => {
@@ -33,11 +33,18 @@ describe("plug torque calculations", () => {
     expect(rows.every((row) => row.startPositionCm === "" && row.endPositionCm === "")).toBe(true);
   });
 
-  it("creates UL layout rows without copying moment constants or results", () => {
-    const rows = createInitialDirectPlugInLayoutRows();
+  it("calculates UL plug-pin displacement and applies the 2.4 mm boundary at full precision", () => {
+    expect(calculateUlPlugPinDisplacement("10", "12.4")).toEqual({ displacementMm: "2.4", verdict: "PASS", valid: true });
+    expect(calculateUlPlugPinDisplacement("10", "12.4001")).toEqual({ displacementMm: "2.4001", verdict: "FAIL", valid: true });
+    expect(calculateUlPlugPinDisplacement("", "12.4").valid).toBe(false);
+    expect(calculateUlPlugPinDisplacement("invalid", "12.4").valid).toBe(false);
+  });
+
+  it("creates fifteen UL plug-pin rows from the supplied field definition", () => {
+    const rows = createInitialUlPlugPinRows();
     expect(rows).toHaveLength(15);
-    expect(rows.slice(0, 3).map((row) => row.eutPosition)).toEqual(["輸出朝下", "輸出朝上", "輸出朝右"]);
-    expect(rows.slice(3).every((row) => row.eutPosition === "")).toBe(true);
-    expect(rows.every((row) => row.weightN === "" && row.limitNm === "" && row.verdict === undefined)).toBe(true);
+    expect(rows.slice(0, 4).map((row) => row.plugPin)).toEqual(["Blade 1", "Blade 2", "Earthing Pin", "Blade 1 and 2"]);
+    expect(rows.slice(4).every((row) => row.plugPin === "")).toBe(true);
+    expect(rows.every((row) => row.limitMm === "2.4" && row.verdict === undefined)).toBe(true);
   });
 });

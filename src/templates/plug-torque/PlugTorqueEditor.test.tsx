@@ -4,7 +4,7 @@ import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { newProject, uid, type ProjectState } from "../../domain/model";
 import { PlugTorqueEditor, UlDirectPlugInEditor } from "./PlugTorqueEditor";
-import { createInitialDirectPlugInLayoutRows, createPlugTorqueRow } from "./calculations";
+import { createInitialUlPlugPinRows, createPlugTorqueRow } from "./calculations";
 
 afterEach(cleanup);
 
@@ -25,13 +25,14 @@ function Harness() {
 function UlHarness() {
   const initial = newProject();
   const groupId = uid();
-  initial.groupsByTestItem["family-blade-securement"] = [{ id: groupId, name: "Test Run 1", sortOrder: 0, rows: createInitialDirectPlugInLayoutRows() }];
+  initial.groupsByTestItem["family-blade-securement"] = [{ id: groupId, name: "Test Run 1", sortOrder: 0, rows: createInitialUlPlugPinRows() }];
   const [project, setProject] = useState<ProjectState>(initial);
   const group = project.groupsByTestItem["family-blade-securement"][0];
   return <>
     <UlDirectPlugInEditor group={group} activeItemId="family-blade-securement" selectedEditions={["2", "3", "4"]} update={setProject} />
-    <output data-testid="stored-ul-a">{group.rows[0].startPositionCm ?? ""}</output>
-    <output data-testid="stored-ul-moment">{group.rows[0].calculatedMomentNm ?? ""}</output>
+    <output data-testid="stored-ul-a">{group.rows[0].beforeLengthMm ?? ""}</output>
+    <output data-testid="stored-ul-displacement">{group.rows[0].displacementMm ?? ""}</output>
+    <output data-testid="stored-ul-verdict">{group.rows[0].verdict ?? ""}</output>
   </>;
 }
 
@@ -47,19 +48,23 @@ describe("PlugTorqueEditor", () => {
     expect(screen.getByTestId("stored-verdict").textContent).toBe("PASS");
   });
 
-  it("renders the UL layout with Model, fifteen rows and the caliper diagram without applying moment rules", () => {
+  it("renders and calculates the UL plug-pin table with Model, fifteen rows and the caliper diagram", () => {
     const view = render(<UlHarness />);
     expect(screen.getByText(/Direct plug-in blade securement test/)).toBeTruthy();
     expect(screen.getByLabelText(/Model/)).toBeTruthy();
-    expect(screen.getAllByText("待提供").length).toBeGreaterThan(0);
-    expect(screen.getAllByDisplayValue(/輸出朝/)).toHaveLength(3);
+    expect(screen.getByDisplayValue("Blade 1")).toBeTruthy();
+    expect(screen.getByDisplayValue("Blade 2")).toBeTruthy();
+    expect(screen.getByDisplayValue("Earthing Pin")).toBeTruthy();
+    expect(screen.getByDisplayValue("Blade 1 and 2")).toBeTruthy();
     expect(view.container.querySelectorAll(".plug-torque-row:not(.plug-torque-head)")).toHaveLength(15);
     expect(view.getByRole("img", { name: /卡尺精密測量充電器插腳/ })).toBeTruthy();
     expect(view.queryByRole("img", { name: /法碼/ })).toBeNull();
 
     fireEvent.change(screen.getAllByPlaceholderText("A")[0], { target: { value: "10" } });
-    fireEvent.change(screen.getAllByPlaceholderText("B")[0], { target: { value: "20" } });
+    fireEvent.change(screen.getAllByPlaceholderText("B")[0], { target: { value: "12.5" } });
     expect(screen.getByTestId("stored-ul-a").textContent).toBe("10");
-    expect(screen.getByTestId("stored-ul-moment").textContent).toBe("");
+    expect(screen.getByTestId("stored-ul-displacement").textContent).toBe("2.5");
+    expect(screen.getByTestId("stored-ul-verdict").textContent).toBe("FAIL");
+    expect(view.container.querySelector(".verdict-cell.fail")).toBeTruthy();
   });
 });

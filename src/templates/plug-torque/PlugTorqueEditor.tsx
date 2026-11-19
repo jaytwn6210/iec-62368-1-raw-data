@@ -5,9 +5,9 @@ import { Button, Input } from "../../components/ui";
 import { getTestItemDefinition } from "../../domain/catalog";
 import { audit, type MeasurementRow } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
-import { calculatePlugTorque, createDirectPlugInLayoutRow, createPlugTorqueRow, recalculatePlugTorqueRow } from "./calculations";
+import { calculatePlugTorque, calculateUlPlugPinDisplacement, createPlugTorqueRow, createUlPlugPinRow, recalculatePlugTorqueRow, recalculateUlPlugPinRow } from "./calculations";
 
-type DirectPlugInEditorMode = "moment" | "layout_only";
+type DirectPlugInEditorMode = "moment" | "ul_plug_pin";
 
 function DirectPlugInEditor({ group, activeItemId, update, mode }: TemplateEditorProps & { mode: DirectPlugInEditorMode }) {
   const item = getTestItemDefinition(activeItemId);
@@ -32,14 +32,12 @@ function DirectPlugInEditor({ group, activeItemId, update, mode }: TemplateEdito
     replaceRows(group.rows.map((row) => {
       if (row.id !== rowId) return row;
       const nextRow = { ...row, ...patch };
-      return hasMomentRules ? recalculatePlugTorqueRow(nextRow) : {
+      return hasMomentRules ? recalculatePlugTorqueRow(nextRow) : recalculateUlPlugPinRow({
         ...nextRow,
-        weightN: "",
-        displacementM: "",
-        calculatedMomentNm: "",
-        limitNm: "",
-        verdict: undefined,
-      };
+        plugPin: nextRow.plugPin ?? nextRow.eutPosition ?? "",
+        beforeLengthMm: nextRow.beforeLengthMm ?? nextRow.startPositionCm ?? "",
+        afterLengthMm: nextRow.afterLengthMm ?? nextRow.endPositionCm ?? "",
+      });
     }));
   }
 
@@ -48,7 +46,7 @@ function DirectPlugInEditor({ group, activeItemId, update, mode }: TemplateEdito
   return <div className="plug-torque-editor">
     <div className="table-title">
       <div><h2>{displayName}</h2><p>{item?.code ?? "4.7"} {itemName}</p></div>
-      <Button className="button-ghost" onClick={() => replaceRows([...group.rows, hasMomentRules ? createPlugTorqueRow(group.rows.length + 1) : createDirectPlugInLayoutRow(group.rows.length + 1)], "measurement.row-created")}><Plus size={15} />新增測量列</Button>
+      <Button className="button-ghost" onClick={() => replaceRows([...group.rows, hasMomentRules ? createPlugTorqueRow(group.rows.length + 1) : createUlPlugPinRow(group.rows.length + 1)], "measurement.row-created")}><Plus size={15} />新增測量列</Button>
     </div>
 
     <label className="eut-description-field">
@@ -57,7 +55,7 @@ function DirectPlugInEditor({ group, activeItemId, update, mode }: TemplateEdito
       <small>輸入後會即時同步至左側 TEST RUN 清單；清空時恢復原本編號。</small>
     </label>
 
-    <div className="plug-torque-table-wrap">
+    {hasMomentRules ? <div className="plug-torque-table-wrap">
       <div className="plug-torque-table">
         <div className="plug-torque-row plug-torque-head">
           <span>#</span><span>EUT position</span><span>法碼重量<br />(N)</span><span>法碼的起始點位置 A<br />(cm)</span><span>法碼的位移終點位置 B<br />(cm)</span><span>法碼位移 (B-A)<br />(m)</span><span>The calculated moment<br />(Nm)</span><span>Limited<br />(Nm)</span><span>判定</span><span />
@@ -80,8 +78,32 @@ function DirectPlugInEditor({ group, activeItemId, update, mode }: TemplateEdito
           </div>;
         })}
       </div>
-    </div>
-    <div className="precision-note">{hasMomentRules ? "判定使用未經顯示位數處理的完整計算值；A、B 未完成、格式無效或 B 小於 A 時暫不判定。" : "目前僅建立操作與表格格式；固定值、計算公式、限制值及判定規則待提供，不可用於合規判定。"}</div>
+    </div> : <div className="plug-torque-table-wrap">
+      <div className="plug-torque-table ul-plug-pin-table">
+        <div className="plug-torque-row plug-torque-head ul-plug-pin-row">
+          <span>#</span><span>Plug pin</span><span>測試前量測插頭長度 A<br />(mm)</span><span>測試後量測插頭長度 B<br />(mm)</span><span>位移 B-A<br />(mm)</span><span>限制值<br />(mm)</span><span>判定</span><span />
+        </div>
+        {group.rows.map((row, index) => {
+          const beforeLengthMm = row.beforeLengthMm ?? row.startPositionCm ?? "";
+          const afterLengthMm = row.afterLengthMm ?? row.endPositionCm ?? "";
+          const calculation = calculateUlPlugPinDisplacement(beforeLengthMm, afterLengthMm);
+          const hasCompleteInput = Boolean(beforeLengthMm.trim() && afterLengthMm.trim());
+          const invalid = hasCompleteInput && !calculation.valid;
+          const verdict = row.verdict ?? calculation.verdict;
+          return <div className="plug-torque-row ul-plug-pin-row" key={row.id}>
+            <span className="row-number">{index + 1}</span>
+            <Input className="eut-position-input" value={row.plugPin ?? row.eutPosition ?? ""} placeholder="輸入 Plug pin" onChange={(event) => updateRow(row.id, { plugPin: event.target.value })} />
+            <Input className="numeric-input" aria-invalid={invalid} inputMode="decimal" value={beforeLengthMm} placeholder="A" onChange={(event) => updateRow(row.id, { beforeLengthMm: event.target.value })} />
+            <Input className="numeric-input" aria-invalid={invalid} inputMode="decimal" value={afterLengthMm} placeholder="B" onChange={(event) => updateRow(row.id, { afterLengthMm: event.target.value })} />
+            <span className="calculated-cell">{row.displacementMm || calculation.displacementMm || "—"}</span>
+            <span className="calculated-cell">2.4</span>
+            <span className={`verdict-cell ${verdict?.toLowerCase() ?? "pending"}`}>{verdict ?? (invalid ? "輸入無效" : "—")}</span>
+            <Button className="icon-button danger" title="刪除列" disabled={group.rows.length === 1} onClick={() => replaceRows(group.rows.filter((candidate) => candidate.id !== row.id).map((candidate, rowIndex) => ({ ...candidate, sequence: rowIndex + 1 })), "measurement.row-voided")}><Trash2 size={14} /></Button>
+          </div>;
+        })}
+      </div>
+    </div>}
+    <div className="precision-note">{hasMomentRules ? "判定使用未經顯示位數處理的完整計算值；A、B 未完成、格式無效或 B 小於 A 時暫不判定。" : "位移依 B-A 自動計算；完整精度位移大於 2.4 mm 時判定 FAIL，否則判定 PASS。A、B 未完成或格式無效時暫不判定。"}</div>
 
     {hasMomentRules && <figure className="measurement-flow">
       <img src={flowDiagram} alt="法碼從 A 起始位置移至 B 最終位置的位移測量流程圖" />
@@ -99,5 +121,5 @@ export function PlugTorqueEditor(props: TemplateEditorProps) {
 }
 
 export function UlDirectPlugInEditor(props: TemplateEditorProps) {
-  return <DirectPlugInEditor {...props} mode="layout_only" />;
+  return <DirectPlugInEditor {...props} mode="ul_plug_pin" />;
 }

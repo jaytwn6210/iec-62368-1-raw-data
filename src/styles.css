@@ -120,6 +120,8 @@ button { cursor: pointer; }
 .plug-torque-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 9px; background: white; }
 .plug-torque-table { min-width: 900px; }
 .plug-torque-row { min-height: 58px; display: grid; grid-template-columns: 36px minmax(130px, 1.2fr) 64px 88px 88px 95px 115px 64px 75px 32px; gap: 6px; align-items: center; padding: 8px; border-bottom: 1px solid #e8ecea; }
+.ul-plug-pin-table { min-width: 940px; }
+.ul-plug-pin-row { grid-template-columns: 36px minmax(135px, 1fr) minmax(155px, 1.2fr) minmax(155px, 1.2fr) 110px 90px 100px 32px; }
 .plug-torque-row:last-child { border-bottom: 0; }
 .plug-torque-head { min-height: 52px; background: #eef2f0; color: #44524c; font-size: 11px; font-weight: 700; text-align: center; line-height: 1.35; }
 .plug-torque-head span:nth-child(2) { text-align: left; }

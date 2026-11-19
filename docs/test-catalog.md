@@ -5,7 +5,7 @@
 ## 實作狀態
 
 - `4.7 Direct plug-in equipment-moment test` 已具備完整 TEST RUN 表格、即時計算、PASS／FAIL 與 Word 欄位映射。
-- 兩個 `4.7 UL` 測項已具備相同 TEST RUN 操作、Model、預設 15 列、表格格式及卡尺量測示意圖；固定值、公式、限制值、判定及 Word mapping 待提供。
+- 兩個 `4.7 UL` 測項已具備相同 TEST RUN 操作、Model、預設 15 列及卡尺量測示意圖；依 `B-A` 計算位移，以 `2.4 mm` 即時判定 PASS／FAIL，Word mapping 待提供。
 - 其餘 14 個測項已納入版本選擇、測項選擇、左側清單與獨立 TEST RUN 流程。
 - 其餘未取得測項欄位、公式、限制值與 Word 寫入位置的項目，編輯區顯示「模板待設計」，只呈現適用版本及來源備註，不建立推測性的計算或判定。
 
@@ -14,8 +14,8 @@
 | 測試項目 | 適用版本 | 版本差異 |
 | --- | --- | --- |
 | Direct plug-in equipment-moment test | E2／E3／E4 | 共用；已實作 |
-| Direct plug-in blade securement test (UL ONLY) | E2／E3／E4 | TEST RUN 與表格格式已建立；規則待提供 |
-| Direct plug-in security of input contacts (UL ONLY) | E2／E3／E4 | TEST RUN 與表格格式已建立；規則待提供 |
+| Direct plug-in blade securement test (UL ONLY) | E2／E3／E4 | Plug pin、A／B、位移、2.4 mm 判定已實作 |
+| Direct plug-in security of input contacts (UL ONLY) | E2／E3／E4 | Plug pin、A／B、位移、2.4 mm 判定已實作 |
 | Temperature measurements | E2／E3／E4 | E2 與 E3 有一處公式差異；E3／E4 表格相同 |
 | Power source circuit classification | E2／E3／E4 | 共用 |
 | Mechanical energy source classifications (Fan blades) | E2／E3／E4 | 共用 |

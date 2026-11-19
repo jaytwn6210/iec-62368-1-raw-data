@@ -11,12 +11,12 @@ export const TEST_CATALOG: TestItemDefinition[] = [
   },
   {
     id: "family-blade-securement", code: "4.7 UL", name: "Direct plug-in blade securement test (UL ONLY)", chapter: "4.7 (UL only)",
-    editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
+    editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "implemented", isDemo: true,
     revisions: shared("4.7 (UL only)", "Direct plug-in blade securement test (UL ONLY)"),
   },
   {
     id: "family-input-contact-security", code: "4.7 UL", name: "Direct plug-in security of input contacts (UL ONLY)", chapter: "4.7 (UL only)",
-    editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
+    editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "implemented", isDemo: true,
     revisions: shared("4.7 (UL only)", "Direct plug-in security of input contacts (UL ONLY)"),
   },
   {
