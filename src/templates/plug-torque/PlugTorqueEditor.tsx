@@ -3,6 +3,7 @@ import { Plus, Trash2 } from "lucide-react";
 import caliperDiagram from "../../assets/caliper-charger-pin-measurement.png";
 import flowDiagram from "../../assets/weight-displacement-measurement.png";
 import { Button, Input } from "../../components/ui";
+import { SequentialInput, SequentialInputGroup, isDecimalInputValue } from "../../components/SequentialInput";
 import { getTestItemDefinition } from "../../domain/catalog";
 import { audit, type MeasurementRow } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
@@ -70,7 +71,7 @@ function DirectPlugInEditor({ group, activeItemId, update, mode }: TemplateEdito
     </label>
 
     {hasMomentRules ? <div className="plug-torque-table-wrap">
-      <div className="plug-torque-table">
+      <SequentialInputGroup className="plug-torque-table">
         <div className="plug-torque-row plug-torque-head">
           <span>#</span><span>EUT position</span><span>法碼重量<br />(N)</span><span>法碼的起始點位置 A<br />(cm)</span><span>法碼的位移終點位置 B<br />(cm)</span><span>法碼位移 (B-A)<br />(m)</span><span>The calculated moment<br />(Nm)</span><span>Limited<br />(Nm)</span><span>判定</span><span />
         </div>
@@ -80,10 +81,10 @@ function DirectPlugInEditor({ group, activeItemId, update, mode }: TemplateEdito
           const invalid = hasCompleteInput && calculation !== undefined && !calculation.valid;
           return <div className="plug-torque-row" key={row.id}>
             <span className="row-number">{index + 1}</span>
-            <Input className="eut-position-input" value={row.eutPosition ?? ""} placeholder="輸入位置" onChange={(event) => updateRow(row.id, { eutPosition: event.target.value })} />
+            <SequentialInput className="eut-position-input" value={row.eutPosition ?? ""} placeholder="輸入位置" onChange={(event) => updateRow(row.id, { eutPosition: event.target.value })} />
             <span className="calculated-cell">{hasMomentRules ? "1.75" : "待提供"}</span>
-            <Input className="numeric-input" aria-invalid={invalid} inputMode="decimal" value={row.startPositionCm ?? ""} placeholder="A" onChange={(event) => updateRow(row.id, { startPositionCm: event.target.value })} />
-            <Input className="numeric-input" aria-invalid={invalid} inputMode="decimal" value={row.endPositionCm ?? ""} placeholder="B" onChange={(event) => updateRow(row.id, { endPositionCm: event.target.value })} />
+            <SequentialInput className="numeric-input" aria-invalid={invalid} inputMode="decimal" isValidForAutoAdvance={isDecimalInputValue} value={row.startPositionCm ?? ""} placeholder="A" onChange={(event) => updateRow(row.id, { startPositionCm: event.target.value })} />
+            <SequentialInput className="numeric-input" aria-invalid={invalid} inputMode="decimal" isValidForAutoAdvance={isDecimalInputValue} value={row.endPositionCm ?? ""} placeholder="B" onChange={(event) => updateRow(row.id, { endPositionCm: event.target.value })} />
             <span className="calculated-cell">{hasMomentRules ? row.displacementM || "—" : "待提供"}</span>
             <span className="calculated-cell moment-cell">{hasMomentRules ? row.calculatedMomentNm || "—" : "待提供"}</span>
             <span className="calculated-cell">{hasMomentRules ? "0.25" : "待提供"}</span>
@@ -91,9 +92,9 @@ function DirectPlugInEditor({ group, activeItemId, update, mode }: TemplateEdito
             <Button className="icon-button danger" title="刪除列" disabled={group.rows.length === 1} onClick={() => replaceRows(group.rows.filter((candidate) => candidate.id !== row.id).map((candidate, rowIndex) => ({ ...candidate, sequence: rowIndex + 1 })), "measurement.row-voided")}><Trash2 size={14} /></Button>
           </div>;
         })}
-      </div>
+      </SequentialInputGroup>
     </div> : <div className="plug-torque-table-wrap">
-      <div className="plug-torque-table ul-plug-pin-table">
+      <SequentialInputGroup className="plug-torque-table ul-plug-pin-table">
         <div className={`plug-torque-row plug-torque-head ul-plug-pin-row ${hasUlEvaluation ? "" : "without-evaluation"}`}>
           <span>#</span><span>Plug pin</span><span>測試前量測插頭長度 A<br />(mm)</span><span>測試後量測插頭長度 B<br />(mm)</span><span>位移 B-A<br />(mm)</span>
           {hasUlEvaluation && <><span>限制值<br />(mm)</span><span>判定</span></>}
@@ -109,14 +110,14 @@ function DirectPlugInEditor({ group, activeItemId, update, mode }: TemplateEdito
           return <div className={`plug-torque-row ul-plug-pin-row ${hasUlEvaluation ? "" : "without-evaluation"} ul-plug-pin-group-${row.plugPinGroup ?? getUlPlugPinGroup(index + 1)}`} key={row.id}>
             <span className="row-number">{index + 1}</span>
             <span className="calculated-cell fixed-text-cell">{row.plugPin ?? getUlPlugPinLabel(index + 1)}</span>
-            <Input className="numeric-input" aria-invalid={invalid} inputMode="decimal" value={beforeLengthMm} placeholder="A" onChange={(event) => updateRow(row.id, { beforeLengthMm: event.target.value })} />
-            <Input className="numeric-input" aria-invalid={invalid} inputMode="decimal" value={afterLengthMm} placeholder="B" onChange={(event) => updateRow(row.id, { afterLengthMm: event.target.value })} />
+            <SequentialInput className="numeric-input" aria-invalid={invalid} inputMode="decimal" isValidForAutoAdvance={isDecimalInputValue} value={beforeLengthMm} placeholder="A" onChange={(event) => updateRow(row.id, { beforeLengthMm: event.target.value })} />
+            <SequentialInput className="numeric-input" aria-invalid={invalid} inputMode="decimal" isValidForAutoAdvance={isDecimalInputValue} value={afterLengthMm} placeholder="B" onChange={(event) => updateRow(row.id, { afterLengthMm: event.target.value })} />
             <span className="calculated-cell">{row.displacementMm || calculation.displacementMm || "—"}</span>
             {hasUlEvaluation && <><span className="calculated-cell">2.4</span><span className={`verdict-cell ${verdict?.toLowerCase() ?? "pending"}`}>{verdict ?? (invalid ? "輸入無效" : "—")}</span></>}
             <Button className="icon-button danger" title="刪除列" disabled={group.rows.length === 1} onClick={() => replaceRows(group.rows.filter((candidate) => candidate.id !== row.id).map((candidate, rowIndex) => ({ ...candidate, sequence: rowIndex + 1 })), "measurement.row-voided")}><Trash2 size={14} /></Button>
           </div>;
         })}
-      </div>
+      </SequentialInputGroup>
     </div>}
     <div className="precision-note">{hasMomentRules ? "判定使用未經顯示位數處理的完整計算值；A、B 未完成、格式無效或 B 小於 A 時暫不判定。" : hasUlEvaluation ? "位移依 B-A 自動計算；完整精度位移大於 2.4 mm 時判定 FAIL，否則判定 PASS。A、B 未完成或格式無效時暫不判定。" : "位移依 B-A 自動計算；A、B 未完成或格式無效時暫不顯示位移。"}</div>
 

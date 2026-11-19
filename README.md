@@ -11,6 +11,7 @@ Windows 單機、離線優先的 IEC 62368-1 測試資料管理桌面程式。�
 - 依使用者提供清單建立 17 個跨版本測項 family；各版本條款、名稱與表格差異可獨立記錄。
 - Sidebar-09 概念的雙層側欄：測試項目與資料組。
 - 資料組單筆／批次新增、複製、改名、排序與保留原因的軟刪除模型。
+- 測試資料表格支援有效輸入停止 1000 ms 後循序跳欄、Enter／Tab／Shift+Tab 與既有內容自動全選。
 - 4.7 Plug torque：EUT Description、獨立 Test Run、A/B 位移、完整精度 moment、PASS/FAIL 與流程圖。
 - 兩個 4.7 UL 測項共用 TEST RUN、Model、固定 Plug pin 分組與卡尺量測示意圖；依測試前後插頭長度自動計算 B-A 位移。Blade securement 保留 2.4 mm 與 PASS／FAIL，Input contacts 不顯示限制值及判定欄。
 - 6.2.2 Power source circuit classification：TEST RUN、Model 與 E2／E3-E4 輸出格式骨架；實際欄位與規則待提供。

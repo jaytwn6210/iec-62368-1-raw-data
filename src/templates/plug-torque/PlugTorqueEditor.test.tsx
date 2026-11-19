@@ -1,17 +1,21 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { newProject, uid, type ProjectState } from "../../domain/model";
+import { SEQUENTIAL_INPUT_DELAY_MS } from "../../components/SequentialInput";
 import { PlugTorqueEditor, UlDirectPlugInEditor } from "./PlugTorqueEditor";
 import { createInitialUlPlugPinRows, createPlugTorqueRow } from "./calculations";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
-function Harness() {
+function Harness({ rowCount = 1 }: { rowCount?: number }) {
   const initial = newProject();
   const groupId = uid();
-  initial.groupsByTestItem["family-plug-torque"] = [{ id: groupId, name: "Test Run 1", sortOrder: 0, rows: [createPlugTorqueRow(1)] }];
+  initial.groupsByTestItem["family-plug-torque"] = [{ id: groupId, name: "Test Run 1", sortOrder: 0, rows: Array.from({ length: rowCount }, (_, index) => createPlugTorqueRow(index + 1, `Position ${index + 1}`)) }];
   const [project, setProject] = useState<ProjectState>(initial);
   const group = project.groupsByTestItem["family-plug-torque"][0];
   return <>
@@ -55,6 +59,23 @@ describe("PlugTorqueEditor", () => {
     fireEvent.change(screen.getByPlaceholderText("B"), { target: { value: "20" } });
     expect(screen.getByTestId("stored-moment").textContent).toBe("0.175");
     expect(screen.getByTestId("stored-verdict").textContent).toBe("PASS");
+  });
+
+  it("advances from the last editable value in a row to the next row", () => {
+    vi.useFakeTimers();
+    const view = render(<Harness rowCount={2} />);
+    const firstA = screen.getAllByPlaceholderText("A")[0];
+    const firstB = screen.getAllByPlaceholderText("B")[0];
+    const positions = view.container.querySelectorAll<HTMLInputElement>(".eut-position-input");
+    firstA.focus();
+    fireEvent.change(firstA, { target: { value: "10" } });
+    vi.advanceTimersByTime(SEQUENTIAL_INPUT_DELAY_MS);
+    expect(document.activeElement).toBe(firstB);
+    fireEvent.change(firstB, { target: { value: "20" } });
+    vi.advanceTimersByTime(SEQUENTIAL_INPUT_DELAY_MS);
+    expect(document.activeElement).toBe(positions[1]);
+    expect(positions[1].selectionStart).toBe(0);
+    expect(positions[1].selectionEnd).toBe(positions[1].value.length);
   });
 
   it("renders and calculates the UL plug-pin table with Model, twelve fixed rows and the caliper diagram", () => {
