@@ -56,11 +56,11 @@ describe("project snapshot reopen", () => {
     const project = newProject();
     project.groupsByTestItem["family-plug-torque"] = [{ id: uid(), name: "Test Run 1", eutDescription: "原 4.7", sortOrder: 0, rows: [{ id: uid(), sequence: 1, eutPosition: "原 4.7", startPositionCm: "1", endPositionCm: "10" }] }];
     project.groupsByTestItem["family-blade-securement"] = [{ id: uid(), name: "Test Run 1", eutDescription: "Blade UL", sortOrder: 0, rows: [{ id: uid(), sequence: 1, plugPin: "Blade 1", beforeLengthMm: "10", afterLengthMm: "12.5", displacementMm: "2.5", limitMm: "2.4", verdict: "FAIL" }] }];
-    project.groupsByTestItem["family-input-contact-security"] = [{ id: uid(), name: "Test Run 1", eutDescription: "Contact UL", sortOrder: 0, rows: [{ id: uid(), sequence: 1, plugPin: "Earthing Pin", beforeLengthMm: "20", afterLengthMm: "22", displacementMm: "2", limitMm: "2.4", verdict: "PASS" }] }];
+    project.groupsByTestItem["family-input-contact-security"] = [{ id: uid(), name: "Test Run 1", eutDescription: "Contact UL", sortOrder: 0, rows: [{ id: uid(), sequence: 1, plugPin: "Earthing Pin", beforeLengthMm: "20", afterLengthMm: "22", displacementMm: "2" }] }];
 
     const reopened = deserializeProject(serializeProject(project));
     expect(reopened.groupsByTestItem["family-plug-torque"][0].rows[0].startPositionCm).toBe("1");
     expect(reopened.groupsByTestItem["family-blade-securement"][0].rows[0]).toMatchObject({ plugPin: "Blade 1", displacementMm: "2.5", verdict: "FAIL" });
-    expect(reopened.groupsByTestItem["family-input-contact-security"][0].rows[0]).toMatchObject({ plugPin: "Earthing Pin", displacementMm: "2", verdict: "PASS" });
+    expect(reopened.groupsByTestItem["family-input-contact-security"][0].rows[0]).toMatchObject({ plugPin: "Earthing Pin", displacementMm: "2" });
   });
 });

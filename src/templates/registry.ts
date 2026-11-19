@@ -24,6 +24,6 @@ export const TEMPLATE_REGISTRY: Record<string, TestTemplateModule> = {
   "family-input-contact-security": {
     familyId: "family-input-contact-security",
     editor: UlDirectPlugInEditor,
-    createInitialRows: createInitialUlPlugPinRows,
+    createInitialRows: () => createInitialUlPlugPinRows().map((row) => ({ ...row, limitMm: undefined, verdict: undefined })),
   },
 };

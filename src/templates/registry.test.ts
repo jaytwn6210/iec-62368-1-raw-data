@@ -9,7 +9,8 @@ describe("test template registry", () => {
       expect(rows?.slice(0, 4).map((row) => row.plugPin)).toEqual(["Blade 1", "Blade 2", "Blade 1 and 2", "Earthing Pin"]);
       expect(rows?.slice(4, 8).map((row) => row.plugPin)).toEqual(rows?.slice(0, 4).map((row) => row.plugPin));
       expect(rows?.map((row) => row.plugPinGroup)).toEqual([1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3]);
-      expect(rows?.every((row) => row.limitMm === "2.4" && row.verdict === undefined)).toBe(true);
+      expect(rows?.every((row) => row.verdict === undefined)).toBe(true);
+      expect(rows?.every((row) => row.limitMm === (familyId === "family-blade-securement" ? "2.4" : undefined))).toBe(true);
     }
   });
 });

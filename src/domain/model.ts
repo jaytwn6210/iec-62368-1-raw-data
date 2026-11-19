@@ -112,7 +112,7 @@ export function previewProject(): ProjectState {
     limitNm: "0.25",
   }));
   const ulPlugPinSequence = ["Blade 1", "Blade 2", "Blade 1 and 2", "Earthing Pin"];
-  const createUlLayoutRows = () => Array.from({ length: 12 }, (_, index) => ({
+  const createUlLayoutRows = (withEvaluation = false) => Array.from({ length: 12 }, (_, index) => ({
     id: uid(),
     sequence: index + 1,
     plugPin: ulPlugPinSequence[index % ulPlugPinSequence.length],
@@ -120,7 +120,7 @@ export function previewProject(): ProjectState {
     beforeLengthMm: "",
     afterLengthMm: "",
     displacementMm: "",
-    limitMm: "2.4",
+    limitMm: withEvaluation ? "2.4" : undefined,
   }));
   return {
     ...project,
@@ -143,7 +143,7 @@ export function previewProject(): ProjectState {
           id: bladeSecurementGroupId,
           name: "Test Run 1",
           sortOrder: 0,
-          rows: createUlLayoutRows(),
+          rows: createUlLayoutRows(true),
         },
       ],
       "family-input-contact-security": [

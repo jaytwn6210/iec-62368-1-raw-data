@@ -4,7 +4,7 @@
 
 每個 Test Run 保存獨立的 `eutDescription`、測量列、完整精度計算結果與判定。左側清單優先顯示 EUT Description；內容為空時回復 Test Run 預設名稱。新增 Test Run 由 template registry 的 `createInitialRows` 建立正確的 4.7 空白列，不影響其他模板。
 
-兩個 4.7 UL 測項重用相同的 TEST RUN 與資料表版面，但資料依 family ID 完全分離。UL 上方識別欄顯示為 Model；每個新 Test Run 預設 12 列，依序以 `Blade 1`、`Blade 2`、`Blade 1 and 2`、`Earthing Pin` 為一組重複三次。第 1–4、5–8、9–12 列分別使用淡綠、淡黃、淡藍底色區分三組。Plug pin 為唯讀欄位，UL 不提供新增測量列，但每列可個別刪除；刪除後不會自動補回，剩餘列仍保留原 Plug pin 與組別顏色。每列保存測試前長度 A、測試後長度 B、完整精度位移 `B-A`、固定限制值 `2.4 mm` 與判定；位移大於限制值為 FAIL，否則為 PASS。A、B 未完成或格式無效時不判定。舊版 UL Test Run 開啟時保留前 12 列量測值並自動校正固定順序。表格下方顯示卡尺精密測量充電器插腳示意圖。Word mapping 尚未設定。
+兩個 4.7 UL 測項重用相同的 TEST RUN 與資料表版面，但資料依 family ID 完全分離。UL 上方識別欄顯示為 Model；每個新 Test Run 預設 12 列，依序以 `Blade 1`、`Blade 2`、`Blade 1 and 2`、`Earthing Pin` 為一組重複三次。第 1–4、5–8、9–12 列分別使用淡綠、淡黃、淡藍底色區分三組。Plug pin 為唯讀欄位，UL 不提供新增測量列，但每列可個別刪除；刪除後不會自動補回，剩餘列仍保留原 Plug pin 與組別顏色。每列保存測試前長度 A、測試後長度 B 及完整精度位移 `B-A`。Blade securement 保留固定限制值 `2.4 mm` 與 PASS／FAIL；Input contacts 依本測項版面不顯示限制值及判定欄，也不保存判定。A、B 未完成或格式無效時不顯示位移。舊版 UL Test Run 開啟時保留前 12 列量測值並自動校正固定順序。表格下方顯示卡尺精密測量充電器插腳示意圖。Word mapping 尚未設定。
 
 ## 資料與計算
 

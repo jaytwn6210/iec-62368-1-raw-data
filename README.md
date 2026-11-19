@@ -12,7 +12,7 @@ Windows 單機、離線優先的 IEC 62368-1 測試資料管理桌面程式。�
 - Sidebar-09 概念的雙層側欄：測試項目與資料組。
 - 資料組單筆／批次新增、複製、改名、排序與保留原因的軟刪除模型。
 - 4.7 Plug torque：EUT Description、獨立 Test Run、A/B 位移、完整精度 moment、PASS/FAIL 與流程圖。
-- 兩個 4.7 UL 測項共用 TEST RUN、Model、固定 12 列 Plug pin 與卡尺量測示意圖；依測試前後插頭長度計算 B-A，限制值 2.4 mm 並即時判定 PASS／FAIL。
+- 兩個 4.7 UL 測項共用 TEST RUN、Model、固定 Plug pin 分組與卡尺量測示意圖；依測試前後插頭長度自動計算 B-A 位移。Blade securement 保留 2.4 mm 與 PASS／FAIL，Input contacts 不顯示限制值及判定欄。
 - 尚未提供欄位、公式與限制值的其他 14 個測項可建立獨立 Test Run，並以「模板待設計」安全提示呈現，不預設合規邏輯。
 - 測試資料、計算結果、各版本判定、附件及修改歷程頁籤。
 - `.iecproj` 單一 SQLite 專案檔、原子儲存、匯入雜湊及稽核資料表的後端骨架。

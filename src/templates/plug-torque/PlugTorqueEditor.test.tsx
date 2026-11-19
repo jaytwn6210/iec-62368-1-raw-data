@@ -36,6 +36,15 @@ function UlHarness() {
   </>;
 }
 
+function UlSecurityHarness() {
+  const initial = newProject();
+  const groupId = uid();
+  initial.groupsByTestItem["family-input-contact-security"] = [{ id: groupId, name: "Test Run 1", sortOrder: 0, rows: createInitialUlPlugPinRows() }];
+  const [project, setProject] = useState<ProjectState>(initial);
+  const group = project.groupsByTestItem["family-input-contact-security"][0];
+  return <UlDirectPlugInEditor group={group} activeItemId="family-input-contact-security" selectedEditions={["2", "3", "4"]} update={setProject} />;
+}
+
 describe("PlugTorqueEditor", () => {
   it("persists EUT description and recalculates a row immediately", () => {
     render(<Harness />);
@@ -62,6 +71,8 @@ describe("PlugTorqueEditor", () => {
     expect(view.container.querySelectorAll(".ul-plug-pin-group-3")).toHaveLength(4);
     expect(view.queryByRole("button", { name: "新增測量列" })).toBeNull();
     expect(view.getAllByTitle("刪除列")).toHaveLength(12);
+    expect(view.container.textContent).toContain("限制值");
+    expect(view.getByText("判定")).toBeTruthy();
     expect(view.getByRole("img", { name: /卡尺精密測量充電器插腳/ })).toBeTruthy();
     expect(view.queryByRole("img", { name: /法碼/ })).toBeNull();
 
@@ -76,5 +87,13 @@ describe("PlugTorqueEditor", () => {
     expect(view.container.querySelectorAll(".plug-torque-row:not(.plug-torque-head)")).toHaveLength(11);
     expect(screen.getAllByText("Blade 1")).toHaveLength(2);
     expect(view.container.querySelectorAll(".ul-plug-pin-group-1")).toHaveLength(3);
+  });
+
+  it("removes limit and verdict columns only from input-contact security", () => {
+    const view = render(<UlSecurityHarness />);
+    expect(screen.getByText(/Direct plug-in security of input contacts/)).toBeTruthy();
+    expect(view.queryByText("限制值")).toBeNull();
+    expect(view.queryByText("判定")).toBeNull();
+    expect(view.container.querySelectorAll(".ul-plug-pin-row.without-evaluation")).toHaveLength(13);
   });
 });
