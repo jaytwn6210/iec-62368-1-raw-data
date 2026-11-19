@@ -3,7 +3,7 @@ import { TEST_CATALOG } from "../domain/catalog";
 import { PendingTestEditor } from "./pending/PendingTestEditor";
 import { PlugTorqueEditor, UlDirectPlugInEditor } from "./plug-torque/PlugTorqueEditor";
 import { createInitialPlugTorqueRows, createInitialUlPlugPinRows } from "./plug-torque/calculations";
-import { PowerSourceCircuitEditor } from "./power-source-circuit/PowerSourceCircuitEditor";
+import { PowerSourceCircuitEditor, PowerSourceCircuitResults } from "./power-source-circuit/PowerSourceCircuitEditor";
 
 // 各章節可在獨立目錄完成後，僅於此處註冊到共用工作區。
 export const TEMPLATE_REGISTRY: Record<string, TestTemplateModule> = {
@@ -30,6 +30,7 @@ export const TEMPLATE_REGISTRY: Record<string, TestTemplateModule> = {
   "family-power-source-circuit-classification": {
     familyId: "family-power-source-circuit-classification",
     editor: PowerSourceCircuitEditor,
+    resultEditor: PowerSourceCircuitResults,
     createInitialRows: () => [],
   },
 };

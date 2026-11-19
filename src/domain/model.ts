@@ -49,6 +49,7 @@ export interface MeasurementGroup {
   id: string;
   name: string;
   eutDescription?: string;
+  description?: string;
   sortOrder: number;
   rows: MeasurementRow[];
   voidedAt?: string;

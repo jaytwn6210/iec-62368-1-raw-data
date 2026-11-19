@@ -13,4 +13,10 @@ describe("test template registry", () => {
       expect(rows?.every((row) => row.limitMm === (familyId === "family-blade-securement" ? "2.4" : undefined))).toBe(true);
     }
   });
+
+  it("registers a dedicated 6.2.2 result editor without measurement rows", () => {
+    const template = TEMPLATE_REGISTRY["family-power-source-circuit-classification"];
+    expect(template.resultEditor).toBeDefined();
+    expect(template.createInitialRows?.()).toEqual([]);
+  });
 });

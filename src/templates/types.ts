@@ -10,5 +10,6 @@ export interface TemplateEditorProps {
 export interface TestTemplateModule {
   familyId: string;
   editor: React.ComponentType<TemplateEditorProps>;
+  resultEditor?: React.ComponentType<TemplateEditorProps>;
   createInitialRows?: () => MeasurementGroup["rows"];
 }

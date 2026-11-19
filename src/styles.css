@@ -146,9 +146,11 @@ button { cursor: pointer; }
 .measurement-flow img { display: block; width: 100%; height: auto; border-radius: 6px; }
 .measurement-flow figcaption { margin-top: 10px; color: var(--muted); font-size: 11px; text-align: center; }
 .pending-template { display: grid; gap: 16px; }
-.power-source-editor { display: grid; gap: 16px; }
-.power-source-editor .eut-description-field { margin-bottom: 0; }
-.power-source-layout-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+.power-source-editor, .power-source-results { display: grid; gap: 16px; }
+.power-source-fields { display: grid; grid-template-columns: 200px minmax(260px, 560px); gap: 10px 14px; align-items: center; padding: 16px; background: white; border: 1px solid var(--border); border-radius: 9px; }
+.power-source-fields label { color: #314039; font-size: 12px; font-weight: 700; }
+.power-source-fields small { grid-column: 2; margin-top: -5px; color: var(--muted); font-size: 11px; }
+.power-source-layout-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .power-source-layout-card { min-width: 0; overflow: hidden; background: white; border: 1px solid var(--border); border-radius: 9px; }
 .power-source-layout-heading { padding: 16px 18px; border-bottom: 1px solid var(--border); }
 .power-source-layout-heading > div { display: flex; gap: 6px; }
