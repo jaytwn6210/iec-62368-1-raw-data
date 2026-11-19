@@ -4,14 +4,16 @@ import { SequentialInput, SequentialInputGroup, isDecimalInputValue } from "../.
 import { Badge, Button } from "../../components/ui";
 import { getTestItemDefinition } from "../../domain/catalog";
 import { audit } from "../../domain/model";
+import type { PowerSourceTable } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
-import { calculateApparentPower, createInitialPowerSourceRows, createPowerSourceRow, recalculatePowerSourceRow } from "./calculations";
+import { calculateApparentPower, createPowerSourceRow, createPowerSourceTable, recalculatePowerSourceRow } from "./calculations";
 
 export function PowerSourceCircuitEditor({ group, activeItemId, update }: TemplateEditorProps) {
   const item = getTestItemDefinition(activeItemId);
   if (!item) return null;
 
-  const displayName = group.eutDescription?.trim() || group.name;
+  const tables = group.powerSourceTables ?? [];
+  const displayName = tables[0]?.source.trim() || group.eutDescription?.trim() || group.name;
 
   function updateGroup(patch: Partial<typeof group>, action: string, detail: string) {
     update((state) => audit({
@@ -23,59 +25,77 @@ export function PowerSourceCircuitEditor({ group, activeItemId, update }: Templa
     }, action, group.id, detail));
   }
 
-  function updateRow(rowId: string, patch: Partial<(typeof group.rows)[number]>) {
-    updateGroup({ rows: group.rows.map((row) => row.id === rowId ? recalculatePowerSourceRow({ ...row, ...patch }) : row) }, "measurement.updated", `${displayName}：更新量測資料`);
+  function updateTables(nextTables: PowerSourceTable[], action: string, detail: string) {
+    updateGroup({ powerSourceTables: nextTables, rows: [], eutDescription: nextTables[0]?.source ?? "", description: undefined }, action, detail);
   }
 
-  function addRow() {
-    updateGroup({ rows: [...group.rows, createPowerSourceRow(group.rows.length + 1)] }, "measurement.row-created", `${displayName}：新增第 ${group.rows.length + 1} 列量測資料`);
+  function updateTable(tableId: string, patch: Partial<PowerSourceTable>, action: string, detail: string) {
+    updateTables(tables.map((table) => table.id === tableId ? { ...table, ...patch } : table), action, detail);
+  }
+
+  function updateRow(tableId: string, rowId: string, patch: Partial<PowerSourceTable["rows"][number]>) {
+    const next = tables.map((table) => table.id === tableId
+      ? { ...table, rows: table.rows.map((row) => row.id === rowId ? recalculatePowerSourceRow({ ...row, ...patch }) : row) }
+      : table);
+    updateTables(next, "measurement.updated", `${displayName}：更新量測資料`);
+  }
+
+  function addRow(tableId: string) {
+    const table = tables.find((candidate) => candidate.id === tableId);
+    if (!table) return;
+    updateTable(tableId, { rows: [...table.rows, createPowerSourceRow(table.rows.length + 1)] }, "measurement.row-created", `${displayName}：新增第 ${table.rows.length + 1} 列量測資料`);
+  }
+
+  function addTable() {
+    updateTables([...tables, createPowerSourceTable()], "measurement.table-created", `${displayName}：新增 Source 表格 ${tables.length + 1}`);
   }
 
   useEffect(() => {
-    if (group.rows.length === 0 || group.description === undefined) {
-      updateGroup({
-        ...(group.rows.length === 0 ? { rows: createInitialPowerSourceRows() } : {}),
-        ...(group.description === undefined ? { description: "Normal / ??? short" } : {}),
-      }, "measurement.schema-normalized", `${displayName}：建立預設測試資料`);
+    if (group.powerSourceTables === undefined) {
+      const table = createPowerSourceTable(group.eutDescription ?? "", group.description ?? undefined, group.rows.length > 0 ? group.rows : undefined);
+      updateGroup({ powerSourceTables: [table], rows: [], eutDescription: table.source, description: undefined }, "measurement.schema-normalized", `${displayName}：轉換為多組 Source 表格`);
     }
-  }, [group.id, group.rows.length, group.description]);
+  }, [group.id, group.powerSourceTables]);
 
   return <div className="power-source-editor">
     <div className="table-title">
       <div><h2>{displayName}</h2><p>{item.code} {item.name}</p></div>
-      <Badge tone="warning">VA 公式已建立</Badge>
+      <div className="power-source-title-actions"><Badge tone="warning">VA 公式已建立</Badge><Button className="button-ghost" type="button" onClick={addTable}><Plus size={15} />新增 Source 表格</Button></div>
     </div>
 
-    <SequentialInputGroup className="power-source-measurement-table">
-      <div className="power-source-meta-row power-source-source-row">
-        <label htmlFor={`power-source-source-${group.id}`}>Source</label>
-        <SequentialInput id={`power-source-source-${group.id}`} value={group.eutDescription ?? ""} placeholder={group.name} onChange={(event) => updateGroup({ eutDescription: event.target.value }, "test-run.description-updated", event.target.value.trim() || group.name)} />
-      </div>
-      <div className="power-source-meta-row">
-        <label htmlFor={`power-source-description-${group.id}`}>Description</label>
-        <SequentialInput id={`power-source-description-${group.id}`} value={group.description ?? ""} placeholder="Normal / ??? short" onChange={(event) => updateGroup({ description: event.target.value }, "test-run.description-detail-updated", event.target.value.trim() || "清空 Description")} />
-      </div>
-      <div className="power-source-measurement-row power-source-measurement-head">
-        <span>Volts (V)<small className="voltage-label">電壓</small></span>
-        <span>Load (A)<small className="current-label">電流</small></span>
-        <span>VA<small>（電壓 × 電流）</small></span>
-      </div>
-      {group.rows.map((row, index) => {
-        const voltsV = row.voltsV ?? "";
-        const loadA = row.loadA ?? "";
-        const calculation = calculateApparentPower(voltsV, loadA);
-        const invalidVolts = Boolean(voltsV.trim() && !isDecimalInputValue(voltsV));
-        const invalidLoad = Boolean(loadA.trim() && !isDecimalInputValue(loadA));
-        return <div className="power-source-measurement-row" key={row.id}>
-          <SequentialInput aria-label={`第 ${index + 1} 列 Volts (V)`} className="numeric-input" aria-invalid={invalidVolts} inputMode="decimal" isValidForAutoAdvance={isDecimalInputValue} value={voltsV} onChange={(event) => updateRow(row.id, { voltsV: event.target.value })} />
-          <SequentialInput aria-label={`第 ${index + 1} 列 Load (A)`} className="numeric-input" aria-invalid={invalidLoad} inputMode="decimal" isValidForAutoAdvance={isDecimalInputValue} value={loadA} onChange={(event) => updateRow(row.id, { loadA: event.target.value })} />
-          <span className="power-source-va" title={row.apparentPowerVa ? `完整精度：${row.apparentPowerVa}` : undefined}>{calculation.displayVa || "—"}</span>
-        </div>;
-      })}
-      <div className="power-source-table-actions">
-        <Button className="button-ghost" type="button" onClick={addRow}><Plus size={15} />新增一列</Button>
-      </div>
-      <div className="power-source-remark">Remark: VA = V*A，無條件進位至小數第二位</div>
+    <SequentialInputGroup className="power-source-table-list">
+      {tables.map((table, tableIndex) => <section aria-label={`Source 表格 ${tableIndex + 1}`} className="power-source-measurement-table" key={table.id}>
+        <div className="power-source-table-number">Source 表格 {tableIndex + 1}</div>
+        <div className="power-source-meta-row power-source-source-row">
+          <label htmlFor={`power-source-source-${table.id}`}>Source</label>
+          <SequentialInput id={`power-source-source-${table.id}`} aria-label={`第 ${tableIndex + 1} 組 Source`} value={table.source} placeholder={group.name} onChange={(event) => updateTable(table.id, { source: event.target.value }, "test-run.description-updated", event.target.value.trim() || group.name)} />
+        </div>
+        <div className="power-source-meta-row">
+          <label htmlFor={`power-source-description-${table.id}`}>Description</label>
+          <SequentialInput id={`power-source-description-${table.id}`} aria-label={`第 ${tableIndex + 1} 組 Description`} value={table.description} placeholder="Normal / ??? short" onChange={(event) => updateTable(table.id, { description: event.target.value }, "test-run.description-detail-updated", event.target.value.trim() || "清空 Description")} />
+        </div>
+        <div className="power-source-measurement-row power-source-measurement-head">
+          <span>Volts (V)<small className="voltage-label">電壓</small></span>
+          <span>Load (A)<small className="current-label">電流</small></span>
+          <span>VA<small>（電壓 × 電流）</small></span>
+        </div>
+        {table.rows.map((row, rowIndex) => {
+          const voltsV = row.voltsV ?? "";
+          const loadA = row.loadA ?? "";
+          const calculation = calculateApparentPower(voltsV, loadA);
+          const invalidVolts = Boolean(voltsV.trim() && !isDecimalInputValue(voltsV));
+          const invalidLoad = Boolean(loadA.trim() && !isDecimalInputValue(loadA));
+          return <div className="power-source-measurement-row" key={row.id}>
+            <SequentialInput aria-label={`第 ${tableIndex + 1} 組第 ${rowIndex + 1} 列 Volts (V)`} className="numeric-input" aria-invalid={invalidVolts} inputMode="decimal" isValidForAutoAdvance={isDecimalInputValue} value={voltsV} onChange={(event) => updateRow(table.id, row.id, { voltsV: event.target.value })} />
+            <SequentialInput aria-label={`第 ${tableIndex + 1} 組第 ${rowIndex + 1} 列 Load (A)`} className="numeric-input" aria-invalid={invalidLoad} inputMode="decimal" isValidForAutoAdvance={isDecimalInputValue} value={loadA} onChange={(event) => updateRow(table.id, row.id, { loadA: event.target.value })} />
+            <span className="power-source-va" title={row.apparentPowerVa ? `完整精度：${row.apparentPowerVa}` : undefined}>{calculation.displayVa || "—"}</span>
+          </div>;
+        })}
+        <div className="power-source-table-actions">
+          <Button className="button-ghost" type="button" onClick={() => addRow(table.id)}><Plus size={15} />新增一列</Button>
+        </div>
+        <div className="power-source-remark">Remark: VA = V*A，無條件進位至小數第二位</div>
+      </section>)}
     </SequentialInputGroup>
   </div>;
 }
@@ -83,7 +103,7 @@ export function PowerSourceCircuitEditor({ group, activeItemId, update }: Templa
 export function PowerSourceCircuitResults({ group, activeItemId, selectedEditions }: TemplateEditorProps) {
   const item = getTestItemDefinition(activeItemId);
   if (!item) return null;
-  const displayName = group.eutDescription?.trim() || group.name;
+  const displayName = group.powerSourceTables?.[0]?.source.trim() || group.eutDescription?.trim() || group.name;
   const showE2 = selectedEditions.includes("2");
   const sharedEditions = selectedEditions.filter((edition) => edition === "3" || edition === "4");
 

@@ -48,6 +48,13 @@ export interface MeasurementRow {
   note?: string;
 }
 
+export interface PowerSourceTable {
+  id: string;
+  source: string;
+  description: string;
+  rows: MeasurementRow[];
+}
+
 export interface MeasurementGroup {
   id: string;
   name: string;
@@ -55,9 +62,25 @@ export interface MeasurementGroup {
   description?: string;
   sortOrder: number;
   rows: MeasurementRow[];
+  powerSourceTables?: PowerSourceTable[];
   voidedAt?: string;
   voidedBy?: string;
   voidReason?: string;
+}
+
+export function duplicateMeasurementGroup(group: MeasurementGroup, name: string, sortOrder: number): MeasurementGroup {
+  return {
+    ...structuredClone(group),
+    id: uid(),
+    name,
+    sortOrder,
+    rows: group.rows.map((row) => ({ ...row, id: uid() })),
+    powerSourceTables: group.powerSourceTables?.map((table) => ({
+      ...table,
+      id: uid(),
+      rows: table.rows.map((row) => ({ ...row, id: uid() })),
+    })),
+  };
 }
 
 export interface AuditEvent {

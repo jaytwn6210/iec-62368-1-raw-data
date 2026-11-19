@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { deserializeProject, serializeProject } from "./project-store";
-import { newProject, uid } from "../domain/model";
+import { duplicateMeasurementGroup, newProject, uid } from "../domain/model";
 
 describe("project snapshot reopen", () => {
   it("preserves editions, selected item, raw value, void metadata and audit events", () => {
@@ -67,14 +67,30 @@ describe("project snapshot reopen", () => {
   it("preserves the 6.2.2 Source, Description and full-precision VA data", () => {
     const project = newProject();
     project.groupsByTestItem["family-power-source-circuit-classification"] = [{
-      id: uid(), name: "Test Run 1", eutDescription: "PS-100", description: "Primary input source", sortOrder: 0,
-      rows: [{ id: uid(), sequence: 1, voltsV: "12.345", loadA: "1.2", apparentPowerVa: "14.814" }],
+      id: uid(), name: "Test Run 1", eutDescription: "PS-100", sortOrder: 0, rows: [],
+      powerSourceTables: [
+        { id: uid(), source: "PS-100", description: "Primary input source", rows: [{ id: uid(), sequence: 1, voltsV: "12.345", loadA: "1.2", apparentPowerVa: "14.814" }] },
+        { id: uid(), source: "USB-C", description: "Normal / ??? short", rows: [{ id: uid(), sequence: 1, voltsV: "5", loadA: "3", apparentPowerVa: "15" }] },
+      ],
     }];
 
     const reopened = deserializeProject(serializeProject(project));
     const testRun = reopened.groupsByTestItem["family-power-source-circuit-classification"][0];
     expect(testRun.eutDescription).toBe("PS-100");
-    expect(testRun.description).toBe("Primary input source");
-    expect(testRun.rows[0]).toMatchObject({ voltsV: "12.345", loadA: "1.2", apparentPowerVa: "14.814" });
+    expect(testRun.powerSourceTables).toHaveLength(2);
+    expect(testRun.powerSourceTables?.[0]).toMatchObject({ source: "PS-100", description: "Primary input source" });
+    expect(testRun.powerSourceTables?.[0].rows[0]).toMatchObject({ voltsV: "12.345", loadA: "1.2", apparentPowerVa: "14.814" });
+    expect(testRun.powerSourceTables?.[1]).toMatchObject({ source: "USB-C", description: "Normal / ??? short" });
+  });
+
+  it("duplicates power source tables with new stable IDs", () => {
+    const tableId = uid();
+    const rowId = uid();
+    const original = { id: uid(), name: "Test Run 1", sortOrder: 0, rows: [], powerSourceTables: [{ id: tableId, source: "HDMI", description: "Normal", rows: [{ id: rowId, sequence: 1, voltsV: "5" }] }] };
+    const copy = duplicateMeasurementGroup(original, "Test Run 1 副本", 1);
+    expect(copy.id).not.toBe(original.id);
+    expect(copy.powerSourceTables?.[0].id).not.toBe(tableId);
+    expect(copy.powerSourceTables?.[0].rows[0].id).not.toBe(rowId);
+    expect(copy.powerSourceTables?.[0].source).toBe("HDMI");
   });
 });

@@ -1,6 +1,7 @@
-import { uid, type MeasurementRow } from "../../domain/model";
+import { uid, type MeasurementRow, type PowerSourceTable } from "../../domain/model";
 
 export const POWER_SOURCE_DEFAULT_ROW_COUNT = 6;
+export const POWER_SOURCE_DEFAULT_DESCRIPTION = "Normal / ??? short";
 
 interface DecimalValue {
   coefficient: bigint;
@@ -39,6 +40,10 @@ export function createPowerSourceRow(sequence: number): MeasurementRow {
 
 export function createInitialPowerSourceRows(): MeasurementRow[] {
   return Array.from({ length: POWER_SOURCE_DEFAULT_ROW_COUNT }, (_, index) => createPowerSourceRow(index + 1));
+}
+
+export function createPowerSourceTable(source = "", description = POWER_SOURCE_DEFAULT_DESCRIPTION, rows = createInitialPowerSourceRows()): PowerSourceTable {
+  return { id: uid(), source, description, rows };
 }
 
 function parseDecimal(raw: string): DecimalValue | undefined {

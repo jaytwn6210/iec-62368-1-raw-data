@@ -19,10 +19,11 @@ function DataHarness() {
   const group = project.groupsByTestItem["family-power-source-circuit-classification"][0];
   return <>
     <PowerSourceCircuitEditor group={group} activeItemId="family-power-source-circuit-classification" selectedEditions={["2", "3", "4"]} update={setProject} />
-    <output data-testid="stored-source">{group.eutDescription ?? ""}</output>
-    <output data-testid="stored-description">{group.description ?? ""}</output>
-    <output data-testid="stored-va">{group.rows[0]?.apparentPowerVa ?? ""}</output>
-    <output data-testid="row-count">{group.rows.length}</output>
+    <output data-testid="stored-source">{group.powerSourceTables?.[0]?.source ?? ""}</output>
+    <output data-testid="stored-description">{group.powerSourceTables?.[0]?.description ?? ""}</output>
+    <output data-testid="stored-va">{group.powerSourceTables?.[0]?.rows[0]?.apparentPowerVa ?? ""}</output>
+    <output data-testid="table-count">{group.powerSourceTables?.length ?? 0}</output>
+    <output data-testid="row-count">{group.powerSourceTables?.[0]?.rows.length ?? 0}</output>
   </>;
 }
 
@@ -32,15 +33,15 @@ describe("PowerSourceCircuitEditor", () => {
   it("stores Source, Description and six measurement rows sequentially", () => {
     vi.useFakeTimers();
     render(<DataHarness />);
-    const source = screen.getByLabelText("Source");
-    const description = screen.getByLabelText("Description");
+    const source = screen.getByLabelText("第 1 組 Source");
+    const description = screen.getByLabelText("第 1 組 Description");
     expect(description.getAttribute("value")).toBe("Normal / ??? short");
     expect(screen.getByTestId("stored-description").textContent).toBe("Normal / ??? short");
-    const firstVolts = screen.getByLabelText("第 1 列 Volts (V)");
-    const firstLoad = screen.getByLabelText("第 1 列 Load (A)");
-    const secondVolts = screen.getByLabelText("第 2 列 Volts (V)");
-    expect(screen.getAllByLabelText(/第 \d+ 列 Volts \(V\)/)).toHaveLength(6);
-    expect(screen.getAllByLabelText(/第 \d+ 列 Load \(A\)/)).toHaveLength(6);
+    const firstVolts = screen.getByLabelText("第 1 組第 1 列 Volts (V)");
+    const firstLoad = screen.getByLabelText("第 1 組第 1 列 Load (A)");
+    const secondVolts = screen.getByLabelText("第 1 組第 2 列 Volts (V)");
+    expect(screen.getAllByLabelText(/第 1 組第 \d+ 列 Volts \(V\)/)).toHaveLength(6);
+    expect(screen.getAllByLabelText(/第 1 組第 \d+ 列 Load \(A\)/)).toHaveLength(6);
     source.focus();
     fireEvent.change(source, { target: { value: "PS-100" } });
     expect(screen.getByTestId("stored-source").textContent).toBe("PS-100");
@@ -65,8 +66,31 @@ describe("PowerSourceCircuitEditor", () => {
     expect(screen.getByTestId("row-count").textContent).toBe("6");
     fireEvent.click(screen.getByRole("button", { name: "新增一列" }));
     expect(screen.getByTestId("row-count").textContent).toBe("7");
-    expect(screen.getByLabelText("第 7 列 Volts (V)")).toBeTruthy();
-    expect(screen.getByLabelText("第 7 列 Load (A)")).toBeTruthy();
+    expect(screen.getByLabelText("第 1 組第 7 列 Volts (V)")).toBeTruthy();
+    expect(screen.getByLabelText("第 1 組第 7 列 Load (A)")).toBeTruthy();
+  });
+
+  it("adds a complete independent Source table", () => {
+    render(<DataHarness />);
+    expect(screen.getByTestId("table-count").textContent).toBe("1");
+    fireEvent.click(screen.getByRole("button", { name: "新增 Source 表格" }));
+    expect(screen.getByTestId("table-count").textContent).toBe("2");
+    expect(screen.getByLabelText("第 2 組 Source")).toBeTruthy();
+    expect(screen.getByLabelText("第 2 組 Description").getAttribute("value")).toBe("Normal / ??? short");
+    expect(screen.getAllByLabelText(/第 2 組第 \d+ 列 Volts \(V\)/)).toHaveLength(6);
+    expect(screen.getAllByRole("button", { name: "新增一列" })).toHaveLength(2);
+  });
+
+  it("continues sequential input from one Source table to the next", () => {
+    vi.useFakeTimers();
+    render(<DataHarness />);
+    fireEvent.click(screen.getByRole("button", { name: "新增 Source 表格" }));
+    const lastLoadInFirstTable = screen.getByLabelText("第 1 組第 6 列 Load (A)");
+    const secondSource = screen.getByLabelText("第 2 組 Source");
+    lastLoadInFirstTable.focus();
+    fireEvent.change(lastLoadInFirstTable, { target: { value: "1" } });
+    vi.advanceTimersByTime(SEQUENTIAL_INPUT_DELAY_MS);
+    expect(document.activeElement).toBe(secondSource);
   });
 
   it("shows version layouts only in results", () => {
