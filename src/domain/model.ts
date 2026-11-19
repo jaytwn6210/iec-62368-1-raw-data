@@ -41,6 +41,9 @@ export interface MeasurementRow {
   displacementMm?: string;
   limitMm?: string;
   verdict?: "PASS" | "FAIL";
+  voltsV?: string;
+  loadA?: string;
+  apparentPowerVa?: string;
   torqueNm?: string;
   note?: string;
 }

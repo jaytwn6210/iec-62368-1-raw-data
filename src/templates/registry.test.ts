@@ -14,9 +14,12 @@ describe("test template registry", () => {
     }
   });
 
-  it("registers a dedicated 6.2.2 result editor without measurement rows", () => {
+  it("registers a dedicated 6.2.2 result editor with six measurement rows", () => {
     const template = TEMPLATE_REGISTRY["family-power-source-circuit-classification"];
     expect(template.resultEditor).toBeDefined();
-    expect(template.createInitialRows?.()).toEqual([]);
+    const rows = template.createInitialRows?.();
+    expect(rows).toHaveLength(6);
+    expect(rows?.map((row) => row.sequence)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(rows?.every((row) => row.voltsV === "" && row.loadA === "" && row.apparentPowerVa === "")).toBe(true);
   });
 });
