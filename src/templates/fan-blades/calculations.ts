@@ -1,7 +1,7 @@
 import { uid, type MeasurementRow } from "../../domain/model";
 
 type Rational = { numerator: bigint; denominator: bigint };
-export const FAN_DEMO_RULE_VERSION = "demo-6e-7-v2";
+export const FAN_DEMO_RULE_VERSION = "demo-6e-7-div-1000-v3";
 
 function decimal(raw: string): Rational | undefined {
   const match = /^(?:(\d+)(?:\.(\d*))?|\.(\d+))$/.exec(raw.trim());
@@ -95,7 +95,7 @@ export function recalculateFanBladeRow(row: MeasurementRow): MeasurementRow {
   const radius = decimal(row.fanRadiusMm ?? "");
   const speed = decimal(row.fanSpeedRpm ?? "");
   if (!mass || !radius || !speed) return empty;
-  const k = multiply(multiply(multiply(mass, multiply(radius, radius)), multiply(speed, speed)), { numerator: 6n, denominator: 10_000_000n });
+  const k = multiply(multiply(multiply(mass, multiply(radius, radius)), multiply(speed, speed)), { numerator: 6n, denominator: 10_000_000_000n });
   const score1 = add(divide(speed, 15000n), divide(k, 2400n));
   const score2 = add(divide(speed, 44000n), divide(k, 7200n));
   const classification = score1.numerator <= score1.denominator ? "MS1"

@@ -27,7 +27,7 @@ function Harness() {
 function LegacyResultsHarness() {
   const [project, setProject] = useState<ProjectState>(() => {
     const state = newProject();
-    state.groupsByTestItem[familyId] = [{ id: uid(), name: "Test Run 1", sortOrder: 0, rows: [{ ...createInitialFanBladeRows()[0], fanCalculationVersion: undefined, fanOperatingCondition: "N", fanMassG: "49", fanRadiusMm: "32.5", fanSpeedRpm: "3632", fanKExact: "682738638400/1" }] }];
+    state.groupsByTestItem[familyId] = [{ id: uid(), name: "Test Run 1", sortOrder: 0, rows: [{ ...createInitialFanBladeRows()[0], fanCalculationVersion: "demo-6e-7-v2", fanOperatingCondition: "N", fanMassG: "49", fanRadiusMm: "32.5", fanSpeedRpm: "3632", fanKExact: "1280134947/3125", fanMsClassification: "MS3" }] }];
     return state;
   });
   const group = project.groupsByTestItem[familyId][0];
@@ -55,7 +55,7 @@ describe("8.5.1 template", () => {
     expect(result.querySelectorAll(".fan-meta-row")).toHaveLength(2);
     expect(result.querySelectorAll(".fan-column-head")).toHaveLength(1);
     expect(result.querySelectorAll("tr:not(.fan-meta-row):not(.fan-column-head):not(.fan-run-label)")).toHaveLength(3);
-    expect(result.textContent).toContain("6 × 10−7 (mr²N²)");
+    expect(result.textContent).toContain("6 × 10−7 (mr²N²) / 1000");
   });
 
   it("adds a row below the table and removes a selected row", () => {
@@ -100,7 +100,8 @@ describe("8.5.1 template", () => {
     const reopened = deserializeProject(screen.getByTestId("legacy-snapshot").textContent!);
     const row = reopened.groupsByTestItem[familyId][0].rows[0];
     expect(row.fanMassG).toBe("49");
-    expect(row.fanKExact).toBe("1280134947/3125");
-    expect(screen.getByText("410 k")).toBeTruthy();
+    expect(row.fanKExact).toBe("1280134947/3125000");
+    expect(row.fanMsClassification).toBe("MS1");
+    expect(screen.getByText("409.643183")).toBeTruthy();
   });
 });

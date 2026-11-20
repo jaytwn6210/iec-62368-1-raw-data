@@ -17,7 +17,7 @@ function isFanDecimalInput(value: string) {
 function FanBladeColumns({ withAction = false }: { withAction?: boolean }) {
   return <tr className="fan-column-head">
     <th>Operating Condition<br />(N, S)</th><th>m (g):</th><th>r (mm):</th><th>N (r/min):</th>
-    <th>K<br /><span>6 × 10<sup>−7</sup> (mr²N²)</span></th><th>[ N / 15000 ]<br />+ [ K / 2400 ]</th>
+    <th>K<br /><span>6 × 10<sup>−7</sup> (mr²N²) / 1000</span></th><th>[ N / 15000 ]<br />+ [ K / 2400 ]</th>
     <th>[ N / 44000 ]<br />+ [ K / 7200 ]</th><th>MS<br />Classification</th>
     {withAction && <th aria-label="操作" />}
   </tr>;
@@ -34,7 +34,7 @@ function FanBladeValues({ row }: { row: MeasurementRow }) {
 }
 
 function DemoNote() {
-  return <p className="precision-note">附件提供的公式與分類條件標示為 demo／不可用於合規判定。K = 6 × 10⁻⁷ × mr²N²；測試資料的 N 顯示原始輸入，結果的 N 與兩頁的 K 達千以上時顯示三位有效數並無條件進位。計算與分類仍使用完整精度。</p>;
+  return <p className="precision-note">附件提供的公式與分類條件標示為 demo／不可用於合規判定。K = (6 × 10⁻⁷ × mr²N²) / 1000；測試資料的 N 顯示原始輸入，結果的 N 與兩頁的 K 達千以上時顯示三位有效數並無條件進位。計算與分類仍使用完整精度。</p>;
 }
 
 export function FanBladesEditor({ group, activeItemId, update }: TemplateEditorProps) {

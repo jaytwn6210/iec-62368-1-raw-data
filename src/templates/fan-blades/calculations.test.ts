@@ -15,23 +15,27 @@ describe("8.5.1 demo calculations", () => {
 
   it("uses the supplied K formula and displays -- for a normal-condition second score at or below one", () => {
     const result = recalculateFanBladeRow({ ...createFanBladeRow(1), fanOperatingCondition: "N", fanMassG: "1", fanRadiusMm: "1", fanSpeedRpm: "1" });
-    expect(result.fanKExact).toBe("3/5000000");
-    expect(result.fanScore1Exact).toBe("800003/12000000000");
+    expect(result.fanKExact).toBe("3/5000000000");
+    expect(result.fanScore1Exact).toBe("800000003/12000000000000");
     expect(fanScore2Display(result)).toBe("--");
     expect(displayExact(result.fanScore1Exact!)).toBe("0.000067");
   });
 
-  it("uses the revised coefficient and rounds compact display upward to three significant digits", () => {
+  it("divides K by 1000 before scoring and keeps compact speed formatting", () => {
     const row = recalculateFanBladeRow({ ...createFanBladeRow(1), fanOperatingCondition: "N", fanMassG: "49", fanRadiusMm: "32.5", fanSpeedRpm: "3632" });
-    expect(row.fanKExact).toBe("1280134947/3125");
-    expect(formatFanK(row.fanKExact!)).toBe("410 k");
+    expect(row.fanKExact).toBe("1280134947/3125000");
+    expect(formatFanK(row.fanKExact!)).toBe("409.643183");
+    expect(displayExact(row.fanScore1Exact!)).toBe("0.412818");
+    expect(fanScore2Display(row)).toBe("--");
+    expect(row.fanMsClassification).toBe("MS1");
     expect(formatFanSpeed("3632")).toBe("3.64 k");
     expect(formatFanSpeed("1000")).toBe("1.00 k");
     expect(formatFanSpeed("999")).toBe("999");
     expect(formatFanSpeed("999999")).toBe("1.00 M");
-    const legacy = { ...row, fanCalculationVersion: undefined, fanKExact: "682738638400/1" };
+    const legacy = { ...row, fanCalculationVersion: "demo-6e-7-v2", fanKExact: "1280134947/3125", fanMsClassification: "MS3" as const };
     const migrated = currentFanBladeRow(legacy);
     expect(migrated.fanKExact).toBe(row.fanKExact);
+    expect(migrated.fanMsClassification).toBe("MS1");
     expect(migrated.fanCalculationVersion).toBe(FAN_DEMO_RULE_VERSION);
   });
 
@@ -41,6 +45,6 @@ describe("8.5.1 demo calculations", () => {
     expect(invalid.fanKExact).toBe("");
     expect(invalid.fanMsClassification).toBeUndefined();
     expect(recalculateFanBladeRow({ ...valid, fanOperatingCondition: "other" }).fanMsClassification).toBeUndefined();
-    expect(recalculateFanBladeRow({ ...valid, fanMassG: ".5" }).fanKExact).toBe("3/10000000");
+    expect(recalculateFanBladeRow({ ...valid, fanMassG: ".5" }).fanKExact).toBe("3/10000000000");
   });
 });
