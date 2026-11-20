@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { SequentialInput, SequentialInputGroup, isDecimalInputValue } from "../../components/SequentialInput";
 import { Badge, Button } from "../../components/ui";
 import { getTestItemDefinition } from "../../domain/catalog";
@@ -46,6 +46,15 @@ export function PowerSourceCircuitEditor({ group, activeItemId, update }: Templa
     updateTable(tableId, { rows: [...table.rows, createPowerSourceRow(table.rows.length + 1)] }, "measurement.row-created", `${displayName}：新增第 ${table.rows.length + 1} 列量測資料`);
   }
 
+  function deleteRow(tableId: string, rowId: string) {
+    const table = tables.find((candidate) => candidate.id === tableId);
+    if (!table || table.rows.length <= 1) return;
+    const rowIndex = table.rows.findIndex((candidate) => candidate.id === rowId);
+    if (rowIndex < 0) return;
+    const rows = table.rows.filter((candidate) => candidate.id !== rowId).map((candidate, index) => ({ ...candidate, sequence: index + 1 }));
+    updateTable(tableId, { rows }, "measurement.row-deleted", displayName + "：刪除第 " + (rowIndex + 1) + " 列量測資料");
+  }
+
   function addTable() {
     updateTables([...tables, createPowerSourceTable()], "measurement.table-created", `${displayName}：新增 Source 表格 ${tables.length + 1}`);
   }
@@ -78,6 +87,7 @@ export function PowerSourceCircuitEditor({ group, activeItemId, update }: Templa
           <span>Volts (V)<small className="voltage-label">電壓</small></span>
           <span>Load (A)<small className="current-label">電流</small></span>
           <span>VA<small>（電壓 × 電流）</small></span>
+          <span className="power-source-action-head" aria-hidden="true" />
         </div>
         {table.rows.map((row, rowIndex) => {
           const voltsV = row.voltsV ?? "";
@@ -89,6 +99,7 @@ export function PowerSourceCircuitEditor({ group, activeItemId, update }: Templa
             <SequentialInput aria-label={`第 ${tableIndex + 1} 組第 ${rowIndex + 1} 列 Volts (V)`} className="numeric-input" aria-invalid={invalidVolts} inputMode="decimal" isValidForAutoAdvance={isDecimalInputValue} value={voltsV} onChange={(event) => updateRow(table.id, row.id, { voltsV: event.target.value })} />
             <SequentialInput aria-label={`第 ${tableIndex + 1} 組第 ${rowIndex + 1} 列 Load (A)`} className="numeric-input" aria-invalid={invalidLoad} inputMode="decimal" isValidForAutoAdvance={isDecimalInputValue} value={loadA} onChange={(event) => updateRow(table.id, row.id, { loadA: event.target.value })} />
             <span className="power-source-va" title={row.apparentPowerVa ? `完整精度：${row.apparentPowerVa}` : undefined}>{calculation.displayVa || "—"}</span>
+            <Button className="icon-button danger power-source-row-delete" type="button" title="刪除列" aria-label={`刪除第 ${tableIndex + 1} 組第 ${rowIndex + 1} 列`} disabled={table.rows.length === 1} onClick={() => deleteRow(table.id, row.id)}><Trash2 size={14} /></Button>
           </div>;
         })}
         <div className="power-source-table-actions">
@@ -140,11 +151,11 @@ export function PowerSourceCircuitResults({ group, groups, activeItemId, selecte
             return <tbody key={table.id}>
               <tr>
                 <td rowSpan={3}>{table.source.trim() || "--"}</td><td rowSpan={3}>{table.description.trim() || "—"}</td>
-                <th scope="row">Power (W)</th><td>{result(3, maximum?.displayVa ?? "")}</td><td>{result(5, maximum?.displayVa ?? "")}</td>
-                <td rowSpan={3}>{maximum ? classifyPowerSourceVa(maximum.exactVa) : "—"}</td>
+                <th scope="row">Power (W)</th><td className="power-source-output-value">{result(3, maximum?.displayVa ?? "")}</td><td className="power-source-output-value">{result(5, maximum?.displayVa ?? "")}</td>
+                <td className="power-source-output-value" rowSpan={3}>{maximum ? classifyPowerSourceVa(maximum.exactVa) : "—"}</td>
               </tr>
-              <tr><th scope="row">V<sub>A</sub> (V)</th><td>{result(3, volts)}</td><td>{result(5, volts)}</td></tr>
-              <tr><th scope="row">I<sub>A</sub> (A)</th><td>{result(3, load)}</td><td>{result(5, load)}</td></tr>
+              <tr><th scope="row">V<sub>A</sub> (V)</th><td className="power-source-output-value">{result(3, volts)}</td><td className="power-source-output-value">{result(5, volts)}</td></tr>
+              <tr><th scope="row">I<sub>A</sub> (A)</th><td className="power-source-output-value">{result(3, load)}</td><td className="power-source-output-value">{result(5, load)}</td></tr>
             </tbody>;
           })}
         </table>
@@ -159,9 +170,9 @@ export function PowerSourceCircuitResults({ group, groups, activeItemId, selecte
             const maximum = findMaximumPowerSourceRow(table.rows);
             return <tr key={table.id}>
               <td>{table.source.trim() || "--"}</td><td>{table.description.trim() || "—"}</td>
-              <td>{maximum?.row.voltsV?.trim() || "—"}</td><td>{maximum?.row.loadA?.trim() || "—"}</td>
-              <td>{maximum?.displayVa || "—"}</td><td>{maximum ? powerSourceTimeSeconds(maximum.exactVa) : "—"}</td>
-              <td>{maximum ? classifyPowerSourceVa(maximum.exactVa) : "—"}</td>
+              <td className="power-source-output-value">{maximum?.row.voltsV?.trim() || "—"}</td><td className="power-source-output-value">{maximum?.row.loadA?.trim() || "—"}</td>
+              <td className="power-source-output-value">{maximum?.displayVa || "—"}</td><td className="power-source-output-value">{maximum ? powerSourceTimeSeconds(maximum.exactVa) : "—"}</td>
+              <td className="power-source-output-value">{maximum ? classifyPowerSourceVa(maximum.exactVa) : "—"}</td>
             </tr>;
           })}</tbody>
         </table>

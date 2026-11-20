@@ -70,6 +70,20 @@ describe("PowerSourceCircuitEditor", () => {
     expect(screen.getByLabelText("第 1 組第 7 列 Load (A)")).toBeTruthy();
   });
 
+  it("deletes a measurement row, renumbers it and keeps one row", () => {
+    render(<DataHarness />);
+    fireEvent.change(screen.getByLabelText("第 1 組第 1 列 Volts (V)"), { target: { value: "10" } });
+    fireEvent.change(screen.getByLabelText("第 1 組第 1 列 Load (A)"), { target: { value: "2" } });
+    expect(screen.getByTestId("stored-va").textContent).toBe("20");
+    fireEvent.click(screen.getByRole("button", { name: "刪除第 1 組第 1 列" }));
+    expect(screen.getByTestId("row-count").textContent).toBe("5");
+    expect(screen.getByTestId("stored-va").textContent).toBe("");
+    expect(screen.getByLabelText("第 1 組第 5 列 Volts (V)")).toBeTruthy();
+    for (let count = 5; count > 1; count--) fireEvent.click(screen.getByRole("button", { name: "刪除第 1 組第 1 列" }));
+    expect(screen.getByTestId("row-count").textContent).toBe("1");
+    expect(screen.getByRole("button", { name: "刪除第 1 組第 1 列" }).hasAttribute("disabled")).toBe(true);
+  });
+
   it("adds a complete independent Source table", () => {
     render(<DataHarness />);
     expect(screen.getByTestId("table-count").textContent).toBe("1");
