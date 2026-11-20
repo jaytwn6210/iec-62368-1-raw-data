@@ -58,6 +58,14 @@ export interface PowerSourceTable {
   source: string;
   description: string;
   rows: MeasurementRow[];
+  q1ResultHidden?: boolean;
+  q1E2ResultHidden?: boolean;
+  q1E34ResultHidden?: boolean;
+  q1E2CurrentLimitA?: string;
+  q1E2PowerLimitVa?: string;
+  q1E34TimeS?: string;
+  q1E34CurrentLimitA?: string;
+  q1E34PowerLimitVa?: string;
 }
 
 export interface MeasurementGroup {

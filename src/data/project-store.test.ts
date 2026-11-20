@@ -98,15 +98,16 @@ describe("project snapshot reopen", () => {
     const project = newProject();
     project.groupsByTestItem["family-annex-q1"] = [{
       id: uid(), name: "Test Run 1", sortOrder: 0, rows: [],
-      powerSourceTables: [{ id: uid(), source: "LPS output", description: "Normal", rows: [
-        { id: uid(), sequence: 1, voltsV: "12.345", loadA: "1.2", apparentPowerVa: "14.814", q1E2CurrentLimitA: "2.5", q1E2PowerLimitVa: "15", q1E34TimeS: "5", q1E34CurrentLimitA: "3", q1E34PowerLimitVa: "20" },
+      powerSourceTables: [{ id: uid(), source: "LPS output", description: "Normal", q1E2ResultHidden: true, q1E34ResultHidden: false, q1E2CurrentLimitA: "2.5", q1E2PowerLimitVa: "15", q1E34TimeS: "5", q1E34CurrentLimitA: "3", q1E34PowerLimitVa: "20", rows: [
+        { id: uid(), sequence: 1, voltsV: "12.345", loadA: "1.2", apparentPowerVa: "14.814" },
       ] }],
     }];
 
     const reopened = deserializeProject(serializeProject(project));
     expect(reopened.groupsByTestItem["family-annex-q1"][0].powerSourceTables?.[0]).toMatchObject({
-      source: "LPS output", description: "Normal",
-      rows: [{ voltsV: "12.345", loadA: "1.2", apparentPowerVa: "14.814", q1E2CurrentLimitA: "2.5", q1E2PowerLimitVa: "15", q1E34TimeS: "5", q1E34CurrentLimitA: "3", q1E34PowerLimitVa: "20" }],
+      source: "LPS output", description: "Normal", q1E2ResultHidden: true, q1E34ResultHidden: false,
+      q1E2CurrentLimitA: "2.5", q1E2PowerLimitVa: "15", q1E34TimeS: "5", q1E34CurrentLimitA: "3", q1E34PowerLimitVa: "20",
+      rows: [{ voltsV: "12.345", loadA: "1.2", apparentPowerVa: "14.814" }],
     });
     expect(reopened.groupsByTestItem["family-power-source-circuit-classification"]).toBeUndefined();
   });

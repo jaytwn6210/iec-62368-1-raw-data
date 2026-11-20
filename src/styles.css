@@ -95,6 +95,7 @@ button { cursor: pointer; }
 .danger { color: #ac3434 !important; }
 .void-summary { padding: 11px; display: flex; gap: 7px; align-items: center; color: var(--muted); font-size: 11px; border-top: 1px solid var(--border); }
 .content-inset { min-width: 0; overflow-y: auto; background: #f5f7f6; }
+.content-sticky { position: sticky; top: 0; z-index: 12; background: white; }
 .content-header { min-height: 88px; background: white; display: flex; align-items: center; justify-content: space-between; padding: 18px 26px; border-bottom: 1px solid var(--border); }
 .content-heading { min-width: 0; }
 .breadcrumb { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 11px; }

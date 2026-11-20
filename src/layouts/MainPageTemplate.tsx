@@ -101,7 +101,7 @@ export function MainPageTemplate({
 
       <main className="content-inset">
         {activeItem ? <>
-          <div className="content-header">
+          <div className="content-sticky"><div className="content-header">
             <div className="content-heading">
               <div className="breadcrumb"><span>測試項目</span><ChevronRight size={12} /><span>{activeItem.chapter}</span></div>
               <h1><span>{activeItem.code}</span>{activeItem.name}</h1>
@@ -116,7 +116,7 @@ export function MainPageTemplate({
               className={activeTab === workspaceTab.id ? "active" : ""}
               onClick={() => onTabChange(workspaceTab.id)}
             >{workspaceTab.label}</button>)}
-          </div>
+          </div></div>
           <section className="content-body" role="tabpanel">{children}</section>
         </> : <EmptyState title="尚未選擇測項">返回測項選擇頁加入測試項目。</EmptyState>}
       </main>

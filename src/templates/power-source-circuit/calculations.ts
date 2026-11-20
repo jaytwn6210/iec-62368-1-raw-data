@@ -57,7 +57,7 @@ export function powerSourceTimeSeconds(exactVa: string): 3 | 5 {
   return compareDecimalValues(exactVa, "15") <= 0 ? 3 : 5;
 }
 
-function compareDecimalValues(left: string, right: string): number {
+export function compareDecimalValues(left: string, right: string): number {
   const a = parseDecimal(left);
   const b = parseDecimal(right);
   if (!a || !b) throw new Error("Invalid decimal comparison");

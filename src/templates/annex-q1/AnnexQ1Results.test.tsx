@@ -2,10 +2,10 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { newProject, type Edition, type ProjectState } from "../../domain/model";
 import { SEQUENTIAL_INPUT_DELAY_MS } from "../../components/SequentialInput";
-import { PowerSourceCircuitEditor } from "../power-source-circuit/PowerSourceCircuitEditor";
+import { newProject, type Edition, type ProjectState } from "../../domain/model";
 import { createInitialPowerSourceRows } from "../power-source-circuit/calculations";
+import { PowerSourceCircuitEditor } from "../power-source-circuit/PowerSourceCircuitEditor";
 import { AnnexQ1Results } from "./AnnexQ1Results";
 
 afterEach(() => { cleanup(); vi.useRealTimers(); });
@@ -21,17 +21,26 @@ function ResultHarness({ editions = ["2", "3", "4"] }: { editions?: Edition[] })
   const initial = newProject();
   initial.groupsByTestItem["family-annex-q1"] = [{ id: "run-1", name: "Test Run 1", sortOrder: 0, rows: [], powerSourceTables: [
     { id: "table-1", source: "LPS output", description: "Normal", rows: [
-      { id: "row-1", sequence: 1, voltsV: "12.345", loadA: "1.2", apparentPowerVa: "14.814" },
-      { id: "row-2", sequence: 2, voltsV: "", loadA: "", apparentPowerVa: "" },
+      { id: "row-1", sequence: 1, voltsV: "3.3", loadA: "0", apparentPowerVa: "0" },
+      { id: "row-2", sequence: 2, voltsV: "3.2", loadA: "2", apparentPowerVa: "6.4" },
+    ] },
+    { id: "table-2", source: "", description: "Short", rows: [
+      { id: "row-3", sequence: 1, voltsV: "5", loadA: "0", apparentPowerVa: "0" },
+      { id: "row-4", sequence: 2, voltsV: "4.9", loadA: "3", apparentPowerVa: "14.7" },
     ] },
   ] }];
   const [project, setProject] = useState<ProjectState>(initial);
   const group = project.groupsByTestItem["family-annex-q1"][0];
-  return <AnnexQ1Results group={group} groups={[group]} activeItemId="family-annex-q1" selectedEditions={editions} update={setProject} />;
+  return <>
+    <AnnexQ1Results group={group} groups={[group]} activeItemId="family-annex-q1" selectedEditions={editions} update={setProject} />
+    <output data-testid="source-table-count">{group.powerSourceTables?.length}</output>
+    <output data-testid="source-row-count">{group.powerSourceTables?.[0].rows.length}</output>
+    <output data-testid="e2-limit">{group.powerSourceTables?.[0].q1E2CurrentLimitA}</output>
+  </>;
 }
 
 describe("AnnexQ1Results", () => {
-  it("renames the Q.1 data fields and keeps focus without delayed auto advance", () => {
+  it("keeps metadata in place but advances between valid numeric measurements", () => {
     vi.useFakeTimers();
     render(<DataHarness />);
     const outputCircuit = screen.getByLabelText("第 1 組 Output Circuit");
@@ -40,46 +49,47 @@ describe("AnnexQ1Results", () => {
     fireEvent.change(outputCircuit, { target: { value: "LPS Output" } });
     vi.advanceTimersByTime(SEQUENTIAL_INPUT_DELAY_MS);
     expect(document.activeElement).toBe(outputCircuit);
-    expect(screen.getByRole("button", { name: "新增 Output Circuit 表格" })).toBeTruthy();
+    const volts = screen.getByLabelText("第 1 組第 1 列 Volts (V)");
+    const load = screen.getByLabelText("第 1 組第 1 列 Load (A)");
+    volts.focus();
+    fireEvent.change(volts, { target: { value: "3.3" } });
+    vi.advanceTimersByTime(SEQUENTIAL_INPUT_DELAY_MS);
+    expect(document.activeElement).toBe(load);
   });
 
-  it("shows the supplied E2 and E3/E4 output headings with raw measurements", () => {
+  it("shows one E2 and E3/E4 row per source table with independent column maxima", () => {
     const { container } = render(<ResultHarness />);
     expect(screen.getByText("E2 輸出格式")).toBeTruthy();
     expect(screen.getByText("E3／E4 共用輸出格式")).toBeTruthy();
-    expect(container.querySelector(".annex-q1-e2-output thead")?.textContent).toContain("Components");
-    expect(container.querySelector(".annex-q1-e34-output thead")?.textContent).toContain("Condition");
-    expect(container.querySelector(".annex-q1-e34-output thead")?.textContent).toContain("Time (s)");
-    expect(container.querySelector(".annex-q1-e2-output tbody tr")?.textContent).toContain("14.82");
-    expect(container.querySelector(".annex-q1-e34-output tbody tr")?.textContent).toContain("14.82");
-    expect(screen.getByLabelText("E3／E4 第 1 組第 1 列 Time (s)")).toBeTruthy();
-    expect(screen.queryByText(/PS[123]/)).toBeNull();
+    const e2 = [...container.querySelectorAll(".annex-q1-e2-output tbody tr")];
+    const e34 = [...container.querySelectorAll(".annex-q1-e34-output tbody tr")];
+    expect(e2).toHaveLength(2);
+    expect(e34).toHaveLength(2);
+    expect([...e2[0].querySelectorAll("td")].slice(0, 7).map((cell) => cell.textContent)).toEqual(["LPS output", "Normal", "3.3", "2", "", "6.40", ""]);
+    expect([...e2[1].querySelectorAll("td")].slice(0, 7).map((cell) => cell.textContent)).toEqual(["--", "Short", "5", "3", "", "14.70", ""]);
+    expect(e34[0].textContent).toContain("6.40");
   });
 
-  it("stores user-entered E2 limits separately from E3/E4 time and limits", () => {
+  it("stores user-entered limits and time on the source table", () => {
     render(<ResultHarness />);
-    fireEvent.change(screen.getByLabelText("E2 第 1 組第 1 列 Isc Limit (A)"), { target: { value: "2.5" } });
-    fireEvent.change(screen.getByLabelText("E2 第 1 組第 1 列 S Limit (VA)"), { target: { value: "15" } });
-    fireEvent.change(screen.getByLabelText("E3／E4 第 1 組第 1 列 Time (s)"), { target: { value: "5" } });
-    fireEvent.change(screen.getByLabelText("E3／E4 第 1 組第 1 列 Isc Limit (A)"), { target: { value: "3" } });
-    fireEvent.change(screen.getByLabelText("E3／E4 第 1 組第 1 列 S Limit (VA)"), { target: { value: "20" } });
-    expect(screen.getByLabelText("E2 第 1 組第 1 列 Isc Limit (A)").getAttribute("value")).toBe("2.5");
-    expect(screen.getByLabelText("E2 第 1 組第 1 列 S Limit (VA)").getAttribute("value")).toBe("15");
-    expect(screen.getByLabelText("E3／E4 第 1 組第 1 列 Time (s)").getAttribute("value")).toBe("5");
-    expect(screen.getByLabelText("E3／E4 第 1 組第 1 列 Isc Limit (A)").getAttribute("value")).toBe("3");
-    expect(screen.getByLabelText("E3／E4 第 1 組第 1 列 S Limit (VA)").getAttribute("value")).toBe("20");
+    fireEvent.change(screen.getByLabelText("E2 第 1 組 Isc Limit (A)"), { target: { value: "2.5" } });
+    fireEvent.change(screen.getByLabelText("E3／E4 第 1 組 Time (s)"), { target: { value: "5" } });
+    expect(screen.getByTestId("e2-limit").textContent).toBe("2.5");
+    expect(screen.getByLabelText("E3／E4 第 1 組 Time (s)").getAttribute("value")).toBe("5");
   });
 
-  it("adds and deletes shared measurement rows from either result table", () => {
+  it("hides a result row without removing its measurements and restores it on add", () => {
     const { container } = render(<ResultHarness />);
+    fireEvent.click(screen.getByRole("button", { name: "刪除E2第 1 組結果列" }));
+    expect(container.querySelectorAll(".annex-q1-e2-output tbody tr")).toHaveLength(1);
+    expect(container.querySelectorAll(".annex-q1-e34-output tbody tr")).toHaveLength(2);
+    expect(screen.getByTestId("source-table-count").textContent).toBe("2");
+    expect(screen.getByTestId("source-row-count").textContent).toBe("2");
+    fireEvent.click(screen.getAllByRole("button", { name: "新增一列" })[0]);
+    expect(container.querySelectorAll(".annex-q1-e2-output tbody tr")).toHaveLength(2);
     fireEvent.click(screen.getAllByRole("button", { name: "新增一列" })[0]);
     expect(container.querySelectorAll(".annex-q1-e2-output tbody tr")).toHaveLength(3);
-    expect(container.querySelectorAll(".annex-q1-e34-output tbody tr")).toHaveLength(3);
-    fireEvent.click(screen.getAllByRole("button", { name: "刪除第 1 組第 1 列" })[0]);
-    expect(container.querySelectorAll(".annex-q1-e2-output tbody tr")).toHaveLength(2);
-    fireEvent.click(screen.getAllByRole("button", { name: "刪除第 1 組第 1 列" })[1]);
-    expect(container.querySelectorAll(".annex-q1-e2-output tbody tr")).toHaveLength(1);
-    expect(screen.getAllByRole("button", { name: "刪除第 1 組第 1 列" }).every((button) => button.hasAttribute("disabled"))).toBe(true);
+    expect(screen.getByTestId("source-table-count").textContent).toBe("3");
   });
 
   it("shows only the selected edition format", () => {
