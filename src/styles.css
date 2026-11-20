@@ -172,9 +172,23 @@ button { cursor: pointer; }
 .power-source-layout-heading > div { display: flex; gap: 6px; }
 .power-source-layout-heading h3 { margin: 12px 0 5px; font-size: 15px; }
 .power-source-layout-heading p { margin: 0; color: var(--muted); font-size: 12px; }
-.power-source-layout-empty { min-height: 150px; display: flex; align-items: center; justify-content: center; gap: 13px; padding: 22px; color: var(--green); background: #f8faf9; }
-.power-source-layout-empty strong { color: #314039; font-size: 13px; }
-.power-source-layout-empty p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+.power-source-output-scroll { overflow-x: auto; padding: 12px; }
+.power-source-output-table { width: 100%; min-width: 880px; border-collapse: collapse; table-layout: fixed; color: #17211b; font-size: 13px; }
+.power-source-output-table th, .power-source-output-table td { border: 1px solid #64736b; padding: 10px 9px; text-align: left; vertical-align: middle; overflow-wrap: anywhere; }
+.power-source-output-table thead th { background: #dfe4e1; font-weight: 700; }
+.power-source-output-table tbody th { background: #edf1ef; font-weight: 600; }
+.power-source-output-table tbody td { min-height: 42px; background: #fff; }
+.power-source-output-table sup { font-size: 10px; }
+.power-source-e2-output th:nth-child(1), .power-source-e2-output th:nth-child(2) { width: 15%; }
+.power-source-e2-output th:nth-child(3) { width: 17%; }
+.power-source-e2-output th:nth-child(4), .power-source-e2-output th:nth-child(5) { width: 19%; }
+.power-source-e2-output th:nth-child(6) { width: 15%; }
+.power-source-e34-output th:nth-child(1) { width: 23%; }
+.power-source-e34-output th:nth-child(2) { width: 21%; }
+.power-source-e34-output th:nth-child(3), .power-source-e34-output th:nth-child(4) { width: 11%; }
+.power-source-e34-output th:nth-child(5) { width: 15%; }
+.power-source-e34-output th:nth-child(6) { width: 9%; }
+.power-source-e34-output th:nth-child(7) { width: 10%; }
 .pending-template-intro { display: flex; gap: 14px; padding: 18px; color: var(--green); background: white; border: 1px solid var(--border); border-radius: 9px; }
 .pending-template-intro strong { color: #283730; font-size: 14px; }
 .pending-template-intro p { margin: 6px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }

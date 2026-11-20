@@ -101,9 +101,24 @@ describe("PowerSourceCircuitEditor", () => {
     render(<PowerSourceCircuitResults group={resultGroup} activeItemId="family-power-source-circuit-classification" selectedEditions={["2", "4"]} update={vi.fn()} />);
     expect(screen.getByText("E2 輸出格式")).toBeTruthy();
     expect(screen.getByText("E3／E4 共用輸出格式")).toBeTruthy();
-    expect(screen.getAllByText("結果欄位待提供")).toHaveLength(3);
+    expect(screen.getByText("Max Power after 3 s")).toBeTruthy();
+    expect(screen.getByText("Operating and fault condition")).toBeTruthy();
     expect(screen.queryByText("PASS")).toBeNull();
     expect(screen.queryByText("FAIL")).toBeNull();
+  });
+
+  it("shows only matching raw voltage and current in the E3/E4 output", () => {
+    const group = { ...resultGroup, powerSourceTables: [{ id: "table-1", source: "PS-100", description: "Normal", rows: [
+      { id: "row-1", sequence: 1, voltsV: "12.345", loadA: "1.2", apparentPowerVa: "14.814" },
+      { id: "row-2", sequence: 2, voltsV: "invalid", loadA: "" },
+    ] }] };
+    render(<PowerSourceCircuitResults group={group} activeItemId="family-power-source-circuit-classification" selectedEditions={["3", "4"]} update={vi.fn()} />);
+    expect(screen.getByText("12.345")).toBeTruthy();
+    expect(screen.getByText("1.2")).toBeTruthy();
+    expect(screen.queryByText("14.814")).toBeNull();
+    expect(screen.queryByText("invalid")).toBeNull();
+    expect(screen.queryByText("E2 輸出格式")).toBeNull();
+    expect(screen.queryByText("PASS")).toBeNull();
   });
 
   it("omits unselected E2 layout from results", () => {

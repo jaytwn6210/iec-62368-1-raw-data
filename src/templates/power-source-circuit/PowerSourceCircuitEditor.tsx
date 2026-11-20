@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { LayoutPanelTop, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { SequentialInput, SequentialInputGroup, isDecimalInputValue } from "../../components/SequentialInput";
 import { Badge, Button } from "../../components/ui";
 import { getTestItemDefinition } from "../../domain/catalog";
@@ -103,33 +103,61 @@ export function PowerSourceCircuitEditor({ group, activeItemId, update }: Templa
 export function PowerSourceCircuitResults({ group, activeItemId, selectedEditions }: TemplateEditorProps) {
   const item = getTestItemDefinition(activeItemId);
   if (!item) return null;
-  const displayName = group.powerSourceTables?.[0]?.source.trim() || group.eutDescription?.trim() || group.name;
+  const tables = group.powerSourceTables ?? [{ id: group.id, source: group.eutDescription ?? "", description: group.description ?? "", rows: group.rows }];
+  const displayName = tables[0]?.source.trim() || group.eutDescription?.trim() || group.name;
   const showE2 = selectedEditions.includes("2");
   const sharedEditions = selectedEditions.filter((edition) => edition === "3" || edition === "4");
 
   return <div className="power-source-results">
     <div className="table-title">
       <div><h2>{displayName}</h2><p>{item.code} {item.name}</p></div>
-      <Badge tone="warning">結果欄位待提供</Badge>
+      <Badge tone="warning">輸出格式示範</Badge>
     </div>
     <div className="power-source-layout-grid">
-      {showE2 && <OutputLayoutPlaceholder title="E2 輸出格式" editions={["2"]} description="第 2 版使用獨立輸出格式。" />}
-      {sharedEditions.length > 0 && <OutputLayoutPlaceholder title="E3／E4 共用輸出格式" editions={sharedEditions} description="第 3、4 版共用相同輸出格式。" />}
+      {showE2 && <PowerSourceOutputCard title="E2 輸出格式" editions={["2"]}>
+        <table className="power-source-output-table power-source-e2-output">
+          <thead><tr>
+            <th scope="col">Source</th><th scope="col">Description</th><th scope="col">Measurement</th>
+            <th scope="col">Max Power after 3 s</th><th scope="col">Max Power after 5 s<sup>*)</sup></th><th scope="col">PS Classification</th>
+          </tr></thead>
+          {tables.map((table) => <tbody key={table.id}>
+            <tr>
+              <td rowSpan={3}>{table.source.trim() || "—"}</td><td rowSpan={3}>{table.description.trim() || "—"}</td>
+              <th scope="row">Power (W)</th><td>—</td><td>—</td><td rowSpan={3}>—</td>
+            </tr>
+            <tr><th scope="row">V<sub>A</sub> (V)</th><td>—</td><td>—</td></tr>
+            <tr><th scope="row">I<sub>A</sub> (A)</th><td>—</td><td>—</td></tr>
+          </tbody>)}
+        </table>
+      </PowerSourceOutputCard>}
+      {sharedEditions.length > 0 && <PowerSourceOutputCard title="E3／E4 共用輸出格式" editions={sharedEditions}>
+        <table className="power-source-output-table power-source-e34-output">
+          <thead><tr>
+            <th scope="col">Location</th><th scope="col">Operating and fault condition</th><th scope="col">Voltage (V)</th>
+            <th scope="col">Current (A)</th><th scope="col">Max. Power<sup>1)</sup> (W)</th><th scope="col">Time (s)</th><th scope="col">PS class</th>
+          </tr></thead>
+          <tbody>{tables.flatMap((table) => {
+            const filledRows = table.rows.filter((row) => row.voltsV?.trim() || row.loadA?.trim());
+            return (filledRows.length ? filledRows : [{ id: `${table.id}-empty`, sequence: 1, voltsV: "", loadA: "" }]).map((row) => <tr key={row.id}>
+              <td>—</td><td>—</td>
+              <td>{row.voltsV?.trim() && isDecimalInputValue(row.voltsV) ? row.voltsV : "—"}</td>
+              <td>{row.loadA?.trim() && isDecimalInputValue(row.loadA) ? row.loadA : "—"}</td>
+              <td>—</td><td>—</td><td>—</td>
+            </tr>);
+          })}</tbody>
+        </table>
+      </PowerSourceOutputCard>}
     </div>
-    <p className="precision-note">目前只建立計算結果輸出格式骨架；結果欄位、限制值、判定規則及 Word mapping 將於資料提供後另行定義。</p>
+    <p className="precision-note">表格依使用者提供的 E2 與 E3／E4 範例設計。E3／E4 僅顯示已輸入的電壓與電流；其餘結果欄位、註腳、限制值及判定規則待正式資料確認，不可用於合規判定。</p>
   </div>;
 }
 
-function OutputLayoutPlaceholder({ title, editions, description }: { title: string; editions: Array<"2" | "3" | "4">; description: string }) {
-  return <section className="power-source-layout-card">
+function PowerSourceOutputCard({ title, editions, children }: { title: string; editions: Array<"2" | "3" | "4">; children: React.ReactNode }) {
+  return <section className="power-source-layout-card" aria-label={title}>
     <div className="power-source-layout-heading">
       <div>{editions.map((edition) => <Badge key={edition}>E{edition}</Badge>)}</div>
       <h3>{title}</h3>
-      <p>{description}</p>
     </div>
-    <div className="power-source-layout-empty">
-      <LayoutPanelTop size={24} />
-      <div><strong>結果欄位待提供</strong><p>不預設合規判定或輸出欄位。</p></div>
-    </div>
+    <div className="power-source-output-scroll">{children}</div>
   </section>;
 }
