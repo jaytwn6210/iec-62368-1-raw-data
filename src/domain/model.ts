@@ -31,6 +31,7 @@ export interface MeasurementRow {
   fanMassG?: string;
   fanRadiusMm?: string;
   fanSpeedRpm?: string;
+  fanCalculationVersion?: string;
   fanKExact?: string;
   fanScore1Exact?: string;
   fanScore2Exact?: string;
