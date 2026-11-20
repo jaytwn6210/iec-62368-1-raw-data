@@ -134,7 +134,7 @@ export function currentFanBladeRow(row: MeasurementRow): MeasurementRow {
 export function fanScore2Display(row: MeasurementRow): string {
   if (!row.fanScore2Exact) return "—";
   const first = row.fanScore1Exact ? parseExact(row.fanScore1Exact) : undefined;
-  return first && first.numerator <= first.denominator
+  return row.fanOperatingCondition?.trim().toUpperCase() === "N" && first && first.numerator <= first.denominator
     ? "--"
     : formatFanScore(row.fanScore2Exact);
 }

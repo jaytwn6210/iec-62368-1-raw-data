@@ -11,7 +11,10 @@ describe("8.5.1 demo calculations", () => {
     expect(ms1.fanMsClassification).toBe("MS1");
     expect(ms2.fanMsClassification).toBe("MS2");
     expect(ms3.fanMsClassification).toBe("MS3");
-    expect(fanScore2Display(ms1)).toBe("--");
+    expect(fanScore2Display(ms1)).toBe("0.35");
+    expect(fanScore2Display({ ...ms1, fanOperatingCondition: "N" })).toBe("--");
+    expect(fanScore2Display({ ...ms1, fanOperatingCondition: "n" })).toBe("--");
+    expect(fanScore2Display({ ...ms1, fanOperatingCondition: "PU8 pin 16 to 11 short" })).toBe("0.35");
     expect(fanScore2Display(ms2)).not.toBe("--");
     expect(fanScore2Display(ms3)).not.toBe("--");
     expect(fanScore2Display({ ...ms2, fanOperatingCondition: "N" })).not.toBe("--");
@@ -19,7 +22,7 @@ describe("8.5.1 demo calculations", () => {
     expect(migrated.fanMsClassification).toBe("MS1");
   });
 
-  it("uses the supplied K formula and hides the second score when the first is at or below one", () => {
+  it("uses the supplied K formula and hides the second score for N when the first is at or below one", () => {
     const result = recalculateFanBladeRow({ ...createFanBladeRow(1), fanOperatingCondition: "N", fanMassG: "1", fanRadiusMm: "1", fanSpeedRpm: "1" });
     expect(result.fanKExact).toBe("3/5000000000");
     expect(result.fanScore1Exact).toBe("800000003/12000000000000");
@@ -33,6 +36,7 @@ describe("8.5.1 demo calculations", () => {
     expect(formatFanK(row.fanKExact!)).toBe("410");
     expect(formatFanScore(row.fanScore1Exact!)).toBe("0.42");
     expect(fanScore2Display(row)).toBe("--");
+    expect(fanScore2Display({ ...row, fanOperatingCondition: "PU8 pin 16 to 11 short" })).toBe("0.14");
     expect(row.fanMsClassification).toBe("MS1");
     expect(formatFanSpeed("3632")).toBe("3.64 k");
     expect(formatFanSpeed("1000")).toBe("1.00 k");
