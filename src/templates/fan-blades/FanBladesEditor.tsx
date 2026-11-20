@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button, Input } from "../../components/ui";
 import { SequentialInput, SequentialInputGroup, isDecimalInputValue } from "../../components/SequentialInput";
@@ -34,20 +34,7 @@ function FanBladeValues({ row }: { row: MeasurementRow }) {
 }
 
 function DemoNote() {
-  return <p className="precision-note">附件提供的公式與分類條件標示為 demo／不可用於合規判定。K = 6 × 10⁻⁷ × mr²N²；千以上顯示三位有效數並無條件進位，計算與分類仍使用完整精度。</p>;
-}
-
-function FanSpeedInput({ row, groupName, onChange }: { row: MeasurementRow; groupName: string; onChange: (value: string) => void }) {
-  const [focused, setFocused] = useState(false);
-  const raw = row.fanSpeedRpm ?? "";
-  const formatted = formatFanSpeed(raw);
-  const compact = !focused && formatted !== raw;
-  return <span className={`fan-speed-input ${compact ? "is-compact" : ""}`}>
-    <SequentialInput aria-label={`${groupName} 第 ${row.sequence} 列 N (r/min)`} className="numeric-input" inputMode="decimal"
-      aria-invalid={Boolean(raw.trim() && !isFanDecimalInput(raw))} isValidForAutoAdvance={isFanDecimalInput}
-      value={raw} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onChange={(event) => onChange(event.target.value)} />
-    {compact && <span className="fan-speed-overlay" aria-hidden="true">{formatted}</span>}
-  </span>;
+  return <p className="precision-note">附件提供的公式與分類條件標示為 demo／不可用於合規判定。K = 6 × 10⁻⁷ × mr²N²；測試資料的 N 顯示原始輸入，結果的 N 與兩頁的 K 達千以上時顯示三位有效數並無條件進位。計算與分類仍使用完整精度。</p>;
 }
 
 export function FanBladesEditor({ group, activeItemId, update }: TemplateEditorProps) {
@@ -87,7 +74,7 @@ export function FanBladesEditor({ group, activeItemId, update }: TemplateEditorP
           <td><SequentialInput aria-label={`${group.name} 第 ${index + 1} 列 Operating Condition`} aria-invalid={Boolean(row.fanOperatingCondition?.trim() && !/^(N|S)$/i.test(row.fanOperatingCondition.trim()))} isValidForAutoAdvance={(value) => /^(N|S)$/i.test(value.trim())} value={row.fanOperatingCondition ?? ""} onChange={(event) => updateRow(row.id, { fanOperatingCondition: event.target.value })} /></td>
           <td>{numericInput(row, "fanMassG", "m (g)")}</td>
           <td>{numericInput(row, "fanRadiusMm", "r (mm)")}</td>
-          <td><FanSpeedInput row={row} groupName={group.name} onChange={(value) => updateRow(row.id, { fanSpeedRpm: value })} /></td>
+          <td>{numericInput(row, "fanSpeedRpm", "N (r/min)")}</td>
           <FanBladeValues row={row} />
           <td className="fan-action"><Button type="button" className="icon-button danger" aria-label={`刪除第 ${index + 1} 列`} title="刪除列" disabled={group.rows.length === 1}
             onClick={() => replaceGroup({ ...group, rows: group.rows.filter((candidate) => candidate.id !== row.id).map((candidate, sequence) => ({ ...candidate, sequence: sequence + 1 })) }, "measurement.row-voided", `8.5.1：刪除第 ${index + 1} 列`)}><Trash2 size={14} /></Button></td>

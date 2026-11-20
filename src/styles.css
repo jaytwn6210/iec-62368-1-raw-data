@@ -186,9 +186,9 @@ button { cursor: pointer; }
 .fan-data-table .fan-column-head th:last-child { background: #e8ecee; }
 .fan-data-table .fan-action { background: #f3f6f7 !important; }
 .fan-data-table .fan-action .button { width: 30px; min-height: 30px; border: 1px solid #dce4e0; border-radius: 7px; background: #fff; }
-.fan-speed-input { display: block; position: relative; }
-.fan-speed-input.is-compact .input { color: transparent; }
-.fan-speed-overlay { position: absolute; inset: 0; display: grid; place-items: center; color: #25342e; pointer-events: none; font-variant-numeric: tabular-nums; }
+.fan-data-table tr:not(.fan-meta-row):not(.fan-column-head) td:nth-child(n+2):not(.fan-action) { text-align: center; }
+.fan-data-table tr:not(.fan-meta-row):not(.fan-column-head) td .numeric-input { text-align: center; }
+.fan-result-table tr:not(.fan-meta-row):not(.fan-column-head) td:nth-child(n+2) { text-align: center; }
 .fan-add-row { display: flex; justify-content: flex-end; }
 .calculated-cell { min-height: 34px; display: grid; place-items: center; border: 1px solid #e0e5e2; border-radius: 7px; background: #f1f4f2; color: #435049; font-size: 12px; font-variant-numeric: tabular-nums; }
 .moment-cell { color: #153f32; font-weight: 700; }

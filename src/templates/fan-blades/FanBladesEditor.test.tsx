@@ -67,16 +67,14 @@ describe("8.5.1 template", () => {
     expect(screen.getAllByTitle("刪除列")).toHaveLength(3);
   });
 
-  it("shows compact speed outside editing without changing the stored input", () => {
+  it("keeps raw speed in the editor and formats it in results", () => {
     render(<Harness />);
     const speed = screen.getByLabelText("Test Run 1 第 1 列 N (r/min)") as HTMLInputElement;
     fireEvent.change(speed, { target: { value: "3632" } });
     expect(speed.value).toBe("3632");
-    expect(document.querySelector(".fan-speed-overlay")?.textContent).toBe("3.64 k");
-    fireEvent.focus(speed);
-    expect(document.querySelector(".fan-speed-overlay")).toBeNull();
     fireEvent.blur(speed);
-    expect(document.querySelector(".fan-speed-overlay")?.textContent).toBe("3.64 k");
+    expect(speed.value).toBe("3632");
+    expect(document.querySelector(".fan-result-table")?.textContent).toContain("3.64 k");
     const reopened = deserializeProject(screen.getByTestId("snapshot").textContent!);
     expect(reopened.groupsByTestItem[familyId][0].rows[0].fanSpeedRpm).toBe("3632");
   });
