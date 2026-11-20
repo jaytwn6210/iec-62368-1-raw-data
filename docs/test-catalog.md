@@ -7,7 +7,7 @@
 - `4.7 Direct plug-in equipment-moment test` 已具備完整 TEST RUN 表格、即時計算、PASS／FAIL 與 Word 欄位映射。
 - 兩個 `4.7 UL` 測項已具備相同 TEST RUN 操作、Model、固定 Plug pin 分組及卡尺量測示意圖；依 `B-A` 自動計算位移。Blade securement 保留 2.4 mm 判定，Input contacts 不顯示限制值及判定欄。Word mapping 待提供。
 - `6.2.2 Power source circuit classification` 的單一 TEST RUN 可新增多組獨立量測表格；第一組具備 Source，新增組直接從 Description 開始。每組均具備 6 列預設 Volts／Load、動態新增列與 VA 自動計算。VA 保存完整精度並以無條件進位顯示至小數第二位。計算結果頁依使用者提供的範例呈現 E2 與 E3／E4 輸出表格；依每組最大 VA 帶入 E2 與 E3／E4 欄位，並以使用者提供的門檻示範 PS1／PS2／PS3 判定；正式規則與 Word mapping 待提供。
-- `Annex Q.1 Limited power source` 選取時建立預設 Test Run 1，沿用 6.2.2 的量測輸入版面與 VA 算術顯示，資料頁欄名為 Output Circuit／Components，數值量測欄保留 1000 ms 延遲自動跳欄。結果頁依使用者提供的 Q.1 二版、三四版圖片，分別呈現 E2 與 E3／E4 欄位；每組 Output Circuit 在各版結果表顯示一列。Output Circuit／Components 或 Condition 對應表格來源欄位；Uoc、Isc Meas.、S Meas. 分別取該組 Volts、Load、VA 的最大有效值。E2 的兩個 Limit 與 E3／E4 的 Time、兩個 Limit 為使用者輸入，保存於該組表格。刪除只隱藏所選版本的結果列並保留量測資料；新增會先恢復隱藏列，若無隱藏列則新增一組 Output Circuit。正式規則與 Word mapping 待提供。
+- `Annex Q.1 Limited power source` 選取時建立預設 Test Run 1，沿用 6.2.2 的量測輸入版面與 VA 算術顯示，資料頁欄名為 Output Circuit／Components，數值量測欄保留 1000 ms 延遲自動跳欄。結果頁依使用者提供的 Q.1 二版、三四版圖片，分別呈現 E2 與 E3／E4 欄位；每組 Output Circuit 在各版結果表顯示一列。Output Circuit／Components 或 Condition 對應表格來源欄位；Uoc、Isc Meas.、S Meas. 分別取該組 Volts、Load、VA 的最大有效值。E3／E4 的 Time 改為 5／60 秒選單，舊快照的其他值會保留顯示供改選；E2 與 E3／E4 的各個 Limit 預設顯示 8，仍可個別修改。Uoc 大於 60 V，或 Isc／S 的 Meas. 大於目前 Limit 時，對應量測欄標紅；30 V < Uoc ≤ 60 V 時，在該列 Isc Limit 旁顯示 150/Uoc 計算提醒，不自動覆蓋使用者輸入值。刪除只隱藏所選版本的結果列並保留量測資料；新增會先恢復隱藏列，若無隱藏列則新增一組 Output Circuit。這些規則為使用者提供的示範條件，不作正式合規判定；Word mapping 待提供。
 - 其餘 12 個測項已納入版本選擇、測項選擇、左側清單與獨立 TEST RUN 流程。
 - 其餘未取得測項欄位、公式、限制值與 Word 寫入位置的項目，編輯區顯示「模板待設計」，只呈現適用版本及來源備註，不建立推測性的計算或判定。
 

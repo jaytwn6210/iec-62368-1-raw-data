@@ -17,11 +17,11 @@ function DataHarness() {
   return <PowerSourceCircuitEditor group={project.groupsByTestItem["family-annex-q1"][0]} activeItemId="family-annex-q1" selectedEditions={["2", "3", "4"]} update={setProject} />;
 }
 
-function ResultHarness({ editions = ["2", "3", "4"] }: { editions?: Edition[] }) {
+function ResultHarness({ editions = ["2", "3", "4"], firstVolts = "3.3", firstLoad = "0", legacyTime }: { editions?: Edition[]; firstVolts?: string; firstLoad?: string; legacyTime?: string }) {
   const initial = newProject();
   initial.groupsByTestItem["family-annex-q1"] = [{ id: "run-1", name: "Test Run 1", sortOrder: 0, rows: [], powerSourceTables: [
-    { id: "table-1", source: "LPS output", description: "Normal", rows: [
-      { id: "row-1", sequence: 1, voltsV: "3.3", loadA: "0", apparentPowerVa: "0" },
+    { id: "table-1", source: "LPS output", description: "Normal", q1E34TimeS: legacyTime, rows: [
+      { id: "row-1", sequence: 1, voltsV: firstVolts, loadA: firstLoad, apparentPowerVa: "0" },
       { id: "row-2", sequence: 2, voltsV: "3.2", loadA: "2", apparentPowerVa: "6.4" },
     ] },
     { id: "table-2", source: "", description: "Short", rows: [
@@ -72,10 +72,71 @@ describe("AnnexQ1Results", () => {
 
   it("stores user-entered limits and time on the source table", () => {
     render(<ResultHarness />);
+    expect(screen.getByLabelText("E2 第 1 組 Isc Limit (A)").getAttribute("value")).toBe("8");
+    expect(screen.getByLabelText("E2 第 1 組 S Limit (VA)").getAttribute("value")).toBe("8");
+    expect(screen.getByLabelText("E3／E4 第 1 組 Isc Limit (A)").getAttribute("value")).toBe("8");
+    expect(screen.getByLabelText("E3／E4 第 1 組 S Limit (VA)").getAttribute("value")).toBe("8");
+    const time = screen.getByLabelText("E3／E4 第 1 組 Time (s)") as HTMLSelectElement;
+    expect([...time.options].map((option) => option.value)).toEqual(["", "5", "60"]);
     fireEvent.change(screen.getByLabelText("E2 第 1 組 Isc Limit (A)"), { target: { value: "2.5" } });
-    fireEvent.change(screen.getByLabelText("E3／E4 第 1 組 Time (s)"), { target: { value: "5" } });
+    fireEvent.change(time, { target: { value: "60" } });
     expect(screen.getByTestId("e2-limit").textContent).toBe("2.5");
-    expect(screen.getByLabelText("E3／E4 第 1 組 Time (s)").getAttribute("value")).toBe("5");
+    expect(time.value).toBe("60");
+  });
+
+  it("advances from a valid limit to the next editable result field after one second", () => {
+    vi.useFakeTimers();
+    render(<ResultHarness />);
+    const currentLimit = screen.getByLabelText("E2 第 1 組 Isc Limit (A)");
+    const powerLimit = screen.getByLabelText("E2 第 1 組 S Limit (VA)");
+    currentLimit.focus();
+    fireEvent.change(currentLimit, { target: { value: "7" } });
+    vi.advanceTimersByTime(SEQUENTIAL_INPUT_DELAY_MS);
+    expect(document.activeElement).toBe(powerLimit);
+  });
+
+  it("preserves an earlier free-text Time value until the user chooses a listed value", () => {
+    render(<ResultHarness legacyTime="3" />);
+    const time = screen.getByLabelText("E3／E4 第 1 組 Time (s)") as HTMLSelectElement;
+    expect(time.value).toBe("3");
+    expect([...time.options].map((option) => option.value)).toEqual(["", "5", "60", "3"]);
+    fireEvent.change(time, { target: { value: "5" } });
+    expect(time.value).toBe("5");
+  });
+
+  it("highlights Uoc above 60 and measured values above editable limits", () => {
+    const { container } = render(<ResultHarness firstVolts="60.01" firstLoad="9" />);
+    const e2 = container.querySelector(".annex-q1-e2-output tbody tr")!;
+    const e34 = container.querySelector(".annex-q1-e34-output tbody tr")!;
+    expect([...e2.querySelectorAll(".annex-q1-over-limit")].map((cell) => cell.textContent)).toEqual(["60.01", "9", "540.09"]);
+    expect(e34.querySelectorAll(".annex-q1-over-limit")).toHaveLength(3);
+    fireEvent.change(screen.getByLabelText("E2 第 1 組 Isc Limit (A)"), { target: { value: "9" } });
+    fireEvent.change(screen.getByLabelText("E2 第 1 組 S Limit (VA)"), { target: { value: "541" } });
+    expect([...e2.querySelectorAll(".annex-q1-over-limit")].map((cell) => cell.textContent)).toEqual(["60.01"]);
+    expect(e34.querySelectorAll(".annex-q1-over-limit")).toHaveLength(3);
+  });
+
+  it("shows the 150/Uoc reminder only when Uoc is above 30 and at most 60", () => {
+    const { container, rerender } = render(<ResultHarness key="30" firstVolts="30" />);
+    expect(container.querySelectorAll(".annex-q1-limit-hint")).toHaveLength(0);
+    rerender(<ResultHarness key="40" firstVolts="40" />);
+    expect(container.querySelectorAll(".annex-q1-limit-hint")).toHaveLength(2);
+    expect(container.querySelector(".annex-q1-limit-hint")?.textContent).toContain("3.75 A");
+    rerender(<ResultHarness key="60" firstVolts="60" />);
+    expect(container.querySelectorAll(".annex-q1-limit-hint")).toHaveLength(2);
+    rerender(<ResultHarness key="60.01" firstVolts="60.01" />);
+    expect(container.querySelectorAll(".annex-q1-limit-hint")).toHaveLength(0);
+  });
+
+  it("compares full-precision VA to the limit and ignores an invalid limit", () => {
+    const { container } = render(<ResultHarness firstVolts="8.001" firstLoad="1" />);
+    const e2 = container.querySelector(".annex-q1-e2-output tbody tr")!;
+    expect(e2.querySelectorAll(".annex-q1-over-limit")).toHaveLength(1);
+    fireEvent.change(screen.getByLabelText("E2 第 1 組 S Limit (VA)"), { target: { value: "8.005" } });
+    expect(e2.querySelectorAll(".annex-q1-over-limit")).toHaveLength(0);
+    fireEvent.change(screen.getByLabelText("E2 第 1 組 S Limit (VA)"), { target: { value: "invalid" } });
+    expect(screen.getByLabelText("E2 第 1 組 S Limit (VA)").getAttribute("aria-invalid")).toBe("true");
+    expect(e2.querySelectorAll(".annex-q1-over-limit")).toHaveLength(0);
   });
 
   it("hides a result row without removing its measurements and restores it on add", () => {

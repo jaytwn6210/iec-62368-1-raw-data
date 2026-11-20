@@ -15,7 +15,7 @@ Windows 單機、離線優先的 IEC 62368-1 測試資料管理桌面程式。�
 - 4.7 Plug torque：EUT Description、獨立 Test Run、A/B 位移、完整精度 moment、PASS/FAIL 與流程圖。
 - 兩個 4.7 UL 測項共用 TEST RUN、Model、固定 Plug pin 分組與卡尺量測示意圖；依測試前後插頭長度自動計算 B-A 位移。Blade securement 保留 2.4 mm 與 PASS／FAIL，Input contacts 不顯示限制值及判定欄。
 - 6.2.2 Power source circuit classification：單一 TEST RUN 可新增多組獨立量測表格；第一組含 Source，新增組直接從 Description 開始。每組均含 6 列預設 Volts／Load、動態新增列與 VA 自動計算。VA 保存完整精度並以無條件進位顯示至小數第二位。計算結果頁依使用者提供的範例呈現 E2 與 E3／E4 輸出表格；依使用者提供的 VA 門檻示範 PS1／PS2／PS3 判定，尚不可用於正式合規判定。
-- Annex Q.1 Limited power source：選取時自動建立六列預設 Test Run；資料頁使用 Output Circuit／Components、Volts／Load／VA，數值量測欄保留 1000 ms 延遲自動跳欄。結果頁依參考圖片分別顯示 E2 與 E3／E4 表格，每組 Output Circuit 各顯示一列，Volts、Load、VA 分別取整欄最大值。可單獨移除或恢復各版結果列，量測資料仍保留；Time 與各版 Limit 由使用者輸入，正式判定規則待提供。
+- Annex Q.1 Limited power source：選取時自動建立六列預設 Test Run；資料頁使用 Output Circuit／Components、Volts／Load／VA，數值量測欄保留 1000 ms 延遲自動跳欄。結果頁依參考圖片分別顯示 E2 與 E3／E4 表格，每組 Output Circuit 各顯示一列，Volts、Load、VA 分別取整欄最大值。Time 提供 5／60 秒選項；各版 Limit 預設 8 並可修改。Uoc 大於 60 V、Isc 或 S 量測值大於目前 Limit 時標紅；30 V < Uoc ≤ 60 V 時顯示 150/Uoc 的 Isc 限值提醒。可單獨移除或恢復各版結果列，量測資料仍保留；規則屬示範，仍不可用於正式合規判定。
 - 尚未提供欄位、公式與限制值的其他 12 個測項可建立獨立 Test Run，並以「模板待設計」安全提示呈現，不預設合規邏輯。
 - 測試資料、計算結果、各版本判定、附件及修改歷程頁籤。
 - `.iecproj` 單一 SQLite 專案檔、原子儲存、匯入雜湊及稽核資料表的後端骨架。

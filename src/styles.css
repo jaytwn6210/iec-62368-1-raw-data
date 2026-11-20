@@ -206,6 +206,8 @@ button { cursor: pointer; }
 .annex-q1-output .annex-q1-edit-cell { padding: 4px; }
 .annex-q1-result-input { min-height: 32px; padding: 4px; text-align: center; }
 .annex-q1-result-input[aria-invalid="true"] { border-color: #c84343; background: #fff8f8; }
+.annex-q1-output tbody td.annex-q1-over-limit { background: #ffe3e3; color: #9f1d1d; font-weight: 700; }
+.annex-q1-limit-hint { display: block; margin-top: 4px; color: #9a6200; font-size: 11px; line-height: 1.35; }
 .annex-q1-table-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding-top: 10px; }
 .pending-template-intro { display: flex; gap: 14px; padding: 18px; color: var(--green); background: white; border: 1px solid var(--border); border-radius: 9px; }
 .pending-template-intro strong { color: #283730; font-size: 14px; }

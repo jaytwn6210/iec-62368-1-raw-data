@@ -1,6 +1,6 @@
 import { Plus, Trash2 } from "lucide-react";
-import { isDecimalInputValue } from "../../components/SequentialInput";
-import { Badge, Button, Input } from "../../components/ui";
+import { isDecimalInputValue, SequentialInput, SequentialInputGroup } from "../../components/SequentialInput";
+import { Badge, Button } from "../../components/ui";
 import { getTestItemDefinition } from "../../domain/catalog";
 import { audit, type MeasurementRow, type PowerSourceTable, type ProjectState } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
@@ -20,7 +20,7 @@ function maximumDecimal(rows: MeasurementRow[], field: "voltsV" | "loadA"): stri
   return maximum ?? "";
 }
 
-function maximumVa(rows: MeasurementRow[]): string {
+function maximumVa(rows: MeasurementRow[]): { exact: string; display: string } {
   let exactMaximum: string | undefined;
   let displayMaximum = "";
   for (const row of rows) {
@@ -31,7 +31,17 @@ function maximumVa(rows: MeasurementRow[]): string {
       displayMaximum = calculation.displayVa;
     }
   }
-  return displayMaximum;
+  return { exact: exactMaximum ?? "", display: displayMaximum };
+}
+
+function exceedsLimit(measured: string, limit: string): boolean {
+  return Boolean(measured && limit.trim() && isDecimalInputValue(limit) && compareDecimalValues(measured, limit) > 0);
+}
+
+function currentLimitReminder(volts: string): string {
+  if (!volts || compareDecimalValues(volts, "30") <= 0 || compareDecimalValues(volts, "60") > 0) return "";
+  const computed = (150 / Number(volts)).toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
+  return `提醒：150/Uoc ≈ ${computed} A`;
 }
 
 export function AnnexQ1Results({ group, groups, activeItemId, selectedEditions, update }: TemplateEditorProps) {
@@ -76,23 +86,32 @@ export function AnnexQ1Results({ group, groups, activeItemId, selectedEditions, 
     }, "measurement.result-row-created", group.id, "Annex Q.1：新增或恢復結果列"));
   }
 
-  function resultInput(table: Q1ResultTable, field: Q1InputField, label: string) {
-    const value = table[field] ?? table.rows[0]?.[field] ?? "";
-    return <Input className="annex-q1-result-input" aria-label={label} aria-invalid={Boolean(value.trim() && !isDecimalInputValue(value))} inputMode="decimal" value={value} onChange={(event) => changeTable(table, { [field]: event.target.value }, "measurement.updated", `Annex Q.1：更新 ${field}`)} />;
+  function resultInput(table: Q1ResultTable, field: Exclude<Q1InputField, "q1E34TimeS">, label: string) {
+    const value = table[field] ?? table.rows[0]?.[field] ?? "8";
+    return <SequentialInput className="annex-q1-result-input" aria-label={label} aria-invalid={Boolean(value.trim() && !isDecimalInputValue(value))} isValidForAutoAdvance={isDecimalInputValue} inputMode="decimal" value={value} onChange={(event) => changeTable(table, { [field]: event.target.value }, "measurement.updated", `Annex Q.1：更新 ${field}`)} />;
   }
 
   function resultRow(table: Q1ResultTable, withTime: boolean) {
     const editionLabel = withTime ? "E3／E4" : "E2";
     const labelPrefix = `${editionLabel} 第 ${table.tableIndex + 1} 組`;
+    const volts = maximumDecimal(table.rows, "voltsV");
+    const current = maximumDecimal(table.rows, "loadA");
+    const power = maximumVa(table.rows);
+    const currentLimitField = withTime ? "q1E34CurrentLimitA" : "q1E2CurrentLimitA";
+    const powerLimitField = withTime ? "q1E34PowerLimitVa" : "q1E2PowerLimitVa";
+    const currentLimit = table[currentLimitField] ?? table.rows[0]?.[currentLimitField] ?? "8";
+    const powerLimit = table[powerLimitField] ?? table.rows[0]?.[powerLimitField] ?? "8";
+    const reminder = currentLimitReminder(volts);
+    const time = table.q1E34TimeS ?? table.rows[0]?.q1E34TimeS ?? "";
     return <tr key={`${table.runId}-${table.id}`}>
       <td>{table.tableIndex === 0 ? table.source.trim() || "--" : "--"}</td>
       <td>{table.description.trim() || "—"}</td>
-      <td className="power-source-output-value">{maximumDecimal(table.rows, "voltsV") || "—"}</td>
-      {withTime && <td className="annex-q1-edit-cell">{resultInput(table, "q1E34TimeS", `${labelPrefix} Time (s)`)}</td>}
-      <td className="power-source-output-value">{maximumDecimal(table.rows, "loadA") || "—"}</td>
-      <td className="annex-q1-edit-cell">{resultInput(table, withTime ? "q1E34CurrentLimitA" : "q1E2CurrentLimitA", `${labelPrefix} Isc Limit (A)`)}</td>
-      <td className="power-source-output-value">{maximumVa(table.rows) || "—"}</td>
-      <td className="annex-q1-edit-cell">{resultInput(table, withTime ? "q1E34PowerLimitVa" : "q1E2PowerLimitVa", `${labelPrefix} S Limit (VA)`)}</td>
+      <td className={`power-source-output-value${volts && compareDecimalValues(volts, "60") > 0 ? " annex-q1-over-limit" : ""}`}>{volts || "—"}</td>
+      {withTime && <td className="annex-q1-edit-cell"><select className="input annex-q1-result-input" aria-label={`${labelPrefix} Time (s)`} value={time} onChange={(event) => changeTable(table, { q1E34TimeS: event.target.value }, "measurement.updated", "Annex Q.1：更新 Time (s)")}><option value="">—</option><option value="5">5</option><option value="60">60</option>{time && time !== "5" && time !== "60" && <option value={time}>既有值：{time}（請改選）</option>}</select></td>}
+      <td className={`power-source-output-value${exceedsLimit(current, currentLimit) ? " annex-q1-over-limit" : ""}`}>{current || "—"}</td>
+      <td className="annex-q1-edit-cell">{resultInput(table, currentLimitField, `${labelPrefix} Isc Limit (A)`)}{reminder && <span className="annex-q1-limit-hint" role="note">{reminder}</span>}</td>
+      <td className={`power-source-output-value${exceedsLimit(power.exact, powerLimit) ? " annex-q1-over-limit" : ""}`}>{power.display || "—"}</td>
+      <td className="annex-q1-edit-cell">{resultInput(table, powerLimitField, `${labelPrefix} S Limit (VA)`)}</td>
       <td className="annex-q1-row-action"><Button className="icon-button danger power-source-row-delete" type="button" title="只移除結果列，保留量測資料" aria-label={`刪除${editionLabel}第 ${table.tableIndex + 1} 組結果列`} onClick={() => changeTable(table, { [withTime ? "q1E34ResultHidden" : "q1E2ResultHidden"]: true }, "measurement.result-row-hidden", `Annex Q.1：隱藏${editionLabel}結果列，保留量測資料`)}><Trash2 size={14} /></Button></td>
     </tr>;
   }
@@ -108,22 +127,26 @@ export function AnnexQ1Results({ group, groups, activeItemId, selectedEditions, 
     </div>
     <div className="power-source-layout-grid">
       {selectedEditions.includes("2") && <PowerSourceOutputCard title="E2 輸出格式" editions={["2"]}>
+        <SequentialInputGroup>
         <table className="power-source-output-table annex-q1-output annex-q1-e2-output">
           <thead><tr><th rowSpan={2} scope="col">Output Circuit</th><th rowSpan={2} scope="col">Components</th><th rowSpan={2} scope="col">U<sub>oc</sub> (V)</th><th colSpan={2} scope="colgroup">I<sub>sc</sub> (A)</th><th colSpan={2} scope="colgroup">S (VA)</th><th rowSpan={2} scope="col" aria-label="操作" /></tr>
             <tr><th scope="col">Meas.</th><th scope="col">Limit</th><th scope="col">Meas.</th><th scope="col">Limit</th></tr></thead>
           <tbody>{tables.filter((table) => !table.q1ResultHidden && !table.q1E2ResultHidden).map((table) => resultRow(table, false))}</tbody>
         </table>
         {addAction(false)}
+        </SequentialInputGroup>
       </PowerSourceOutputCard>}
       {sharedEditions.length > 0 && <PowerSourceOutputCard title="E3／E4 共用輸出格式" editions={sharedEditions}>
+        <SequentialInputGroup>
         <table className="power-source-output-table annex-q1-output annex-q1-e34-output">
           <thead><tr><th rowSpan={2} scope="col">Output Circuit</th><th rowSpan={2} scope="col">Condition</th><th rowSpan={2} scope="col">U<sub>oc</sub> (V)</th><th rowSpan={2} scope="col">Time (s)</th><th colSpan={2} scope="colgroup">I<sub>sc</sub> (A)</th><th colSpan={2} scope="colgroup">S (VA)</th><th rowSpan={2} scope="col" aria-label="操作" /></tr>
             <tr><th scope="col">Meas.</th><th scope="col">Limit</th><th scope="col">Meas.</th><th scope="col">Limit</th></tr></thead>
           <tbody>{tables.filter((table) => !table.q1ResultHidden && !table.q1E34ResultHidden).map((table) => resultRow(table, true))}</tbody>
         </table>
         {addAction(true)}
+        </SequentialInputGroup>
       </PowerSourceOutputCard>}
     </div>
-    <p className="precision-note">每組 Output Circuit 顯示一列；Uoc、Isc Meas. 與 S Meas. 分別取該組 Volts、Load、VA 的最大有效值。Time 與 Limit 由使用者輸入；刪除結果列會保留量測資料。VA 以完整精度比較、兩位小數進位顯示；不可用於合規判定。</p>
+    <p className="precision-note">每組 Output Circuit 顯示一列；Uoc、Isc Meas. 與 S Meas. 分別取該組 Volts、Load、VA 的最大有效值。Time 選擇 5 或 60 秒，Limit 預設 8 且可修改；紅色表示超過目前限制。30 V &lt; Uoc ≤ 60 V 時顯示 150/Uoc 的 Isc 限值提醒。刪除結果列會保留量測資料。VA 以完整精度比較、兩位小數進位顯示；不可用於合規判定。</p>
   </div>;
 }
