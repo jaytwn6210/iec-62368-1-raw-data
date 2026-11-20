@@ -139,6 +139,34 @@ button { cursor: pointer; }
 .eut-position-input { text-align: left; }
 .numeric-input { text-align: center; font-variant-numeric: tabular-nums; }
 .numeric-input[aria-invalid="true"] { border-color: #c34646; background: #fff5f5; }
+.fan-blades-editor, .fan-blades-results { display: grid; gap: 12px; }
+.fan-table-wrap { max-width: 100%; overflow-x: auto; background: #fff; }
+.fan-table { width: 100%; min-width: 957px; border-collapse: collapse; table-layout: fixed; border: 1px solid #111; color: #111; background: #fff; font-family: Arial, "Microsoft JhengHei", sans-serif; font-size: 16px; }
+.fan-table .fan-col-condition { width: 190px; }
+.fan-table .fan-col-mass { width: 80px; }
+.fan-table .fan-col-radius { width: 83px; }
+.fan-table .fan-col-speed { width: 106px; }
+.fan-table .fan-col-k { width: 108px; }
+.fan-table .fan-col-score { width: 119px; }
+.fan-table .fan-col-classification { width: 121px; }
+.fan-table .fan-col-action { width: 32px; }
+.fan-result-table { min-width: 1260px; }
+.fan-result-table .fan-result-run { width: 95px; }
+.fan-result-table .fan-result-manufacturer { width: 140px; }
+.fan-result-table .fan-result-model { width: 100px; }
+.fan-table th, .fan-table td { height: 29px; border: 1px solid #111; padding: 0 9px; vertical-align: middle; overflow-wrap: normal; }
+.fan-table th { background: #d9d9d9; text-align: center; font-weight: 400; line-height: 1.15; }
+.fan-table .fan-column-head th { height: 50px; }
+.fan-table .fan-column-head th:first-child { text-align: left; }
+.fan-table .fan-meta-row th { text-align: left; white-space: nowrap; }
+.fan-table .fan-meta-row td { padding: 0; }
+.fan-table td .input { width: 100%; min-width: 0; min-height: 27px; height: 27px; border: 0; border-radius: 0; background: transparent; padding: 1px 6px; color: #111; font: inherit; box-shadow: none; }
+.fan-table td .input:focus { outline: 2px solid #176b52; outline-offset: -2px; box-shadow: none; }
+.fan-table td .input[aria-invalid="true"] { background: #fff3f3; }
+.fan-calculated { text-align: center; font-variant-numeric: tabular-nums; }
+.fan-action { padding: 0 !important; text-align: center; }
+.fan-action .button { width: 28px; min-height: 26px; border: 0; border-radius: 0; }
+.fan-add-row { display: flex; justify-content: flex-end; }
 .calculated-cell { min-height: 34px; display: grid; place-items: center; border: 1px solid #e0e5e2; border-radius: 7px; background: #f1f4f2; color: #435049; font-size: 12px; font-variant-numeric: tabular-nums; }
 .moment-cell { color: #153f32; font-weight: 700; }
 .verdict-cell { min-height: 34px; display: grid; place-items: center; border-radius: 7px; font-size: 12px; font-weight: 800; }

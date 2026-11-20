@@ -1,0 +1,32 @@
+import { describe, expect, it } from "vitest";
+import { createFanBladeRow, displayExact, fanScore2Display, recalculateFanBladeRow } from "./calculations";
+
+describe("8.5.1 demo calculations", () => {
+  it("keeps full precision and compares exact thresholds", () => {
+    const base = { ...createFanBladeRow(1), fanOperatingCondition: "S", fanMassG: "0", fanRadiusMm: "0" };
+    const ms1 = recalculateFanBladeRow({ ...base, fanSpeedRpm: "15000" });
+    const ms2 = recalculateFanBladeRow({ ...base, fanSpeedRpm: "15001" });
+    const ms3 = recalculateFanBladeRow({ ...base, fanSpeedRpm: "44001" });
+    expect(ms1.fanScore1Exact).toBe("1/1");
+    expect(ms1.fanMsClassification).toBe("MS1");
+    expect(ms2.fanMsClassification).toBe("MS2");
+    expect(ms3.fanMsClassification).toBe("MS3");
+  });
+
+  it("uses the supplied K formula and displays -- for a normal-condition second score at or below one", () => {
+    const result = recalculateFanBladeRow({ ...createFanBladeRow(1), fanOperatingCondition: "N", fanMassG: "1", fanRadiusMm: "1", fanSpeedRpm: "1" });
+    expect(result.fanKExact).toBe("1/1");
+    expect(result.fanScore1Exact).toBe("29/60000");
+    expect(fanScore2Display(result)).toBe("--");
+    expect(displayExact(result.fanScore1Exact!)).toBe("0.000483");
+  });
+
+  it("does not produce stale results from missing or invalid input", () => {
+    const valid = recalculateFanBladeRow({ ...createFanBladeRow(1), fanOperatingCondition: "S", fanMassG: "1", fanRadiusMm: "1", fanSpeedRpm: "1" });
+    const invalid = recalculateFanBladeRow({ ...valid, fanMassG: "bad" });
+    expect(invalid.fanKExact).toBe("");
+    expect(invalid.fanMsClassification).toBeUndefined();
+    expect(recalculateFanBladeRow({ ...valid, fanOperatingCondition: "other" }).fanMsClassification).toBeUndefined();
+    expect(recalculateFanBladeRow({ ...valid, fanMassG: ".5" }).fanKExact).toBe("1/2");
+  });
+});

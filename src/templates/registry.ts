@@ -6,6 +6,8 @@ import { createInitialPlugTorqueRows, createInitialUlPlugPinRows } from "./plug-
 import { PowerSourceCircuitEditor, PowerSourceCircuitResults } from "./power-source-circuit/PowerSourceCircuitEditor";
 import { AnnexQ1Results } from "./annex-q1/AnnexQ1Results";
 import { createInitialPowerSourceRows } from "./power-source-circuit/calculations";
+import { FanBladesEditor, FanBladesResults } from "./fan-blades/FanBladesEditor";
+import { createInitialFanBladeRows } from "./fan-blades/calculations";
 
 // 各章節可在獨立目錄完成後，僅於此處註冊到共用工作區。
 export const TEMPLATE_REGISTRY: Record<string, TestTemplateModule> = {
@@ -40,5 +42,11 @@ export const TEMPLATE_REGISTRY: Record<string, TestTemplateModule> = {
     editor: PowerSourceCircuitEditor,
     resultEditor: AnnexQ1Results,
     createInitialRows: createInitialPowerSourceRows,
+  },
+  "family-mechanical-energy-fan-blades": {
+    familyId: "family-mechanical-energy-fan-blades",
+    editor: FanBladesEditor,
+    resultEditor: FanBladesResults,
+    createInitialRows: createInitialFanBladeRows,
   },
 };

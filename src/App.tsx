@@ -13,7 +13,7 @@ type View = "editions" | "items" | "workspace";
 
 export function selectTestItem(state: ProjectState, item: TestItemDefinition): ProjectState {
   const existing = state.groupsByTestItem[item.id];
-  const createDefault = item.id === "family-annex-q1" && (!existing || existing.length === 0);
+  const createDefault = (item.id === "family-annex-q1" || item.id === "family-mechanical-energy-fan-blades") && (!existing || existing.length === 0);
   const firstRun: MeasurementGroup | undefined = createDefault ? {
     id: uid(), name: "Test Run 1", sortOrder: 0,
     rows: TEMPLATE_REGISTRY[item.id]?.createInitialRows?.() ?? [],
@@ -24,7 +24,7 @@ export function selectTestItem(state: ProjectState, item: TestItemDefinition): P
     activeGroupId: existing?.find((group) => !group.voidedAt)?.id ?? firstRun?.id,
     groupsByTestItem: firstRun ? { ...state.groupsByTestItem, [item.id]: [firstRun] } : state.groupsByTestItem,
   };
-  return firstRun ? audit(selected, "group.created", firstRun.id, "Annex Q.1：建立預設 Test Run 1") : selected;
+  return firstRun ? audit(selected, "group.created", firstRun.id, `${item.code}：建立預設 Test Run 1`) : selected;
 }
 
 export function App() {

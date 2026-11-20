@@ -27,6 +27,14 @@ export interface TestItemDefinition {
 export interface MeasurementRow {
   id: string;
   sequence: number;
+  fanOperatingCondition?: string;
+  fanMassG?: string;
+  fanRadiusMm?: string;
+  fanSpeedRpm?: string;
+  fanKExact?: string;
+  fanScore1Exact?: string;
+  fanScore2Exact?: string;
+  fanMsClassification?: "MS1" | "MS2" | "MS3";
   eutPosition?: string;
   weightN?: string;
   startPositionCm?: string;
@@ -71,6 +79,7 @@ export interface PowerSourceTable {
 export interface MeasurementGroup {
   id: string;
   name: string;
+  fanManufacturer?: string;
   eutDescription?: string;
   description?: string;
   sortOrder: number;
