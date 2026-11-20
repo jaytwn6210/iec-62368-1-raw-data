@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GroupSidebar } from "./App";
+import { GroupSidebar, selectTestItem } from "./App";
 import { previewProject } from "./domain/model";
+import { getTestItemDefinition } from "./domain/catalog";
 
 afterEach(cleanup);
 
@@ -20,5 +21,16 @@ describe("GroupSidebar Test Run menu", () => {
     menu.open = true;
     fireEvent.keyDown(document, { key: "Escape" });
     expect(menu.open).toBe(false);
+  });
+});
+
+describe("Annex Q.1 selection", () => {
+  it("creates one default six-row Test Run on first selection", () => {
+    const item = getTestItemDefinition("family-annex-q1")!;
+    const selected = selectTestItem(previewProject(), item);
+    expect(selected.groupsByTestItem[item.id]).toHaveLength(1);
+    expect(selected.groupsByTestItem[item.id][0].rows).toHaveLength(6);
+    expect(selected.activeGroupId).toBe(selected.groupsByTestItem[item.id][0].id);
+    expect(selectTestItem(selected, item).groupsByTestItem[item.id]).toHaveLength(1);
   });
 });

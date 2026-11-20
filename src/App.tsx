@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Archive, ChevronLeft, ChevronRight, Copy, FlaskConical, GripVertical, History, MoreHorizontal, Plus, Search, Trash2 } from "lucide-react";
 import { TEST_CATALOG } from "./domain/catalog";
-import { audit, duplicateMeasurementGroup, newProject, previewProject, uid, type Edition, type MeasurementGroup, type ProjectState } from "./domain/model";
+import { audit, duplicateMeasurementGroup, newProject, previewProject, uid, type Edition, type MeasurementGroup, type ProjectState, type TestItemDefinition } from "./domain/model";
 import { deserializeProject, loadProject, saveProject, serializeProject } from "./data/project-store";
 import { Badge, Button, EmptyState, Input } from "./components/ui";
 import { TEMPLATE_REGISTRY } from "./templates/registry";
@@ -10,6 +10,22 @@ import { WordExportPanel } from "./word-export/WordExportPanel";
 
 const EDITIONS: Edition[] = ["2", "3", "4"];
 type View = "editions" | "items" | "workspace";
+
+export function selectTestItem(state: ProjectState, item: TestItemDefinition): ProjectState {
+  const existing = state.groupsByTestItem[item.id];
+  const createDefault = item.id === "family-annex-q1" && (!existing || existing.length === 0);
+  const firstRun: MeasurementGroup | undefined = createDefault ? {
+    id: uid(), name: "Test Run 1", sortOrder: 0,
+    rows: TEMPLATE_REGISTRY[item.id]?.createInitialRows?.() ?? [],
+  } : undefined;
+  const selected = {
+    ...state,
+    activeTestItemId: item.id,
+    activeGroupId: existing?.find((group) => !group.voidedAt)?.id ?? firstRun?.id,
+    groupsByTestItem: firstRun ? { ...state.groupsByTestItem, [item.id]: [firstRun] } : state.groupsByTestItem,
+  };
+  return firstRun ? audit(selected, "group.created", firstRun.id, "Annex Q.1：建立預設 Test Run 1") : selected;
+}
 
 export function App() {
   const [project, setProject] = useState<ProjectState>(() => newProject());
@@ -77,7 +93,11 @@ export function App() {
       <input ref={importRef} hidden type="file" accept="application/json,.json" onChange={(event) => void importSnapshot(event.target.files?.[0])} />
 
       {view === "editions" && <EditionStep project={project} update={update} next={() => setView("items")} />}
-      {view === "items" && <ItemStep project={project} update={update} back={() => setView("editions")} next={() => setView("workspace")} />}
+      {view === "items" && <ItemStep project={project} update={update} back={() => setView("editions")} next={() => {
+        const item = TEST_CATALOG.find((candidate) => candidate.id === project.activeTestItemId);
+        if (item) update((state) => selectTestItem(state, item));
+        setView("workspace");
+      }} />}
       {view === "workspace" && (
         <MainPageTemplate
           projectName={project.fileName}
@@ -91,7 +111,7 @@ export function App() {
           onImport={() => importRef.current?.click()}
           onExport={exportSnapshot}
           onSave={() => void persist()}
-          onSelectItem={(item) => update((state) => ({ ...state, activeTestItemId: item.id, activeGroupId: state.groupsByTestItem[item.id]?.find((group) => !group.voidedAt)?.id }))}
+          onSelectItem={(item) => update((state) => selectTestItem(state, item))}
           onManageItems={() => setView("items")}
           onTabChange={setTab}
         >

@@ -83,7 +83,7 @@ export const TEST_CATALOG: TestItemDefinition[] = [
   {
     id: "family-annex-q1", code: "Annex Q.1", name: "Limited power source", chapter: "Annex Q.1",
     editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
-    revisions: shared("Annex Q.1", "Limited power source"),
+    revisions: (["2", "3", "4"] as Edition[]).map((edition) => ({ edition, clause: "Annex Q.1", displayName: "Limited power source", tableVariant: edition === "2" ? "E2" : "E3-E4", notes: edition === "2" ? "E2 使用獨立輸出表格" : "E3、E4 共用輸出表格" })),
   },
   {
     id: "family-input-test-verification", code: "Annex B.2.5", name: "Input test (驗算)", chapter: "Annex B.2.5",
