@@ -104,7 +104,7 @@ export function createFanBladeRow(sequence: number): MeasurementRow {
 }
 
 export function createInitialFanBladeRows(): MeasurementRow[] {
-  return Array.from({ length: 3 }, (_, index) => createFanBladeRow(index + 1));
+  return Array.from({ length: 2 }, (_, index) => createFanBladeRow(index + 1));
 }
 
 export function recalculateFanBladeRow(row: MeasurementRow): MeasurementRow {

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { deserializeProject, serializeProject } from "../../data/project-store";
 import { newProject, uid, type ProjectState } from "../../domain/model";
 import { FanBladesEditor, FanBladesResults } from "./FanBladesEditor";
-import { createInitialFanBladeRows, recalculateFanBladeRow } from "./calculations";
+import { createFanBladeRow, createInitialFanBladeRows, recalculateFanBladeRow } from "./calculations";
 
 const familyId = "family-mechanical-energy-fan-blades";
 afterEach(cleanup);
@@ -54,17 +54,20 @@ describe("8.5.1 template", () => {
     const result = document.querySelector(".fan-result-table")!;
     expect(result.querySelectorAll(".fan-meta-row")).toHaveLength(2);
     expect(result.querySelectorAll(".fan-column-head")).toHaveLength(1);
-    expect(result.querySelectorAll("tr:not(.fan-meta-row):not(.fan-column-head):not(.fan-run-label)")).toHaveLength(3);
+    expect(result.querySelectorAll("tr:not(.fan-meta-row):not(.fan-column-head):not(.fan-run-label)")).toHaveLength(2);
     expect(result.textContent).toContain("6 × 10−7 (mr²N²) / 1000");
+    expect(screen.getByAltText("風扇軸心至扇葉邊緣的半徑測量示意圖")).toBeTruthy();
   });
 
   it("adds a row below the table and removes a selected row", () => {
     render(<Harness />);
-    expect(screen.getAllByTitle("刪除列")).toHaveLength(3);
+    expect(screen.getAllByTitle("刪除列")).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "增加行" }));
-    expect(screen.getAllByTitle("刪除列")).toHaveLength(4);
-    fireEvent.click(screen.getByRole("button", { name: "刪除第 2 列" }));
     expect(screen.getAllByTitle("刪除列")).toHaveLength(3);
+    fireEvent.change(screen.getByLabelText("Test Run 1 第 3 列 Operating Condition"), { target: { value: "S" } });
+    expect(document.querySelectorAll(".fan-result-table tr[title^='Test Run 1']")).toHaveLength(3);
+    fireEvent.click(screen.getByRole("button", { name: "刪除第 2 列" }));
+    expect(screen.getAllByTitle("刪除列")).toHaveLength(2);
   });
 
   it("keeps raw speed in the editor and formats it in results", () => {
@@ -100,6 +103,7 @@ describe("8.5.1 template", () => {
     expect((screen.getByLabelText("Test Run 1 第 2 列 r (mm)") as HTMLInputElement).value).toBe("32.5");
     fireEvent.change(screen.getByLabelText("Test Run 1 第 2 列 m (g)"), { target: { value: "60" } });
     fireEvent.change(screen.getByLabelText("Test Run 1 第 2 列 Operating Condition"), { target: { value: "S again" } });
+    expect(screen.getByLabelText("Test Run 1 第 2 列 Operating Condition").getAttribute("aria-invalid")).toBeNull();
     expect((screen.getByLabelText("Test Run 1 第 2 列 m (g)") as HTMLInputElement).value).toBe("60");
     expect((screen.getByLabelText("Test Run 1 第 2 列 r (mm)") as HTMLInputElement).value).toBe("32.5");
   });
@@ -107,7 +111,7 @@ describe("8.5.1 template", () => {
   it("aggregates every row of every active Test Run", () => {
     const project = newProject();
     const first = { id: uid(), name: "Test Run 1", sortOrder: 0, fanManufacturer: "Maker A", eutDescription: "Fan A", rows: [recalculateFanBladeRow({ ...createInitialFanBladeRows()[0], fanOperatingCondition: "S", fanMassG: "0", fanRadiusMm: "0", fanSpeedRpm: "1" })] };
-    const second = { id: uid(), name: "Test Run 2", sortOrder: 1, fanManufacturer: "Maker B", eutDescription: "Fan B", rows: createInitialFanBladeRows().slice(0, 2) };
+    const second = { id: uid(), name: "Test Run 2", sortOrder: 1, fanManufacturer: "Maker B", eutDescription: "Fan B", rows: [...createInitialFanBladeRows(), createFanBladeRow(3)] };
     project.groupsByTestItem[familyId] = [first, second];
     const view = render(<FanBladesResults group={first} groups={[first, second]} activeItemId={familyId} selectedEditions={["2"]} update={() => {}} />);
     expect(view.container.querySelectorAll("tbody tr:not(.fan-meta-row):not(.fan-column-head):not(.fan-run-label)")).toHaveLength(3);
@@ -118,6 +122,7 @@ describe("8.5.1 template", () => {
     expect(view.container.querySelectorAll(".fan-result-table .fan-run-label")).toHaveLength(0);
     expect(view.container.querySelector(".fan-result-table")?.textContent).not.toContain("Test Run 1");
     expect(view.container.textContent).toContain("共 3 列。");
+    expect(view.container.querySelectorAll(".fan-result-table tr[title^='Test Run 2']")).toHaveLength(2);
   });
 
   it("recalculates an older saved row from raw inputs when results open", () => {

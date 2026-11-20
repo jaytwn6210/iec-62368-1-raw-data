@@ -1,5 +1,6 @@
 import { Fragment, useEffect } from "react";
 import { Plus, Trash2 } from "lucide-react";
+import radiusDiagram from "../../assets/fan-blade-radius-measurement.png";
 import { Button, Input } from "../../components/ui";
 import { SequentialInput, SequentialInputGroup, isDecimalInputValue } from "../../components/SequentialInput";
 import { audit, type MeasurementGroup, type MeasurementRow } from "../../domain/model";
@@ -12,6 +13,10 @@ function calculated(value?: string) {
 
 function isFanDecimalInput(value: string) {
   return isDecimalInputValue(value) && !/^[+-]/.test(value.trim());
+}
+
+function resultRows(group: MeasurementGroup) {
+  return group.rows.filter((row, index) => index < 2 || [row.fanOperatingCondition, row.fanMassG, row.fanRadiusMm, row.fanSpeedRpm].some((value) => value?.trim()));
 }
 
 function FanBladeColumns({ withAction = false }: { withAction?: boolean }) {
@@ -81,7 +86,7 @@ export function FanBladesEditor({ group, activeItemId, update }: TemplateEditorP
         <tr className="fan-meta-row"><th>Model:</th><td colSpan={8}><Input aria-label="Model" value={group.eutDescription ?? ""} onChange={(event) => replaceGroup({ ...group, eutDescription: event.target.value }, "test-run.description-updated", "8.5.1：更新型號" )} /></td></tr>
         <FanBladeColumns withAction />
         {group.rows.map((row, index) => <tr key={row.id}>
-          <td><SequentialInput aria-label={`${group.name} 第 ${index + 1} 列 Operating Condition`} aria-invalid={Boolean(row.fanOperatingCondition?.trim() && !/^(N|S)$/i.test(row.fanOperatingCondition.trim()))} isValidForAutoAdvance={(value) => /^(N|S)$/i.test(value.trim())} value={row.fanOperatingCondition ?? ""} onChange={(event) => updateOperatingCondition(row, index, event.target.value)} /></td>
+          <td><SequentialInput aria-label={`${group.name} 第 ${index + 1} 列 Operating Condition`} isValidForAutoAdvance={(value) => Boolean(value.trim())} value={row.fanOperatingCondition ?? ""} onChange={(event) => updateOperatingCondition(row, index, event.target.value)} /></td>
           <td>{numericInput(row, "fanMassG", "m (g)")}</td>
           <td>{numericInput(row, "fanRadiusMm", "r (mm)")}</td>
           <td>{numericInput(row, "fanSpeedRpm", "N (r/min)")}</td>
@@ -92,6 +97,7 @@ export function FanBladesEditor({ group, activeItemId, update }: TemplateEditorP
       </tbody></table>
     </SequentialInputGroup></div>
     <div className="fan-add-row"><Button type="button" className="button-ghost" onClick={() => replaceGroup({ ...group, rows: [...group.rows, createFanBladeRow(group.rows.length + 1)] }, "measurement.row-created", "8.5.1：新增量測列")}><Plus size={15} />增加行</Button></div>
+    <figure className="fan-radius-diagram"><img src={radiusDiagram} alt="風扇軸心至扇葉邊緣的半徑測量示意圖" /></figure>
     <DemoNote />
   </div>;
 }
@@ -105,7 +111,7 @@ export function FanBladesResults({ groups = [], activeItemId, update }: Template
     } }, "measurement.rule-migrated", activeItemId, "8.5.1：依新版示範公式重算舊快照"));
   }, [groups, activeItemId, update]);
   const active = groups.filter((group) => !group.voidedAt).sort((a, b) => a.sortOrder - b.sortOrder);
-  const entries = active.flatMap((group) => group.rows.map((row) => ({ group, row })));
+  const entries = active.flatMap((group) => resultRows(group).map((row) => ({ group, row })));
   return <div className="fan-blades-results">
     <div className="table-title"><div><h2>8.5.1 計算結果</h2><p>彙整全部 Test Run，共 {entries.length} 列。</p></div></div>
     <div className="fan-table-wrap"><table className="fan-table fan-result-table"><colgroup><col className="fan-col-condition" /><col className="fan-col-mass" /><col className="fan-col-radius" /><col className="fan-col-speed" /><col className="fan-col-k" /><col className="fan-col-score" /><col className="fan-col-score" /><col className="fan-col-classification" /></colgroup><tbody>
@@ -113,7 +119,7 @@ export function FanBladesResults({ groups = [], activeItemId, update }: Template
         <tr className="fan-meta-row"><th>Manufacturer of Fan:</th><td colSpan={7}>{group.fanManufacturer ?? ""}</td></tr>
         <tr className="fan-meta-row"><th>Model:</th><td colSpan={7}>{group.eutDescription ?? ""}</td></tr>
         <FanBladeColumns />
-        {group.rows.map((row) => <tr key={row.id} title={`${group.name} · ${group.fanManufacturer ?? ""} · ${group.eutDescription ?? ""}`}>
+        {resultRows(group).map((row) => <tr key={row.id} title={`${group.name} · ${group.fanManufacturer ?? ""} · ${group.eutDescription ?? ""}`}>
           <td>{row.fanOperatingCondition ?? ""}</td><td>{row.fanMassG ?? ""}</td><td>{row.fanRadiusMm ?? ""}</td><td>{formatFanSpeed(row.fanSpeedRpm ?? "")}</td>
           <FanBladeValues row={row} />
         </tr>)}

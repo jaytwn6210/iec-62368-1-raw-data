@@ -190,6 +190,8 @@ button { cursor: pointer; }
 .fan-data-table tr:not(.fan-meta-row):not(.fan-column-head) td .numeric-input { text-align: center; }
 .fan-result-table tr:not(.fan-meta-row):not(.fan-column-head) td:nth-child(n+2) { text-align: center; }
 .fan-add-row { display: flex; justify-content: flex-end; }
+.fan-radius-diagram { width: min(100%, 620px); margin: 14px auto 0; }
+.fan-radius-diagram img { display: block; width: 100%; height: auto; }
 .calculated-cell { min-height: 34px; display: grid; place-items: center; border: 1px solid #e0e5e2; border-radius: 7px; background: #f1f4f2; color: #435049; font-size: 12px; font-variant-numeric: tabular-nums; }
 .moment-cell { color: #153f32; font-weight: 700; }
 .verdict-cell { min-height: 34px; display: grid; place-items: center; border-radius: 7px; font-size: 12px; font-weight: 800; }
