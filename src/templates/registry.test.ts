@@ -29,4 +29,10 @@ describe("test template registry", () => {
     expect(template.resultEditor).toBeDefined();
     expect(template.createInitialRows?.()).toHaveLength(6);
   });
+
+  it("registers the clearance table with 28 editable rows", () => {
+    const template = TEMPLATE_REGISTRY["family-insulation-requirements-5-4"];
+    expect(template.editor).toBeDefined();
+    expect(template.createInitialRows?.()).toHaveLength(28);
+  });
 });

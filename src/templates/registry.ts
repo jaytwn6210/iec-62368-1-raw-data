@@ -8,6 +8,8 @@ import { AnnexQ1Results } from "./annex-q1/AnnexQ1Results";
 import { createInitialPowerSourceRows } from "./power-source-circuit/calculations";
 import { FanBladesEditor, FanBladesResults } from "./fan-blades/FanBladesEditor";
 import { createInitialFanBladeRows } from "./fan-blades/calculations";
+import { ClearanceEditor } from "./clearance/ClearanceEditor";
+import { createInitialClearanceRows } from "./clearance/table-data";
 
 // 各章節可在獨立目錄完成後，僅於此處註冊到共用工作區。
 export const TEMPLATE_REGISTRY: Record<string, TestTemplateModule> = {
@@ -48,5 +50,10 @@ export const TEMPLATE_REGISTRY: Record<string, TestTemplateModule> = {
     editor: FanBladesEditor,
     resultEditor: FanBladesResults,
     createInitialRows: createInitialFanBladeRows,
+  },
+  "family-insulation-requirements-5-4": {
+    familyId: "family-insulation-requirements-5-4",
+    editor: ClearanceEditor,
+    createInitialRows: createInitialClearanceRows,
   },
 };

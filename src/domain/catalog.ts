@@ -97,8 +97,8 @@ export const TEST_CATALOG: TestItemDefinition[] = [
   },
   {
     id: "family-insulation-requirements-5-4", code: "--", name: "Minimum Clearances/Creepage distance", chapter: "章節待確認",
-    editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "awaiting_design", isDemo: true,
-    revisions: shared("", "Minimum Clearances/Creepage distance", "來源文字含 5.4.2.2、5.4.2.4、5.4.3；章節欄仍待確認").map((revision) => ({ ...revision, needsReview: true })),
+    editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
+    revisions: shared("", "Minimum Clearances/Creepage distance", "來源文字含 5.4.2.2、5.4.2.4、5.4.3；已建立量測表格與 Word 貼上操作，章節及計算規則仍待確認").map((revision) => ({ ...revision, needsReview: true })),
   },
   {
     id: "family-atx-formula", code: "--", name: "ATX Formula", chapter: "章節待確認",

@@ -36,6 +36,14 @@ export interface MeasurementRow {
   fanScore1Exact?: string;
   fanScore2Exact?: string;
   fanMsClassification?: "MS1" | "MS2" | "MS3";
+  clearanceLocation?: string;
+  clearanceUpV?: string;
+  clearanceUrmsV?: string;
+  clearanceFrequencyKhz?: string;
+  clearanceRequiredClMm?: string;
+  clearanceClMm?: string;
+  clearanceRequiredCrMm?: string;
+  clearanceCrMm?: string;
   eutPosition?: string;
   weightN?: string;
   startPositionCm?: string;
