@@ -10,13 +10,13 @@ import { createInitialClearanceRows } from "./table-data";
 const familyId = "family-insulation-requirements-5-4";
 afterEach(cleanup);
 
-function Harness() {
+function Harness({ itemId = familyId }: { itemId?: string }) {
   const [project, setProject] = useState<ProjectState>(() => {
     const state = newProject();
-    state.groupsByTestItem[familyId] = [{ id: uid(), name: "Test Run 1", sortOrder: 0, rows: createInitialClearanceRows() }];
+    state.groupsByTestItem[itemId] = [{ id: uid(), name: "Test Run 1", sortOrder: 0, rows: createInitialClearanceRows() }];
     return state;
   });
-  return <><ClearanceEditor group={project.groupsByTestItem[familyId][0]} activeItemId={familyId} selectedEditions={["2", "3", "4"]} update={setProject} /><output data-testid="snapshot">{serializeProject(project)}</output></>;
+  return <><ClearanceEditor group={project.groupsByTestItem[itemId][0]} activeItemId={itemId} selectedEditions={["2", "3", "4"]} update={setProject} /><output data-testid="snapshot">{serializeProject(project)}</output></>;
 }
 
 describe("clearance editor", () => {
@@ -35,5 +35,18 @@ describe("clearance editor", () => {
     expect(rows[1].clearanceUrmsV).toBe("");
     fireEvent.click(screen.getByRole("button", { name: "增加行" }));
     expect(document.querySelectorAll(".clearance-table tbody tr")).toHaveLength(29);
+  });
+
+  it("shows Transformer Construction and stores pasted values in its own Test Run", () => {
+    const itemId = "family-transformer-construction";
+    render(<Harness itemId={itemId} />);
+    expect(screen.getByText("Transformer Construction")).toBeTruthy();
+    expect(screen.getAllByRole("columnheader")).toHaveLength(8);
+    fireEvent.paste(screen.getByRole("textbox", { name: "第 1 列 Up (V)" }), {
+      clipboardData: { getData: (type: string) => type === "text/plain" ? "120\r\n240" : "" },
+    });
+    const project = deserializeProject(screen.getByTestId("snapshot").textContent!);
+    expect(project.groupsByTestItem[itemId][0].rows.slice(0, 2).map((row) => row.clearanceUpV)).toEqual(["120", "240"]);
+    expect(project.groupsByTestItem[familyId]).toBeUndefined();
   });
 });

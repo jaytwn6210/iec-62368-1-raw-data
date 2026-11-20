@@ -3,10 +3,12 @@ import { Plus } from "lucide-react";
 import { Button } from "../../components/ui";
 import { SequentialInput, SequentialInputGroup } from "../../components/SequentialInput";
 import { audit, type MeasurementGroup, type MeasurementRow } from "../../domain/model";
+import { getTestItemDefinition } from "../../domain/catalog";
 import type { TemplateEditorProps } from "../types";
 import { CLEARANCE_COLUMNS, createClearanceRow, createInitialClearanceRows, pasteClearanceCells, readClearanceClipboard, type ClearanceField } from "./table-data";
 
 export function ClearanceEditor({ group, activeItemId, update }: TemplateEditorProps) {
+  const itemName = getTestItemDefinition(activeItemId)?.name ?? "Clearance 表格";
   function replaceGroup(next: MeasurementGroup, action: string, detail: string) {
     update((state) => audit({ ...state, groupsByTestItem: {
       ...state.groupsByTestItem,
@@ -16,7 +18,7 @@ export function ClearanceEditor({ group, activeItemId, update }: TemplateEditorP
 
   useEffect(() => {
     if (group.rows.length) return;
-    replaceGroup({ ...group, rows: createInitialClearanceRows() }, "measurement.rows-initialized", "Minimum Clearances/Creepage distance：建立 28 列量測表格");
+    replaceGroup({ ...group, rows: createInitialClearanceRows() }, "measurement.rows-initialized", `${itemName}：建立 28 列量測表格`);
   }, [group.id, group.rows.length]);
 
   function updateCell(row: MeasurementRow, field: ClearanceField, value: string) {
@@ -31,7 +33,7 @@ export function ClearanceEditor({ group, activeItemId, update }: TemplateEditorP
   }
 
   return <div className="clearance-editor">
-    <div className="table-title"><div><h2>{group.name}</h2><p>Minimum Clearances/Creepage distance</p></div></div>
+    <div className="table-title"><div><h2>{group.name}</h2><p>{itemName}</p></div></div>
     <p className="clearance-paste-hint">可從 Word 複製單欄或表格區塊，點選起始儲存格後貼上。</p>
     <div className="clearance-table-wrap"><SequentialInputGroup>
       <table className="clearance-table"><colgroup>{CLEARANCE_COLUMNS.map((column) => <col key={column.key} className={`clearance-col-${column.key}`} />)}</colgroup>

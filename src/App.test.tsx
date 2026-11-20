@@ -36,10 +36,14 @@ describe("Annex Q.1 selection", () => {
 });
 
 describe("clearance selection", () => {
-  it("creates a default 28-row Test Run", () => {
-    const item = getTestItemDefinition("family-insulation-requirements-5-4")!;
-    const selected = selectTestItem(previewProject(), item);
-    expect(selected.groupsByTestItem[item.id]).toHaveLength(1);
-    expect(selected.groupsByTestItem[item.id][0].rows).toHaveLength(28);
+  it("creates a separate default 28-row Test Run for both table items", () => {
+    let selected = previewProject();
+    for (const familyId of ["family-insulation-requirements-5-4", "family-transformer-construction"]) {
+      const item = getTestItemDefinition(familyId)!;
+      selected = selectTestItem(selected, item);
+      expect(selected.groupsByTestItem[item.id]).toHaveLength(1);
+      expect(selected.groupsByTestItem[item.id][0].rows).toHaveLength(28);
+    }
+    expect(selected.groupsByTestItem["family-transformer-construction"][0].id).not.toBe(selected.groupsByTestItem["family-insulation-requirements-5-4"][0].id);
   });
 });

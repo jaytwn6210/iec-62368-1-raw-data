@@ -92,8 +92,8 @@ export const TEST_CATALOG: TestItemDefinition[] = [
   },
   {
     id: "family-transformer-construction", code: "--", name: "Transformer Construction", chapter: "章節待確認",
-    editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "awaiting_design", isDemo: true,
-    revisions: shared("", "Transformer Construction", "來源未提供章節；E2、E3、E4 完全相同").map((revision) => ({ ...revision, needsReview: true })),
+    editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
+    revisions: shared("", "Transformer Construction", "來源未提供章節；已套用八欄量測表格與 Word 貼上操作，E2、E3、E4 完全相同").map((revision) => ({ ...revision, needsReview: true })),
   },
   {
     id: "family-insulation-requirements-5-4", code: "--", name: "Minimum Clearances/Creepage distance", chapter: "章節待確認",

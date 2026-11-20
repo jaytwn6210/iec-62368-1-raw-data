@@ -31,7 +31,7 @@
 | Drop test of equipment containing a secondary lithium battery | E2／E3／E4 | 共用 |
 | Limited power source | E2／E3／E4 | 共用量測資料；E2 與 E3／E4 使用不同輸出表格，規則待提供 |
 | Input test (驗算) | E2／E3／E4 | 共用 |
-| Transformer Construction | E2／E3／E4 | 來源未提供條款，待確認 |
+| Transformer Construction | E2／E3／E4 | 已套用八欄量測表格、28 列及 Word 貼上；來源未提供條款，待確認 |
 | Minimum Clearances/Creepage distance | E2／E3／E4 | 八欄量測表格與 Word 貼上已建立；對應 5.4.2.2／5.4.2.4／5.4.3，章節欄位待確認 |
 | ATX Formula | E2／E3／E4 | 來源未提供條款，待確認 |
 

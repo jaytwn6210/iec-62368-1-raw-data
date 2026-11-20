@@ -56,4 +56,9 @@ export const TEMPLATE_REGISTRY: Record<string, TestTemplateModule> = {
     editor: ClearanceEditor,
     createInitialRows: createInitialClearanceRows,
   },
+  "family-transformer-construction": {
+    familyId: "family-transformer-construction",
+    editor: ClearanceEditor,
+    createInitialRows: createInitialClearanceRows,
+  },
 };

@@ -216,6 +216,7 @@ button { cursor: pointer; }
 .clearance-table th:first-child { text-align: left; }
 .clearance-table td { height: 23px; }
 .clearance-table .input { display: block; width: 100%; height: 22px; min-height: 22px; padding: 1px 4px; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: #111; font: inherit; }
+.clearance-table td:not(:first-child) .input { text-align: center; }
 .clearance-table .input:focus { border: 0; outline: 2px solid var(--green); outline-offset: -2px; box-shadow: none; }
 .clearance-add-row { display: flex; justify-content: flex-end; }
 .calculated-cell { min-height: 34px; display: grid; place-items: center; border: 1px solid #e0e5e2; border-radius: 7px; background: #f1f4f2; color: #435049; font-size: 12px; font-variant-numeric: tabular-nums; }

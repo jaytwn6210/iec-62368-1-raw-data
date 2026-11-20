@@ -30,9 +30,14 @@ describe("test template registry", () => {
     expect(template.createInitialRows?.()).toHaveLength(6);
   });
 
-  it("registers the clearance table with 28 editable rows", () => {
-    const template = TEMPLATE_REGISTRY["family-insulation-requirements-5-4"];
-    expect(template.editor).toBeDefined();
-    expect(template.createInitialRows?.()).toHaveLength(28);
+  it("reuses the clearance table for Transformer Construction with independent 28-row data", () => {
+    const clearance = TEMPLATE_REGISTRY["family-insulation-requirements-5-4"];
+    const transformer = TEMPLATE_REGISTRY["family-transformer-construction"];
+    expect(transformer.editor).toBe(clearance.editor);
+    const clearanceRows = clearance.createInitialRows?.();
+    const transformerRows = transformer.createInitialRows?.();
+    expect(clearanceRows).toHaveLength(28);
+    expect(transformerRows).toHaveLength(28);
+    expect(transformerRows?.[0].id).not.toBe(clearanceRows?.[0].id);
   });
 });

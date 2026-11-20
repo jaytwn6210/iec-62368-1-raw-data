@@ -21,6 +21,7 @@ describe("provided test item catalog", () => {
       "family-power-source-circuit-classification",
       "family-mechanical-energy-fan-blades",
       "family-annex-q1",
+      "family-transformer-construction",
       "family-insulation-requirements-5-4",
     ]);
   });

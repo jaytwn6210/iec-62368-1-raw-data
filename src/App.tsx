@@ -13,7 +13,7 @@ type View = "editions" | "items" | "workspace";
 
 export function selectTestItem(state: ProjectState, item: TestItemDefinition): ProjectState {
   const existing = state.groupsByTestItem[item.id];
-  const createDefault = (item.id === "family-annex-q1" || item.id === "family-mechanical-energy-fan-blades" || item.id === "family-insulation-requirements-5-4") && (!existing || existing.length === 0);
+  const createDefault = (item.id === "family-annex-q1" || item.id === "family-mechanical-energy-fan-blades" || item.id === "family-insulation-requirements-5-4" || item.id === "family-transformer-construction") && (!existing || existing.length === 0);
   const firstRun: MeasurementGroup | undefined = createDefault ? {
     id: uid(), name: "Test Run 1", sortOrder: 0,
     rows: TEMPLATE_REGISTRY[item.id]?.createInitialRows?.() ?? [],
