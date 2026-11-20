@@ -75,7 +75,7 @@ export function MainPageTemplate({
       <Button onClick={onSave}><Save size={15} />儲存</Button>
     </header>
 
-    <div className={`workspace ${sidebarCollapsed ? "left-collapsed" : ""}`}>
+    <div className={`workspace ${sidebarCollapsed ? "left-collapsed" : ""} ${activeItem ? "" : "no-active-item"}`}>
       <aside className="primary-sidebar">
         <div className="sidebar-heading">
           <span>測試項目</span>
@@ -94,10 +94,10 @@ export function MainPageTemplate({
             <span className="nav-label">{item.name}</span>
           </button>)}
         </nav>
-        <div className="sidebar-bottom"><button onClick={onManageItems}><Settings2 size={16} /><span>管理測試項目</span></button></div>
+        <div className={`sidebar-bottom ${testItems.length ? "" : "is-empty"}`}><button onClick={onManageItems}><Settings2 size={16} /><span>管理測試項目</span></button></div>
       </aside>
 
-      {secondarySidebar}
+      {activeItem && secondarySidebar}
 
       <main className="content-inset">
         {activeItem ? <>
@@ -118,7 +118,7 @@ export function MainPageTemplate({
             >{workspaceTab.label}</button>)}
           </div></div>
           <section className="content-body" role="tabpanel">{children}</section>
-        </> : <EmptyState title="尚未選擇測項">返回測項選擇頁加入測試項目。</EmptyState>}
+        </> : <EmptyState title="尚未選擇測項">點選左下方「管理測試項目」加入測項。</EmptyState>}
       </main>
     </div>
   </div>;

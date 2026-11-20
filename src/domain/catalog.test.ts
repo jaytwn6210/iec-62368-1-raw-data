@@ -48,6 +48,8 @@ describe("provided test item catalog", () => {
 
   it("starts the preview with one Test Run and twelve fixed UL rows", () => {
     const project = previewProject();
+    expect(project.selectedTestItemIds).toEqual([]);
+    expect(project.activeTestItemId).toBeUndefined();
     expect(project.groupsByTestItem["family-plug-torque"]).toHaveLength(1);
     expect(project.groupsByTestItem["family-blade-securement"][0].rows).toHaveLength(12);
     expect(project.groupsByTestItem["family-input-contact-security"][0].rows).toHaveLength(12);

@@ -7,6 +7,31 @@ import { TEST_CATALOG } from "../domain/catalog";
 afterEach(cleanup);
 
 describe("MainPageTemplate", () => {
+  it("emphasizes item selection when the workspace has no test items", () => {
+    const onManageItems = vi.fn();
+    const view = render(<MainPageTemplate
+      projectName="空白案件.iecproj"
+      editions={["2"]}
+      dirty={false}
+      testItems={[]}
+      activeTab="data"
+      secondarySidebar={<aside>資料組側欄</aside>}
+      onImport={vi.fn()}
+      onExport={vi.fn()}
+      onSave={vi.fn()}
+      onSelectItem={vi.fn()}
+      onManageItems={onManageItems}
+      onTabChange={vi.fn()}
+    >
+      <div>測項模板內容</div>
+    </MainPageTemplate>);
+    expect(view.container.querySelector(".sidebar-bottom.is-empty")).toBeTruthy();
+    expect(screen.queryByText("資料組側欄")).toBeNull();
+    expect(screen.getByText("尚未選擇測項")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "管理測試項目" }));
+    expect(onManageItems).toHaveBeenCalledOnce();
+  });
+
   it("renders the reusable project toolbar, navigation, group slot and workspace tabs", () => {
     const onTabChange = vi.fn();
     render(<MainPageTemplate

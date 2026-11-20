@@ -177,9 +177,7 @@ export function previewProject(): ProjectState {
     ...project,
     fileName: "IEC-62368-1-主頁預覽.iecproj",
     selectedEditions: ["2", "3", "4"],
-    selectedTestItemIds: ["family-plug-torque", "family-blade-securement", "family-input-contact-security", "family-temperature-rise", "family-power-source-circuit-classification", "family-m4-drop", "family-annex-q1"],
-    activeTestItemId: "family-plug-torque",
-    activeGroupId: groupId,
+    selectedTestItemIds: [],
     groupsByTestItem: {
       "family-plug-torque": [
         {
