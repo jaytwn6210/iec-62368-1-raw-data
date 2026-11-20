@@ -133,8 +133,9 @@ export function AnnexQ1Results({ group, groups, activeItemId, selectedEditions, 
   }
 
   return <div className="power-source-results">
-    <div className="table-title">
+    <div className="table-title annex-q1-title">
       <div><h2>{displayName}</h2><p>{item.code} {item.name}</p></div>
+      <p className="annex-q1-limit-description" role="note">以下表格適用於 Table Q.1 限制值，若需使用 Table Q.2 時，請手動修改限制值。</p>
       <Badge tone="warning">demo・不可用於合規判定</Badge>
     </div>
     <div className="power-source-layout-grid">
