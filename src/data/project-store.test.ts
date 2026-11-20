@@ -93,4 +93,21 @@ describe("project snapshot reopen", () => {
     expect(copy.powerSourceTables?.[0].rows[0].id).not.toBe(rowId);
     expect(copy.powerSourceTables?.[0].source).toBe("HDMI");
   });
+
+  it("reopens Annex Q.1 measurements independently of 6.2.2", () => {
+    const project = newProject();
+    project.groupsByTestItem["family-annex-q1"] = [{
+      id: uid(), name: "Test Run 1", sortOrder: 0, rows: [],
+      powerSourceTables: [{ id: uid(), source: "LPS output", description: "Normal", rows: [
+        { id: uid(), sequence: 1, voltsV: "12.345", loadA: "1.2", apparentPowerVa: "14.814" },
+      ] }],
+    }];
+
+    const reopened = deserializeProject(serializeProject(project));
+    expect(reopened.groupsByTestItem["family-annex-q1"][0].powerSourceTables?.[0]).toMatchObject({
+      source: "LPS output", description: "Normal",
+      rows: [{ voltsV: "12.345", loadA: "1.2", apparentPowerVa: "14.814" }],
+    });
+    expect(reopened.groupsByTestItem["family-power-source-circuit-classification"]).toBeUndefined();
+  });
 });

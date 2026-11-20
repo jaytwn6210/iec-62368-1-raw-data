@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { SEQUENTIAL_INPUT_DELAY_MS } from "../../components/SequentialInput";
 import { newProject, type ProjectState } from "../../domain/model";
 import { PowerSourceCircuitEditor, PowerSourceCircuitResults } from "./PowerSourceCircuitEditor";
+import { AnnexQ1Results } from "../annex-q1/AnnexQ1Results";
 import { createInitialPowerSourceRows } from "./calculations";
 
 afterEach(() => {
@@ -169,5 +170,20 @@ describe("PowerSourceCircuitEditor", () => {
     render(<PowerSourceCircuitResults group={resultGroup} activeItemId="family-power-source-circuit-classification" selectedEditions={["3"]} update={vi.fn()} />);
     expect(screen.queryByText("E2 輸出格式")).toBeNull();
     expect(screen.getByText("E3／E4 共用輸出格式")).toBeTruthy();
+  });
+});
+
+describe("AnnexQ1Results", () => {
+  it("shows source measurements in the shared layout without a classification", () => {
+    const group = { ...resultGroup, powerSourceTables: [{ id: "table-1", source: "LPS output", description: "Normal", rows: [
+      { id: "row-1", sequence: 1, voltsV: "12.345", loadA: "1.2", apparentPowerVa: "14.814" },
+    ] }] };
+    const { container } = render(<AnnexQ1Results group={group} activeItemId="family-annex-q1" selectedEditions={["2", "3", "4"]} update={vi.fn()} />);
+    expect(screen.getByText("Annex Q.1 量測結果")).toBeTruthy();
+    expect(screen.getAllByText("LPS output")).toHaveLength(2);
+    expect(screen.getByText("14.82")).toBeTruthy();
+    expect(container.querySelectorAll(".annex-q1-output tbody tr")).toHaveLength(1);
+    expect(screen.queryByText(/PS[123]/)).toBeNull();
+    expect(screen.queryByText("Max Power after 3 s")).toBeNull();
   });
 });

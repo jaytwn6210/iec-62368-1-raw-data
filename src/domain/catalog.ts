@@ -82,7 +82,7 @@ export const TEST_CATALOG: TestItemDefinition[] = [
   },
   {
     id: "family-annex-q1", code: "Annex Q.1", name: "Limited power source", chapter: "Annex Q.1",
-    editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "awaiting_design", isDemo: true,
+    editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
     revisions: shared("Annex Q.1", "Limited power source"),
   },
   {

@@ -22,4 +22,11 @@ describe("test template registry", () => {
     expect(rows?.map((row) => row.sequence)).toEqual([1, 2, 3, 4, 5, 6]);
     expect(rows?.every((row) => row.voltsV === "" && row.loadA === "" && row.apparentPowerVa === "")).toBe(true);
   });
+
+  it("reuses the six-row measurement layout for Annex Q.1", () => {
+    const template = TEMPLATE_REGISTRY["family-annex-q1"];
+    expect(template.editor).toBe(TEMPLATE_REGISTRY["family-power-source-circuit-classification"].editor);
+    expect(template.resultEditor).toBeDefined();
+    expect(template.createInitialRows?.()).toHaveLength(6);
+  });
 });

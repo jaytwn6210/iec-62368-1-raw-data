@@ -19,6 +19,7 @@ describe("provided test item catalog", () => {
     ]);
     expect(TEST_CATALOG.filter((item) => item.templateStatus === "layout_ready").map((item) => item.id)).toEqual([
       "family-power-source-circuit-classification",
+      "family-annex-q1",
     ]);
   });
 
