@@ -1,7 +1,7 @@
 import { uid, type MeasurementRow } from "../../domain/model";
 
 type Rational = { numerator: bigint; denominator: bigint };
-export const FAN_DEMO_RULE_VERSION = "demo-6e-7-div-1000-v3";
+export const FAN_DEMO_RULE_VERSION = "demo-6e-7-div-1000-ms-v4";
 
 function decimal(raw: string): Rational | undefined {
   const match = /^(?:(\d+)(?:\.(\d*))?|\.(\d+))$/.exec(raw.trim());
@@ -123,7 +123,7 @@ export function recalculateFanBladeRow(row: MeasurementRow): MeasurementRow {
     fanKExact: exact(k),
     fanScore1Exact: exact(score1),
     fanScore2Exact: exact(score2),
-    fanMsClassification: /^(N|S)$/i.test(row.fanOperatingCondition?.trim() ?? "") ? classification : undefined,
+    fanMsClassification: classification,
   };
 }
 

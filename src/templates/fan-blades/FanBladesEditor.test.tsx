@@ -79,6 +79,18 @@ describe("8.5.1 template", () => {
     expect(reopened.groupsByTestItem[familyId][0].rows[0].fanSpeedRpm).toBe("3632");
   });
 
+  it("classifies a complete measurement when Operating Condition is blank", () => {
+    render(<Harness />);
+    fireEvent.change(screen.getByLabelText("Test Run 1 第 2 列 m (g)"), { target: { value: "49" } });
+    fireEvent.change(screen.getByLabelText("Test Run 1 第 2 列 r (mm)"), { target: { value: "32.5" } });
+    fireEvent.change(screen.getByLabelText("Test Run 1 第 2 列 N (r/min)"), { target: { value: "4858" } });
+    const row = deserializeProject(screen.getByTestId("snapshot").textContent!).groupsByTestItem[familyId][0].rows[1];
+    expect(row.fanOperatingCondition).toBe("");
+    expect(row.fanMsClassification).toBe("MS1");
+    expect(row.fanScore1Exact).toBeTruthy();
+    expect(row.fanScore2Exact).toBeTruthy();
+  });
+
   it("aggregates every row of every active Test Run", () => {
     const project = newProject();
     const first = { id: uid(), name: "Test Run 1", sortOrder: 0, fanManufacturer: "Maker A", eutDescription: "Fan A", rows: [recalculateFanBladeRow({ ...createInitialFanBladeRows()[0], fanOperatingCondition: "S", fanMassG: "0", fanRadiusMm: "0", fanSpeedRpm: "1" })] };

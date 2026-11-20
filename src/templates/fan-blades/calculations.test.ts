@@ -3,7 +3,7 @@ import { createFanBladeRow, currentFanBladeRow, FAN_DEMO_RULE_VERSION, fanScore2
 
 describe("8.5.1 demo calculations", () => {
   it("keeps full precision and compares exact thresholds", () => {
-    const base = { ...createFanBladeRow(1), fanOperatingCondition: "S", fanMassG: "0", fanRadiusMm: "0" };
+    const base = { ...createFanBladeRow(1), fanOperatingCondition: "", fanMassG: "0", fanRadiusMm: "0" };
     const ms1 = recalculateFanBladeRow({ ...base, fanSpeedRpm: "15000" });
     const ms2 = recalculateFanBladeRow({ ...base, fanSpeedRpm: "15001" });
     const ms3 = recalculateFanBladeRow({ ...base, fanSpeedRpm: "44001" });
@@ -11,6 +11,8 @@ describe("8.5.1 demo calculations", () => {
     expect(ms1.fanMsClassification).toBe("MS1");
     expect(ms2.fanMsClassification).toBe("MS2");
     expect(ms3.fanMsClassification).toBe("MS3");
+    const migrated = currentFanBladeRow({ ...ms1, fanCalculationVersion: "demo-6e-7-div-1000-v3", fanMsClassification: undefined });
+    expect(migrated.fanMsClassification).toBe("MS1");
   });
 
   it("uses the supplied K formula and displays -- for a normal-condition second score at or below one", () => {
@@ -55,7 +57,7 @@ describe("8.5.1 demo calculations", () => {
     const invalid = recalculateFanBladeRow({ ...valid, fanMassG: "bad" });
     expect(invalid.fanKExact).toBe("");
     expect(invalid.fanMsClassification).toBeUndefined();
-    expect(recalculateFanBladeRow({ ...valid, fanOperatingCondition: "other" }).fanMsClassification).toBeUndefined();
+    expect(recalculateFanBladeRow({ ...valid, fanOperatingCondition: "other" }).fanMsClassification).toBe("MS1");
     expect(recalculateFanBladeRow({ ...valid, fanMassG: ".5" }).fanKExact).toBe("3/10000000000");
   });
 });
