@@ -40,7 +40,11 @@ describe("8.5.1 template", () => {
     expect(group.rows[0].fanSpeedRpm).toBe("15000");
     expect(group.rows[0].fanScore1Exact).toBe("1/1");
     expect(group.rows[0].fanMsClassification).toBe("MS1");
-    expect(screen.getAllByText("Maker A")).toHaveLength(3);
+    expect(screen.getByText("Maker A")).toBeTruthy();
+    const result = document.querySelector(".fan-result-table")!;
+    expect(result.querySelectorAll(".fan-meta-row")).toHaveLength(2);
+    expect(result.querySelectorAll(".fan-column-head")).toHaveLength(1);
+    expect(result.querySelectorAll("tr:not(.fan-meta-row):not(.fan-column-head):not(.fan-run-label)")).toHaveLength(3);
   });
 
   it("adds a row below the table and removes a selected row", () => {
@@ -58,9 +62,11 @@ describe("8.5.1 template", () => {
     const second = { id: uid(), name: "Test Run 2", sortOrder: 1, fanManufacturer: "Maker B", eutDescription: "Fan B", rows: createInitialFanBladeRows().slice(0, 2) };
     project.groupsByTestItem[familyId] = [first, second];
     const view = render(<FanBladesResults group={first} groups={[first, second]} activeItemId={familyId} selectedEditions={["2"]} update={() => {}} />);
-    expect(view.container.querySelectorAll("tbody tr")).toHaveLength(3);
+    expect(view.container.querySelectorAll("tbody tr:not(.fan-meta-row):not(.fan-column-head):not(.fan-run-label)")).toHaveLength(3);
     expect(screen.getByText("Maker A")).toBeTruthy();
-    expect(screen.getAllByText("Maker B")).toHaveLength(2);
+    expect(screen.getByText("Maker B")).toBeTruthy();
+    expect(view.container.querySelectorAll(".fan-result-table .fan-meta-row")).toHaveLength(4);
+    expect(view.container.querySelectorAll(".fan-result-table .fan-column-head")).toHaveLength(2);
     expect(view.container.textContent).toContain("共 3 列。");
   });
 });

@@ -20,4 +20,4 @@ Annex Q.1 每組 `powerSourceTables` 保存一列彙總結果。E2 的 `q1E2Curr
 
 Limit 欄位缺值時，E2 S Limit 在介面顯示預設值 `100`，其餘 Limit 顯示預設值 `8`；首次修改後保存使用者原始字串。使用者清空欄位會保存空字串，不重新套用預設值。E3／E4 Time 選單只供新輸入選擇 `5` 或 `60`，舊快照的其他值仍顯示為「既有值」供改選。紅色提醒由即時量測值與目前顯示的 Limit 推導，不另存判定結果。
 
-8.5.1 風扇測項沿用 `MeasurementGroup` 作為 Test Run，`fanManufacturer` 保存製造商，`eutDescription` 保存 Model 並同步顯示於左側 Test Run 清單。每一量測列保存 Operating Condition、m (g)、r (mm)、N (r/min) 的原始字串；K 與兩個分式結果以最簡分數字串保存精確值，畫面才顯示至小數第六位。MS Classification 只依使用者附件的 demo 規則計算，不作正式合規判定。計算結果頁讀取所有未作廢 Test Run 的量測列，逐列附上所屬 Test Run、製造商與 Model；快照 schema version 維持 1，新增欄位均為可選欄位。
+8.5.1 風扇測項沿用 `MeasurementGroup` 作為 Test Run，`fanManufacturer` 保存製造商，`eutDescription` 保存 Model 並同步顯示於左側 Test Run 清單。每一量測列保存 Operating Condition、m (g)、r (mm)、N (r/min) 的原始字串；K 與兩個分式結果以最簡分數字串保存精確值，畫面才顯示至小數第六位。MS Classification 只依使用者附件的 demo 規則計算，不作正式合規判定。計算結果頁讀取所有未作廢 Test Run 的量測列；多組 Test Run 以組名及重複的 Manufacturer／Model 表頭區分來源，原量測八欄保持附件格式。快照 schema version 維持 1，新增欄位均為可選欄位。
