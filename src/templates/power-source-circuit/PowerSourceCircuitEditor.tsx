@@ -11,6 +11,9 @@ import { calculateApparentPower, classifyPowerSourceVa, createPowerSourceRow, cr
 export function PowerSourceCircuitEditor({ group, activeItemId, update }: TemplateEditorProps) {
   const item = getTestItemDefinition(activeItemId);
   if (!item) return null;
+  const isAnnexQ1 = activeItemId === "family-annex-q1";
+  const sourceLabel = isAnnexQ1 ? "Output Circuit" : "Source";
+  const descriptionLabel = isAnnexQ1 ? "Components" : "Description";
 
   const tables = group.powerSourceTables ?? [];
   const displayName = tables[0]?.source.trim() || group.eutDescription?.trim() || group.name;
@@ -56,12 +59,12 @@ export function PowerSourceCircuitEditor({ group, activeItemId, update }: Templa
   }
 
   function addTable() {
-    updateTables([...tables, createPowerSourceTable()], "measurement.table-created", `${displayName}：新增 Source 表格 ${tables.length + 1}`);
+    updateTables([...tables, createPowerSourceTable("", isAnnexQ1 ? "" : undefined)], "measurement.table-created", `${displayName}：新增 ${sourceLabel} 表格 ${tables.length + 1}`);
   }
 
   useEffect(() => {
     if (group.powerSourceTables === undefined) {
-      const table = createPowerSourceTable(group.eutDescription ?? "", group.description ?? undefined, group.rows.length > 0 ? group.rows : undefined);
+      const table = createPowerSourceTable(group.eutDescription ?? "", group.description ?? (isAnnexQ1 ? "" : undefined), group.rows.length > 0 ? group.rows : undefined);
       updateGroup({ powerSourceTables: [table], rows: [], eutDescription: table.source, description: undefined }, "measurement.schema-normalized", `${displayName}：轉換為多組 Source 表格`);
     }
   }, [group.id, group.powerSourceTables]);
@@ -69,19 +72,19 @@ export function PowerSourceCircuitEditor({ group, activeItemId, update }: Templa
   return <div className="power-source-editor">
     <div className="table-title">
       <div><h2>{displayName}</h2><p>{item.code} {item.name}</p></div>
-      <div className="power-source-title-actions"><Badge tone="warning">VA 公式已建立</Badge><Button className="button-ghost" type="button" onClick={addTable}><Plus size={15} />新增 Source 表格</Button></div>
+      <div className="power-source-title-actions"><Badge tone="warning">VA 公式已建立</Badge><Button className="button-ghost" type="button" onClick={addTable}><Plus size={15} />新增 {sourceLabel} 表格</Button></div>
     </div>
 
     <SequentialInputGroup className="power-source-table-list">
-      {tables.map((table, tableIndex) => <section aria-label={`Source 表格 ${tableIndex + 1}`} className="power-source-measurement-table" key={table.id}>
-        <div className="power-source-table-number">Source 表格 {tableIndex + 1}</div>
+      {tables.map((table, tableIndex) => <section aria-label={`${sourceLabel} 表格 ${tableIndex + 1}`} className="power-source-measurement-table" key={table.id}>
+        <div className="power-source-table-number">{sourceLabel} 表格 {tableIndex + 1}</div>
         {tableIndex === 0 && <div className="power-source-meta-row power-source-source-row">
-          <label htmlFor={`power-source-source-${table.id}`}>Source</label>
-          <SequentialInput id={`power-source-source-${table.id}`} aria-label="第 1 組 Source" value={table.source} placeholder={group.name} onChange={(event) => updateTable(table.id, { source: event.target.value }, "test-run.description-updated", event.target.value.trim() || group.name)} />
+          <label htmlFor={`power-source-source-${table.id}`}>{sourceLabel}</label>
+          <SequentialInput id={`power-source-source-${table.id}`} aria-label={`第 1 組 ${sourceLabel}`} autoAdvance={!isAnnexQ1} value={table.source} placeholder={group.name} onChange={(event) => updateTable(table.id, { source: event.target.value }, "test-run.description-updated", event.target.value.trim() || group.name)} />
         </div>}
         <div className="power-source-meta-row">
-          <label htmlFor={`power-source-description-${table.id}`}>Description</label>
-          <SequentialInput id={`power-source-description-${table.id}`} aria-label={`第 ${tableIndex + 1} 組 Description`} value={table.description} placeholder="Normal / ??? short" onChange={(event) => updateTable(table.id, { description: event.target.value }, "test-run.description-detail-updated", event.target.value.trim() || "清空 Description")} />
+          <label htmlFor={`power-source-description-${table.id}`}>{descriptionLabel}</label>
+          <SequentialInput id={`power-source-description-${table.id}`} aria-label={`第 ${tableIndex + 1} 組 ${descriptionLabel}`} autoAdvance={!isAnnexQ1} value={table.description} placeholder={isAnnexQ1 ? "輸入 Components" : "Normal / ??? short"} onChange={(event) => updateTable(table.id, { description: event.target.value }, "test-run.description-detail-updated", event.target.value.trim() || `清空 ${descriptionLabel}`)} />
         </div>
         <div className="power-source-measurement-row power-source-measurement-head">
           <span>Volts (V)<small className="voltage-label">電壓</small></span>
@@ -96,8 +99,8 @@ export function PowerSourceCircuitEditor({ group, activeItemId, update }: Templa
           const invalidVolts = Boolean(voltsV.trim() && !isDecimalInputValue(voltsV));
           const invalidLoad = Boolean(loadA.trim() && !isDecimalInputValue(loadA));
           return <div className="power-source-measurement-row" key={row.id}>
-            <SequentialInput aria-label={`第 ${tableIndex + 1} 組第 ${rowIndex + 1} 列 Volts (V)`} className="numeric-input" aria-invalid={invalidVolts} inputMode="decimal" isValidForAutoAdvance={isDecimalInputValue} value={voltsV} onChange={(event) => updateRow(table.id, row.id, { voltsV: event.target.value })} />
-            <SequentialInput aria-label={`第 ${tableIndex + 1} 組第 ${rowIndex + 1} 列 Load (A)`} className="numeric-input" aria-invalid={invalidLoad} inputMode="decimal" isValidForAutoAdvance={isDecimalInputValue} value={loadA} onChange={(event) => updateRow(table.id, row.id, { loadA: event.target.value })} />
+            <SequentialInput aria-label={`第 ${tableIndex + 1} 組第 ${rowIndex + 1} 列 Volts (V)`} autoAdvance={!isAnnexQ1} className="numeric-input" aria-invalid={invalidVolts} inputMode="decimal" isValidForAutoAdvance={isDecimalInputValue} value={voltsV} onChange={(event) => updateRow(table.id, row.id, { voltsV: event.target.value })} />
+            <SequentialInput aria-label={`第 ${tableIndex + 1} 組第 ${rowIndex + 1} 列 Load (A)`} autoAdvance={!isAnnexQ1} className="numeric-input" aria-invalid={invalidLoad} inputMode="decimal" isValidForAutoAdvance={isDecimalInputValue} value={loadA} onChange={(event) => updateRow(table.id, row.id, { loadA: event.target.value })} />
             <span className="power-source-va" title={row.apparentPowerVa ? `完整精度：${row.apparentPowerVa}` : undefined}>{calculation.displayVa || "—"}</span>
             <Button className="icon-button danger power-source-row-delete" type="button" title="刪除列" aria-label={`刪除第 ${tableIndex + 1} 組第 ${rowIndex + 1} 列`} disabled={table.rows.length === 1} onClick={() => deleteRow(table.id, row.id)}><Trash2 size={14} /></Button>
           </div>;

@@ -44,6 +44,11 @@ export interface MeasurementRow {
   voltsV?: string;
   loadA?: string;
   apparentPowerVa?: string;
+  q1E2CurrentLimitA?: string;
+  q1E2PowerLimitVa?: string;
+  q1E34TimeS?: string;
+  q1E34CurrentLimitA?: string;
+  q1E34PowerLimitVa?: string;
   torqueNm?: string;
   note?: string;
 }
