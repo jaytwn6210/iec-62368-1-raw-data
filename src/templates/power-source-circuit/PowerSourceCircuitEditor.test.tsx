@@ -121,6 +121,36 @@ describe("PowerSourceCircuitEditor", () => {
     expect(screen.queryByText("PASS")).toBeNull();
   });
 
+  it("maps ordered test runs and Source tables to both result formats", () => {
+    const run1 = { ...resultGroup, id: "run-1", name: "Test Run 1", sortOrder: 0, powerSourceTables: [
+      { id: "table-1", source: "Source A", description: "Normal", rows: [{ id: "row-1", sequence: 1, voltsV: "15", loadA: "1" }] },
+      { id: "table-2", source: "ignored", description: "Fault", rows: [{ id: "row-2", sequence: 1, voltsV: "20", loadA: "1" }] },
+    ] };
+    const run2 = { ...resultGroup, id: "run-2", name: "Test Run 2", sortOrder: 1, powerSourceTables: [
+      { id: "table-3", source: "Source B", description: "Other", rows: [{ id: "row-3", sequence: 1, voltsV: "101", loadA: "1" }] },
+    ] };
+    const { container } = render(<PowerSourceCircuitResults group={run2} groups={[run2, run1]} activeItemId="family-power-source-circuit-classification" selectedEditions={["2", "3", "4"]} update={vi.fn()} />);
+    const e2 = [...container.querySelectorAll(".power-source-e2-output tbody")];
+    expect(e2).toHaveLength(3);
+    expect(e2.map((body) => body.querySelector("tr td")?.textContent)).toEqual(["Source A", "--", "Source B"]);
+    expect(e2[0].querySelectorAll("tr")[0].querySelectorAll("td")[2].textContent).toBe("15.00");
+    expect(e2[0].querySelectorAll("tr")[0].querySelectorAll("td")[3].textContent).toBe("--");
+    expect(e2[1].querySelectorAll("tr")[0].querySelectorAll("td")[2].textContent).toBe("--");
+    expect(e2[1].querySelectorAll("tr")[0].querySelectorAll("td")[3].textContent).toBe("20.00");
+    expect(e2.map((body) => body.querySelector("tr td:last-child")?.textContent)).toEqual(["PS1", "PS2", "PS3"]);
+    const e34 = [...container.querySelectorAll(".power-source-e34-output tbody tr")];
+    expect(e34.map((row) => row.querySelector("td")?.textContent)).toEqual(["Source A", "--", "Source B"]);
+    expect(e34.map((row) => row.querySelectorAll("td")[5].textContent)).toEqual(["3", "5", "5"]);
+    expect(e34.map((row) => row.querySelectorAll("td")[6].textContent)).toEqual(["PS1", "PS2", "PS3"]);
+  });
+
+  it("leaves derived fields blank when no valid VA exists", () => {
+    const group = { ...resultGroup, powerSourceTables: [{ id: "table-1", source: "Input", description: "Normal", rows: [{ id: "row-1", sequence: 1, voltsV: "bad", loadA: "2" }] }] };
+    const { container } = render(<PowerSourceCircuitResults group={group} activeItemId="family-power-source-circuit-classification" selectedEditions={["2", "3"]} update={vi.fn()} />);
+    expect(container.querySelector(".power-source-e2-output tbody tr td:last-child")?.textContent).toBe("—");
+    expect([...container.querySelectorAll(".power-source-e34-output tbody tr td")].slice(2).map((cell) => cell.textContent)).toEqual(["—", "—", "—", "—", "—"]);
+  });
+
   it("omits unselected E2 layout from results", () => {
     render(<PowerSourceCircuitResults group={resultGroup} activeItemId="family-power-source-circuit-classification" selectedEditions={["3"]} update={vi.fn()} />);
     expect(screen.queryByText("E2 輸出格式")).toBeNull();

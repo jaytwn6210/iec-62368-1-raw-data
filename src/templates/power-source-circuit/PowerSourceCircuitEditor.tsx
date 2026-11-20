@@ -4,9 +4,9 @@ import { SequentialInput, SequentialInputGroup, isDecimalInputValue } from "../.
 import { Badge, Button } from "../../components/ui";
 import { getTestItemDefinition } from "../../domain/catalog";
 import { audit } from "../../domain/model";
-import type { PowerSourceTable } from "../../domain/model";
+import type { MeasurementRow, PowerSourceTable } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
-import { calculateApparentPower, createPowerSourceRow, createPowerSourceTable, recalculatePowerSourceRow } from "./calculations";
+import { calculateApparentPower, classifyPowerSourceVa, createPowerSourceRow, createPowerSourceTable, findMaximumPowerSourceRow, powerSourceTimeSeconds, recalculatePowerSourceRow } from "./calculations";
 
 export function PowerSourceCircuitEditor({ group, activeItemId, update }: TemplateEditorProps) {
   const item = getTestItemDefinition(activeItemId);
@@ -100,18 +100,29 @@ export function PowerSourceCircuitEditor({ group, activeItemId, update }: Templa
   </div>;
 }
 
-export function PowerSourceCircuitResults({ group, activeItemId, selectedEditions }: TemplateEditorProps) {
+interface PowerSourceResultTable {
+  id: string;
+  source: string;
+  description: string;
+  rows: MeasurementRow[];
+}
+
+export function PowerSourceCircuitResults({ group, groups, activeItemId, selectedEditions }: TemplateEditorProps) {
   const item = getTestItemDefinition(activeItemId);
   if (!item) return null;
-  const tables = group.powerSourceTables ?? [{ id: group.id, source: group.eutDescription ?? "", description: group.description ?? "", rows: group.rows }];
-  const displayName = tables[0]?.source.trim() || group.eutDescription?.trim() || group.name;
+  const orderedRuns = [...(groups ?? [group])].filter((run) => !run.voidedAt).sort((a, b) => a.sortOrder - b.sortOrder);
+  const tables: PowerSourceResultTable[] = orderedRuns.flatMap((run) => {
+    const runTables = run.powerSourceTables ?? [{ id: run.id, source: run.eutDescription ?? "", description: run.description ?? "", rows: run.rows }];
+    return runTables.map((table, index) => ({ ...table, source: index === 0 ? table.source : "" }));
+  });
+  const displayName = group.powerSourceTables?.[0]?.source.trim() || group.eutDescription?.trim() || group.name;
   const showE2 = selectedEditions.includes("2");
   const sharedEditions = selectedEditions.filter((edition) => edition === "3" || edition === "4");
 
   return <div className="power-source-results">
     <div className="table-title">
       <div><h2>{displayName}</h2><p>{item.code} {item.name}</p></div>
-      <Badge tone="warning">輸出格式示範</Badge>
+      <Badge tone="warning">demo・不可用於合規判定</Badge>
     </div>
     <div className="power-source-layout-grid">
       {showE2 && <PowerSourceOutputCard title="E2 輸出格式" editions={["2"]}>
@@ -120,14 +131,22 @@ export function PowerSourceCircuitResults({ group, activeItemId, selectedEdition
             <th scope="col">Source</th><th scope="col">Description</th><th scope="col">Measurement</th>
             <th scope="col">Max Power after 3 s</th><th scope="col">Max Power after 5 s<sup>*)</sup></th><th scope="col">PS Classification</th>
           </tr></thead>
-          {tables.map((table) => <tbody key={table.id}>
-            <tr>
-              <td rowSpan={3}>{table.source.trim() || "—"}</td><td rowSpan={3}>{table.description.trim() || "—"}</td>
-              <th scope="row">Power (W)</th><td>—</td><td>—</td><td rowSpan={3}>—</td>
-            </tr>
-            <tr><th scope="row">V<sub>A</sub> (V)</th><td>—</td><td>—</td></tr>
-            <tr><th scope="row">I<sub>A</sub> (A)</th><td>—</td><td>—</td></tr>
-          </tbody>)}
+          {tables.map((table) => {
+            const maximum = findMaximumPowerSourceRow(table.rows);
+            const time = maximum ? powerSourceTimeSeconds(maximum.exactVa) : undefined;
+            const result = (column: 3 | 5, value: string) => !maximum ? "—" : time === column ? value : "--";
+            const volts = maximum?.row.voltsV?.trim() || "—";
+            const load = maximum?.row.loadA?.trim() || "—";
+            return <tbody key={table.id}>
+              <tr>
+                <td rowSpan={3}>{table.source.trim() || "--"}</td><td rowSpan={3}>{table.description.trim() || "—"}</td>
+                <th scope="row">Power (W)</th><td>{result(3, maximum?.displayVa ?? "")}</td><td>{result(5, maximum?.displayVa ?? "")}</td>
+                <td rowSpan={3}>{maximum ? classifyPowerSourceVa(maximum.exactVa) : "—"}</td>
+              </tr>
+              <tr><th scope="row">V<sub>A</sub> (V)</th><td>{result(3, volts)}</td><td>{result(5, volts)}</td></tr>
+              <tr><th scope="row">I<sub>A</sub> (A)</th><td>{result(3, load)}</td><td>{result(5, load)}</td></tr>
+            </tbody>;
+          })}
         </table>
       </PowerSourceOutputCard>}
       {sharedEditions.length > 0 && <PowerSourceOutputCard title="E3／E4 共用輸出格式" editions={sharedEditions}>
@@ -136,19 +155,19 @@ export function PowerSourceCircuitResults({ group, activeItemId, selectedEdition
             <th scope="col">Location</th><th scope="col">Operating and fault condition</th><th scope="col">Voltage (V)</th>
             <th scope="col">Current (A)</th><th scope="col">Max. Power<sup>1)</sup> (W)</th><th scope="col">Time (s)</th><th scope="col">PS class</th>
           </tr></thead>
-          <tbody>{tables.flatMap((table) => {
-            const filledRows = table.rows.filter((row) => row.voltsV?.trim() || row.loadA?.trim());
-            return (filledRows.length ? filledRows : [{ id: `${table.id}-empty`, sequence: 1, voltsV: "", loadA: "" }]).map((row) => <tr key={row.id}>
-              <td>—</td><td>—</td>
-              <td>{row.voltsV?.trim() && isDecimalInputValue(row.voltsV) ? row.voltsV : "—"}</td>
-              <td>{row.loadA?.trim() && isDecimalInputValue(row.loadA) ? row.loadA : "—"}</td>
-              <td>—</td><td>—</td><td>—</td>
-            </tr>);
+          <tbody>{tables.map((table) => {
+            const maximum = findMaximumPowerSourceRow(table.rows);
+            return <tr key={table.id}>
+              <td>{table.source.trim() || "--"}</td><td>{table.description.trim() || "—"}</td>
+              <td>{maximum?.row.voltsV?.trim() || "—"}</td><td>{maximum?.row.loadA?.trim() || "—"}</td>
+              <td>{maximum?.displayVa || "—"}</td><td>{maximum ? powerSourceTimeSeconds(maximum.exactVa) : "—"}</td>
+              <td>{maximum ? classifyPowerSourceVa(maximum.exactVa) : "—"}</td>
+            </tr>;
           })}</tbody>
         </table>
       </PowerSourceOutputCard>}
     </div>
-    <p className="precision-note">表格依使用者提供的 E2 與 E3／E4 範例設計。E3／E4 僅顯示已輸入的電壓與電流；其餘結果欄位、註腳、限制值及判定規則待正式資料確認，不可用於合規判定。</p>
+    <p className="precision-note">demo：依使用者提供的 VA 門檻顯示結果，使用完整精度判定、兩位小數進位顯示。此欄位尚未有正式 IEC 規則與 Word mapping，不可用於合規判定。</p>
   </div>;
 }
 

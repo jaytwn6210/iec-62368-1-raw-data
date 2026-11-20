@@ -6,7 +6,7 @@
 
 - `4.7 Direct plug-in equipment-moment test` 已具備完整 TEST RUN 表格、即時計算、PASS／FAIL 與 Word 欄位映射。
 - 兩個 `4.7 UL` 測項已具備相同 TEST RUN 操作、Model、固定 Plug pin 分組及卡尺量測示意圖；依 `B-A` 自動計算位移。Blade securement 保留 2.4 mm 判定，Input contacts 不顯示限制值及判定欄。Word mapping 待提供。
-- `6.2.2 Power source circuit classification` 的單一 TEST RUN 可新增多組獨立量測表格；第一組具備 Source，新增組直接從 Description 開始。每組均具備 6 列預設 Volts／Load、動態新增列與 VA 自動計算。VA 保存完整精度並以無條件進位顯示至小數第二位。計算結果頁依使用者提供的範例呈現 E2 與 E3／E4 輸出表格；僅 E3／E4 的 Voltage／Current 直接顯示同名原始輸入，其他欄位、限制值、判定及 Word mapping 待提供。
+- `6.2.2 Power source circuit classification` 的單一 TEST RUN 可新增多組獨立量測表格；第一組具備 Source，新增組直接從 Description 開始。每組均具備 6 列預設 Volts／Load、動態新增列與 VA 自動計算。VA 保存完整精度並以無條件進位顯示至小數第二位。計算結果頁依使用者提供的範例呈現 E2 與 E3／E4 輸出表格；依每組最大 VA 帶入 E2 與 E3／E4 欄位，並以使用者提供的門檻示範 PS1／PS2／PS3 判定；正式規則與 Word mapping 待提供。
 - 其餘 13 個測項已納入版本選擇、測項選擇、左側清單與獨立 TEST RUN 流程。
 - 其餘未取得測項欄位、公式、限制值與 Word 寫入位置的項目，編輯區顯示「模板待設計」，只呈現適用版本及來源備註，不建立推測性的計算或判定。
 

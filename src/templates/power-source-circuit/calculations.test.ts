@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateApparentPower, createInitialPowerSourceRows, createPowerSourceTable, recalculatePowerSourceRow } from "./calculations";
+import { calculateApparentPower, classifyPowerSourceVa, createInitialPowerSourceRows, createPowerSourceTable, findMaximumPowerSourceRow, powerSourceTimeSeconds, recalculatePowerSourceRow } from "./calculations";
 
 describe("power source circuit calculations", () => {
   it("multiplies Volts by Load while preserving full precision", () => {
@@ -16,6 +16,26 @@ describe("power source circuit calculations", () => {
   it("does not calculate incomplete or invalid values", () => {
     expect(calculateApparentPower("", "1").valid).toBe(false);
     expect(calculateApparentPower("invalid", "1").valid).toBe(false);
+  });
+
+  it("selects the maximum valid VA at full precision", () => {
+    const rows = [
+      { id: "invalid", sequence: 1, voltsV: "bad", loadA: "1" },
+      { id: "first", sequence: 2, voltsV: "15", loadA: "1" },
+      { id: "maximum", sequence: 3, voltsV: "15.0001", loadA: "1" },
+      { id: "negative", sequence: 4, voltsV: "-20", loadA: "1" },
+    ];
+    expect(findMaximumPowerSourceRow(rows)).toMatchObject({ row: { id: "maximum" }, exactVa: "15.0001", displayVa: "15.01" });
+    expect(findMaximumPowerSourceRow([{ id: "empty", sequence: 1, voltsV: "", loadA: "" }])).toBeUndefined();
+  });
+
+  it("uses the user-provided 15 and 100 VA boundaries without display rounding", () => {
+    expect(powerSourceTimeSeconds("15")).toBe(3);
+    expect(powerSourceTimeSeconds("15.0001")).toBe(5);
+    expect(classifyPowerSourceVa("15")).toBe("PS1");
+    expect(classifyPowerSourceVa("15.0001")).toBe("PS2");
+    expect(classifyPowerSourceVa("100")).toBe("PS2");
+    expect(classifyPowerSourceVa("100.0001")).toBe("PS3");
   });
 
   it("creates six empty rows and stores the exact result", () => {

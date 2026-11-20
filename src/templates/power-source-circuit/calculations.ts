@@ -29,6 +29,44 @@ export function calculateApparentPower(voltsV: string, loadA: string): ApparentP
   };
 }
 
+export interface MaximumPowerSourceRow {
+  row: MeasurementRow;
+  exactVa: string;
+  displayVa: string;
+}
+
+// The input VA value is compared at full precision. The two-decimal display is used only for output.
+export function findMaximumPowerSourceRow(rows: MeasurementRow[]): MaximumPowerSourceRow | undefined {
+  let maximum: MaximumPowerSourceRow | undefined;
+  for (const row of rows) {
+    const calculation = calculateApparentPower(row.voltsV ?? "", row.loadA ?? "");
+    if (!calculation.valid || compareDecimalValues(calculation.exactVa, "0") < 0) continue;
+    if (!maximum || compareDecimalValues(calculation.exactVa, maximum.exactVa) > 0) {
+      maximum = { row, exactVa: calculation.exactVa, displayVa: calculation.displayVa };
+    }
+  }
+  return maximum;
+}
+
+export function classifyPowerSourceVa(exactVa: string): "PS1" | "PS2" | "PS3" {
+  if (compareDecimalValues(exactVa, "15") <= 0) return "PS1";
+  return compareDecimalValues(exactVa, "100") <= 0 ? "PS2" : "PS3";
+}
+
+export function powerSourceTimeSeconds(exactVa: string): 3 | 5 {
+  return compareDecimalValues(exactVa, "15") <= 0 ? 3 : 5;
+}
+
+function compareDecimalValues(left: string, right: string): number {
+  const a = parseDecimal(left);
+  const b = parseDecimal(right);
+  if (!a || !b) throw new Error("Invalid decimal comparison");
+  const scale = Math.max(a.scale, b.scale);
+  const leftValue = a.coefficient * powerOfTen(scale - a.scale);
+  const rightValue = b.coefficient * powerOfTen(scale - b.scale);
+  return leftValue < rightValue ? -1 : leftValue > rightValue ? 1 : 0;
+}
+
 export function recalculatePowerSourceRow(row: MeasurementRow): MeasurementRow {
   const calculation = calculateApparentPower(row.voltsV ?? "", row.loadA ?? "");
   return { ...row, apparentPowerVa: calculation.exactVa };
