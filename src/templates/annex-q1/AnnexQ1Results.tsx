@@ -8,7 +8,19 @@ import { calculateApparentPower, compareDecimalValues, createPowerSourceRow, cre
 import { PowerSourceOutputCard } from "../power-source-circuit/PowerSourceCircuitEditor";
 
 type Q1InputField = "q1E2CurrentLimitA" | "q1E2PowerLimitVa" | "q1E34TimeS" | "q1E34CurrentLimitA" | "q1E34PowerLimitVa";
+type Q1LimitField = Exclude<Q1InputField, "q1E34TimeS">;
 type Q1ResultTable = PowerSourceTable & { runId: string; tableIndex: number };
+
+const DEFAULT_LIMITS: Record<Q1LimitField, string> = {
+  q1E2CurrentLimitA: "8",
+  q1E2PowerLimitVa: "100",
+  q1E34CurrentLimitA: "8",
+  q1E34PowerLimitVa: "8",
+};
+
+function resultLimitValue(table: Q1ResultTable, field: Q1LimitField): string {
+  return table[field] ?? table.rows[0]?.[field] ?? DEFAULT_LIMITS[field];
+}
 
 function maximumDecimal(rows: MeasurementRow[], field: "voltsV" | "loadA"): string {
   let maximum: string | undefined;
@@ -86,8 +98,8 @@ export function AnnexQ1Results({ group, groups, activeItemId, selectedEditions, 
     }, "measurement.result-row-created", group.id, "Annex Q.1：新增或恢復結果列"));
   }
 
-  function resultInput(table: Q1ResultTable, field: Exclude<Q1InputField, "q1E34TimeS">, label: string) {
-    const value = table[field] ?? table.rows[0]?.[field] ?? "8";
+  function resultInput(table: Q1ResultTable, field: Q1LimitField, label: string) {
+    const value = resultLimitValue(table, field);
     return <SequentialInput className="annex-q1-result-input" aria-label={label} aria-invalid={Boolean(value.trim() && !isDecimalInputValue(value))} isValidForAutoAdvance={isDecimalInputValue} inputMode="decimal" value={value} onChange={(event) => changeTable(table, { [field]: event.target.value }, "measurement.updated", `Annex Q.1：更新 ${field}`)} />;
   }
 
@@ -99,8 +111,8 @@ export function AnnexQ1Results({ group, groups, activeItemId, selectedEditions, 
     const power = maximumVa(table.rows);
     const currentLimitField = withTime ? "q1E34CurrentLimitA" : "q1E2CurrentLimitA";
     const powerLimitField = withTime ? "q1E34PowerLimitVa" : "q1E2PowerLimitVa";
-    const currentLimit = table[currentLimitField] ?? table.rows[0]?.[currentLimitField] ?? "8";
-    const powerLimit = table[powerLimitField] ?? table.rows[0]?.[powerLimitField] ?? "8";
+    const currentLimit = resultLimitValue(table, currentLimitField);
+    const powerLimit = resultLimitValue(table, powerLimitField);
     const reminder = currentLimitReminder(volts);
     const time = table.q1E34TimeS ?? table.rows[0]?.q1E34TimeS ?? "";
     return <tr key={`${table.runId}-${table.id}`}>
@@ -147,6 +159,6 @@ export function AnnexQ1Results({ group, groups, activeItemId, selectedEditions, 
         </SequentialInputGroup>
       </PowerSourceOutputCard>}
     </div>
-    <p className="precision-note">每組 Output Circuit 顯示一列；Uoc、Isc Meas. 與 S Meas. 分別取該組 Volts、Load、VA 的最大有效值。Time 選擇 5 或 60 秒，Limit 預設 8 且可修改；紅色表示超過目前限制。30 V &lt; Uoc ≤ 60 V 時顯示 150/Uoc 的 Isc 限值提醒。刪除結果列會保留量測資料。VA 以完整精度比較、兩位小數進位顯示；不可用於合規判定。</p>
+    <p className="precision-note">每組 Output Circuit 顯示一列；Uoc、Isc Meas. 與 S Meas. 分別取該組 Volts、Load、VA 的最大有效值。Time 選擇 5 或 60 秒；E2 S Limit 預設 100，其餘 Limit 預設 8，均可修改。紅色表示超過目前限制。30 V &lt; Uoc ≤ 60 V 時顯示 150/Uoc 的 Isc 限值提醒。刪除結果列會保留量測資料。VA 以完整精度比較、兩位小數進位顯示；不可用於合規判定。</p>
   </div>;
 }
