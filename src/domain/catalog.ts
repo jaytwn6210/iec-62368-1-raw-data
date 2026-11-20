@@ -91,17 +91,17 @@ export const TEST_CATALOG: TestItemDefinition[] = [
     revisions: shared("Annex B.2.5", "Input test (驗算)"),
   },
   {
-    id: "family-transformer-construction", code: "待確認", name: "Transformer Construction", chapter: "章節待確認",
+    id: "family-transformer-construction", code: "--", name: "Transformer Construction", chapter: "章節待確認",
     editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "awaiting_design", isDemo: true,
     revisions: shared("", "Transformer Construction", "來源未提供章節；E2、E3、E4 完全相同").map((revision) => ({ ...revision, needsReview: true })),
   },
   {
-    id: "family-insulation-requirements-5-4", code: "5.4.2.2 / 5.4.2.4 / 5.4.3", name: "5.4.2.2, 5.4.2.4 and 5.4.3", chapter: "章節待確認",
+    id: "family-insulation-requirements-5-4", code: "--", name: "Minimum Clearances/Creepage distance", chapter: "章節待確認",
     editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "awaiting_design", isDemo: true,
-    revisions: shared("", "5.4.2.2, 5.4.2.4 and 5.4.3", "來源將條款文字放在測試項目欄，正式名稱與章節待確認").map((revision) => ({ ...revision, needsReview: true })),
+    revisions: shared("", "Minimum Clearances/Creepage distance", "來源文字含 5.4.2.2、5.4.2.4、5.4.3；章節欄仍待確認").map((revision) => ({ ...revision, needsReview: true })),
   },
   {
-    id: "family-atx-formula", code: "待確認", name: "ATX Formula", chapter: "章節待確認",
+    id: "family-atx-formula", code: "--", name: "ATX Formula", chapter: "章節待確認",
     editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "awaiting_design", isDemo: true,
     revisions: shared("", "ATX Formula", "來源未提供章節；E2、E3、E4 完全相同").map((revision) => ({ ...revision, needsReview: true })),
   },

@@ -46,6 +46,15 @@ describe("provided test item catalog", () => {
     expect(item?.revisions.find((revision) => revision.edition === "4")?.tableVariant).toBe("E3-E4");
   });
 
+  it("shows placeholder codes and the supplied clearance test name", () => {
+    expect(TEST_CATALOG.find((item) => item.id === "family-transformer-construction")?.code).toBe("--");
+    expect(TEST_CATALOG.find((item) => item.id === "family-atx-formula")?.code).toBe("--");
+    const clearance = TEST_CATALOG.find((item) => item.id === "family-insulation-requirements-5-4");
+    expect(clearance?.code).toBe("--");
+    expect(clearance?.name).toBe("Minimum Clearances/Creepage distance");
+    expect(clearance?.revisions.map((revision) => revision.displayName)).toEqual(Array(3).fill("Minimum Clearances/Creepage distance"));
+  });
+
   it("starts the preview with one Test Run and twelve fixed UL rows", () => {
     const project = previewProject();
     expect(project.selectedTestItemIds).toEqual([]);
