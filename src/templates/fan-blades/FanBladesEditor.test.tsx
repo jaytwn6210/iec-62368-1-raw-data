@@ -91,6 +91,19 @@ describe("8.5.1 template", () => {
     expect(row.fanScore2Exact).toBeTruthy();
   });
 
+  it("copies the previous row's mass and radius when a new condition is entered", () => {
+    render(<Harness />);
+    fireEvent.change(screen.getByLabelText("Test Run 1 第 1 列 m (g)"), { target: { value: "49" } });
+    fireEvent.change(screen.getByLabelText("Test Run 1 第 1 列 r (mm)"), { target: { value: "32.5" } });
+    fireEvent.change(screen.getByLabelText("Test Run 1 第 2 列 Operating Condition"), { target: { value: "S" } });
+    expect((screen.getByLabelText("Test Run 1 第 2 列 m (g)") as HTMLInputElement).value).toBe("49");
+    expect((screen.getByLabelText("Test Run 1 第 2 列 r (mm)") as HTMLInputElement).value).toBe("32.5");
+    fireEvent.change(screen.getByLabelText("Test Run 1 第 2 列 m (g)"), { target: { value: "60" } });
+    fireEvent.change(screen.getByLabelText("Test Run 1 第 2 列 Operating Condition"), { target: { value: "S again" } });
+    expect((screen.getByLabelText("Test Run 1 第 2 列 m (g)") as HTMLInputElement).value).toBe("60");
+    expect((screen.getByLabelText("Test Run 1 第 2 列 r (mm)") as HTMLInputElement).value).toBe("32.5");
+  });
+
   it("aggregates every row of every active Test Run", () => {
     const project = newProject();
     const first = { id: uid(), name: "Test Run 1", sortOrder: 0, fanManufacturer: "Maker A", eutDescription: "Fan A", rows: [recalculateFanBladeRow({ ...createInitialFanBladeRows()[0], fanOperatingCondition: "S", fanMassG: "0", fanRadiusMm: "0", fanSpeedRpm: "1" })] };

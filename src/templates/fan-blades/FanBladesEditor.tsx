@@ -55,6 +55,16 @@ export function FanBladesEditor({ group, activeItemId, update }: TemplateEditorP
     replaceGroup({ ...group, rows }, "measurement.updated", `8.5.1：更新量測列 ${rowId}`);
   }
 
+  function updateOperatingCondition(row: MeasurementRow, index: number, value: string) {
+    const previous = group.rows[index - 1];
+    const copyFromPrevious = value.trim() && !(row.fanOperatingCondition ?? "").trim() && previous;
+    updateRow(row.id, {
+      fanOperatingCondition: value,
+      ...(copyFromPrevious && !(row.fanMassG ?? "").trim() ? { fanMassG: previous.fanMassG ?? "" } : {}),
+      ...(copyFromPrevious && !(row.fanRadiusMm ?? "").trim() ? { fanRadiusMm: previous.fanRadiusMm ?? "" } : {}),
+    });
+  }
+
   function numericInput(row: MeasurementRow, key: "fanMassG" | "fanRadiusMm" | "fanSpeedRpm", label: string) {
     const value = row[key] ?? "";
     const valid = !value.trim() || isFanDecimalInput(value);
@@ -71,7 +81,7 @@ export function FanBladesEditor({ group, activeItemId, update }: TemplateEditorP
         <tr className="fan-meta-row"><th>Model:</th><td colSpan={8}><Input aria-label="Model" value={group.eutDescription ?? ""} onChange={(event) => replaceGroup({ ...group, eutDescription: event.target.value }, "test-run.description-updated", "8.5.1：更新型號" )} /></td></tr>
         <FanBladeColumns withAction />
         {group.rows.map((row, index) => <tr key={row.id}>
-          <td><SequentialInput aria-label={`${group.name} 第 ${index + 1} 列 Operating Condition`} aria-invalid={Boolean(row.fanOperatingCondition?.trim() && !/^(N|S)$/i.test(row.fanOperatingCondition.trim()))} isValidForAutoAdvance={(value) => /^(N|S)$/i.test(value.trim())} value={row.fanOperatingCondition ?? ""} onChange={(event) => updateRow(row.id, { fanOperatingCondition: event.target.value })} /></td>
+          <td><SequentialInput aria-label={`${group.name} 第 ${index + 1} 列 Operating Condition`} aria-invalid={Boolean(row.fanOperatingCondition?.trim() && !/^(N|S)$/i.test(row.fanOperatingCondition.trim()))} isValidForAutoAdvance={(value) => /^(N|S)$/i.test(value.trim())} value={row.fanOperatingCondition ?? ""} onChange={(event) => updateOperatingCondition(row, index, event.target.value)} /></td>
           <td>{numericInput(row, "fanMassG", "m (g)")}</td>
           <td>{numericInput(row, "fanRadiusMm", "r (mm)")}</td>
           <td>{numericInput(row, "fanSpeedRpm", "N (r/min)")}</td>

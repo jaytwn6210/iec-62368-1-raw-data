@@ -11,11 +11,15 @@ describe("8.5.1 demo calculations", () => {
     expect(ms1.fanMsClassification).toBe("MS1");
     expect(ms2.fanMsClassification).toBe("MS2");
     expect(ms3.fanMsClassification).toBe("MS3");
+    expect(fanScore2Display(ms1)).toBe("--");
+    expect(fanScore2Display(ms2)).not.toBe("--");
+    expect(fanScore2Display(ms3)).not.toBe("--");
+    expect(fanScore2Display({ ...ms2, fanOperatingCondition: "N" })).not.toBe("--");
     const migrated = currentFanBladeRow({ ...ms1, fanCalculationVersion: "demo-6e-7-div-1000-v3", fanMsClassification: undefined });
     expect(migrated.fanMsClassification).toBe("MS1");
   });
 
-  it("uses the supplied K formula and displays -- for a normal-condition second score at or below one", () => {
+  it("uses the supplied K formula and hides the second score when the first is at or below one", () => {
     const result = recalculateFanBladeRow({ ...createFanBladeRow(1), fanOperatingCondition: "N", fanMassG: "1", fanRadiusMm: "1", fanSpeedRpm: "1" });
     expect(result.fanKExact).toBe("3/5000000000");
     expect(result.fanScore1Exact).toBe("800000003/12000000000000");
