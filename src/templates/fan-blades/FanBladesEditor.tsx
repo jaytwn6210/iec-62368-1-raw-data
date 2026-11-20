@@ -4,10 +4,10 @@ import { Button, Input } from "../../components/ui";
 import { SequentialInput, SequentialInputGroup, isDecimalInputValue } from "../../components/SequentialInput";
 import { audit, type MeasurementGroup, type MeasurementRow } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
-import { createFanBladeRow, currentFanBladeRow, displayExact, FAN_DEMO_RULE_VERSION, fanScore2Display, formatFanK, formatFanSpeed, recalculateFanBladeRow } from "./calculations";
+import { createFanBladeRow, currentFanBladeRow, FAN_DEMO_RULE_VERSION, fanScore2Display, formatFanK, formatFanScore, formatFanSpeed, recalculateFanBladeRow } from "./calculations";
 
 function calculated(value?: string) {
-  return value ? displayExact(value) : "—";
+  return value ? formatFanScore(value) : "—";
 }
 
 function isFanDecimalInput(value: string) {
@@ -34,7 +34,7 @@ function FanBladeValues({ row }: { row: MeasurementRow }) {
 }
 
 function DemoNote() {
-  return <p className="precision-note">附件提供的公式與分類條件標示為 demo／不可用於合規判定。K = (6 × 10⁻⁷ × mr²N²) / 1000；測試資料的 N 顯示原始輸入，結果的 N 與兩頁的 K 達千以上時顯示三位有效數並無條件進位。計算與分類仍使用完整精度。</p>;
+  return <p className="precision-note">附件提供的公式與分類條件標示為 demo／不可用於合規判定。K = (6 × 10⁻⁷ × mr²N²) / 1000；測試資料的 N 顯示原始輸入，K 與分式結果依數值大小無條件進位顯示。計算與分類仍使用完整精度。</p>;
 }
 
 export function FanBladesEditor({ group, activeItemId, update }: TemplateEditorProps) {

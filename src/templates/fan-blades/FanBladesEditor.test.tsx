@@ -102,6 +102,6 @@ describe("8.5.1 template", () => {
     expect(row.fanMassG).toBe("49");
     expect(row.fanKExact).toBe("1280134947/3125000");
     expect(row.fanMsClassification).toBe("MS1");
-    expect(screen.getByText("409.643183")).toBeTruthy();
+    expect(screen.getByText("410")).toBeTruthy();
   });
 });

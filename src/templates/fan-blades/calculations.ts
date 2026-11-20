@@ -61,6 +61,19 @@ function compact(value: Rational): string {
   }
 }
 
+function formatCalculated(value: Rational): string {
+  if (value.numerator >= value.denominator * 1000n) return compact(value);
+  if (value.numerator === 0n) return "0";
+  const places = value.numerator < value.denominator
+    ? 2
+    : 3 - (value.numerator / value.denominator).toString().length;
+  const scale = 10n ** BigInt(places);
+  const rounded = (value.numerator * scale + value.denominator - 1n) / value.denominator;
+  const whole = rounded / scale;
+  const fraction = (rounded % scale).toString().padStart(places, "0").replace(/0+$/, "");
+  return fraction ? `${whole}.${fraction}` : whole.toString();
+}
+
 export function formatFanSpeed(raw: string): string {
   const value = decimal(raw);
   return value ? value.numerator >= value.denominator * 1000n ? compact(value) : raw : raw;
@@ -68,7 +81,12 @@ export function formatFanSpeed(raw: string): string {
 
 export function formatFanK(raw: string): string {
   const value = parseExact(raw);
-  return value ? compact(value) : "—";
+  return value ? formatCalculated(value) : "—";
+}
+
+export function formatFanScore(raw: string): string {
+  const value = parseExact(raw);
+  return value ? formatCalculated(value) : "—";
 }
 
 export function displayExact(raw: string, places = 6): string {
@@ -118,5 +136,5 @@ export function fanScore2Display(row: MeasurementRow): string {
   const [numerator, denominator] = row.fanScore2Exact.split("/").map(BigInt);
   return row.fanOperatingCondition?.trim().toUpperCase() === "N" && numerator <= denominator
     ? "--"
-    : displayExact(row.fanScore2Exact);
+    : formatFanScore(row.fanScore2Exact);
 }

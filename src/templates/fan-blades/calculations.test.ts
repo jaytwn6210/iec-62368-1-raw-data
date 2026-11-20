@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createFanBladeRow, currentFanBladeRow, displayExact, FAN_DEMO_RULE_VERSION, fanScore2Display, formatFanK, formatFanSpeed, recalculateFanBladeRow } from "./calculations";
+import { createFanBladeRow, currentFanBladeRow, FAN_DEMO_RULE_VERSION, fanScore2Display, formatFanK, formatFanScore, formatFanSpeed, recalculateFanBladeRow } from "./calculations";
 
 describe("8.5.1 demo calculations", () => {
   it("keeps full precision and compares exact thresholds", () => {
@@ -18,18 +18,19 @@ describe("8.5.1 demo calculations", () => {
     expect(result.fanKExact).toBe("3/5000000000");
     expect(result.fanScore1Exact).toBe("800000003/12000000000000");
     expect(fanScore2Display(result)).toBe("--");
-    expect(displayExact(result.fanScore1Exact!)).toBe("0.000067");
+    expect(formatFanScore(result.fanScore1Exact!)).toBe("0.01");
   });
 
   it("divides K by 1000 before scoring and keeps compact speed formatting", () => {
     const row = recalculateFanBladeRow({ ...createFanBladeRow(1), fanOperatingCondition: "N", fanMassG: "49", fanRadiusMm: "32.5", fanSpeedRpm: "3632" });
     expect(row.fanKExact).toBe("1280134947/3125000");
-    expect(formatFanK(row.fanKExact!)).toBe("409.643183");
-    expect(displayExact(row.fanScore1Exact!)).toBe("0.412818");
+    expect(formatFanK(row.fanKExact!)).toBe("410");
+    expect(formatFanScore(row.fanScore1Exact!)).toBe("0.42");
     expect(fanScore2Display(row)).toBe("--");
     expect(row.fanMsClassification).toBe("MS1");
     expect(formatFanSpeed("3632")).toBe("3.64 k");
     expect(formatFanSpeed("1000")).toBe("1.00 k");
+    expect(formatFanSpeed("1001")).toBe("1.01 k");
     expect(formatFanSpeed("999")).toBe("999");
     expect(formatFanSpeed("999999")).toBe("1.00 M");
     const legacy = { ...row, fanCalculationVersion: "demo-6e-7-v2", fanKExact: "1280134947/3125", fanMsClassification: "MS3" as const };
@@ -37,6 +38,16 @@ describe("8.5.1 demo calculations", () => {
     expect(migrated.fanKExact).toBe(row.fanKExact);
     expect(migrated.fanMsClassification).toBe("MS1");
     expect(migrated.fanCalculationVersion).toBe(FAN_DEMO_RULE_VERSION);
+  });
+
+  it("rounds calculated cells upward using the requested display precision", () => {
+    expect(formatFanK("4091/10")).toBe("410");
+    expect(formatFanK("3212/100")).toBe("32.2");
+    expect(formatFanK("1222/100")).toBe("12.3");
+    expect(formatFanK("1234/1000")).toBe("1.24");
+    expect(formatFanScore("4121/10000")).toBe("0.42");
+    expect(formatFanK("1000/1")).toBe("1.00 k");
+    expect(formatFanK("1001/1")).toBe("1.01 k");
   });
 
   it("does not produce stale results from missing or invalid input", () => {
