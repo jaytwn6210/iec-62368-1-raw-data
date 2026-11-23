@@ -77,9 +77,19 @@ describe("AnnexQ1Results", () => {
     const e34 = [...container.querySelectorAll(".annex-q1-e34-output tbody tr")];
     expect(e2).toHaveLength(2);
     expect(e34).toHaveLength(2);
-    expect([...e2[0].querySelectorAll("td")].slice(0, 7).map((cell) => cell.textContent)).toEqual(["LPS output", "Normal", "3.3", "2", "", "6.40", ""]);
-    expect([...e2[1].querySelectorAll("td")].slice(0, 7).map((cell) => cell.textContent)).toEqual(["--", "Short", "5", "3", "", "14.70", ""]);
-    expect(e34[0].textContent).toContain("6.40");
+    expect([...e2[0].querySelectorAll("td")].slice(0, 7).map((cell) => cell.textContent)).toEqual(["LPS output", "Normal", "3.3", "2", "", "6.4", ""]);
+    expect([...e2[1].querySelectorAll("td")].slice(0, 7).map((cell) => cell.textContent)).toEqual(["--", "Short", "5", "3", "", "14.7", ""]);
+    expect(e34[0].textContent).toContain("6.4");
+  });
+
+  it("uses the test-data VA display rule in both edition result tables", () => {
+    const { container, rerender } = render(<ResultHarness firstVolts="60.50" firstLoad="1" />);
+    expect(container.querySelector(".annex-q1-e2-output tbody tr td:nth-child(6)")?.textContent).toBe("60.5");
+    expect(container.querySelector(".annex-q1-e34-output tbody tr td:nth-child(7)")?.textContent).toBe("60.5");
+
+    rerender(<ResultHarness key="large" firstVolts="999.9" firstLoad="1" />);
+    expect(container.querySelector(".annex-q1-e2-output tbody tr td:nth-child(6)")?.textContent).toBe("1000");
+    expect(container.querySelector(".annex-q1-e34-output tbody tr td:nth-child(7)")?.textContent).toBe("1000");
   });
 
   it("stores user-entered limits and time on the source table", () => {
@@ -131,7 +141,7 @@ describe("AnnexQ1Results", () => {
     const { container } = render(<ResultHarness firstVolts="60.01" firstLoad="9" />);
     const e2 = container.querySelector(".annex-q1-e2-output tbody tr")!;
     const e34 = container.querySelector(".annex-q1-e34-output tbody tr")!;
-    expect([...e2.querySelectorAll(".annex-q1-over-limit")].map((cell) => cell.textContent)).toEqual(["60.01", "9", "540.09"]);
+    expect([...e2.querySelectorAll(".annex-q1-over-limit")].map((cell) => cell.textContent)).toEqual(["60.01", "9", "541"]);
     expect(e34.querySelectorAll(".annex-q1-over-limit")).toHaveLength(3);
     expect(container.querySelectorAll(".annex-q1-fail-notice")).toHaveLength(2);
     fireEvent.change(screen.getByLabelText("E2 第 1 組 Isc Limit (A)"), { target: { value: "9" } });
