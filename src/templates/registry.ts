@@ -10,6 +10,7 @@ import { FanBladesEditor, FanBladesResults } from "./fan-blades/FanBladesEditor"
 import { createInitialFanBladeRows } from "./fan-blades/calculations";
 import { ClearanceEditor } from "./clearance/ClearanceEditor";
 import { createInitialClearanceRows } from "./clearance/table-data";
+import { AtxFormulaEditor, AtxFormulaResults } from "./atx-formula/AtxFormulaEditor";
 
 // 各章節可在獨立目錄完成後，僅於此處註冊到共用工作區。
 export const TEMPLATE_REGISTRY: Record<string, TestTemplateModule> = {
@@ -60,5 +61,11 @@ export const TEMPLATE_REGISTRY: Record<string, TestTemplateModule> = {
     familyId: "family-transformer-construction",
     editor: ClearanceEditor,
     createInitialRows: createInitialClearanceRows,
+  },
+  "family-atx-formula": {
+    familyId: "family-atx-formula",
+    editor: AtxFormulaEditor,
+    resultEditor: AtxFormulaResults,
+    createInitialRows: () => [],
   },
 };

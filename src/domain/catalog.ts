@@ -102,8 +102,8 @@ export const TEST_CATALOG: TestItemDefinition[] = [
   },
   {
     id: "family-atx-formula", code: "--", name: "ATX Formula", chapter: "章節待確認",
-    editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "awaiting_design", isDemo: true,
-    revisions: shared("", "ATX Formula", "來源未提供章節；E2、E3、E4 完全相同").map((revision) => ({ ...revision, needsReview: true })),
+    editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
+    revisions: shared("", "ATX Formula", "來源未提供章節；固定五路輸出與示範計算，E2、E3、E4 完全相同").map((revision) => ({ ...revision, needsReview: true })),
   },
 ];
 

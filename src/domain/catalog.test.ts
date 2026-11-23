@@ -23,6 +23,7 @@ describe("provided test item catalog", () => {
       "family-annex-q1",
       "family-transformer-construction",
       "family-insulation-requirements-5-4",
+      "family-atx-formula",
     ]);
   });
 

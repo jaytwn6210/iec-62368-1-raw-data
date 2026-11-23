@@ -10,6 +10,7 @@
 - `Annex Q.1 Limited power source` 選取時建立預設 Test Run 1，沿用 6.2.2 的量測輸入版面，資料頁欄名為 Output Circuit／Components，數值量測欄保留 1000 ms 延遲自動跳欄。資料頁 VA 與結果頁 E2、E3／E4 的 S Meas. 顯示均採共用十進位精確有效數格式，原始值及完整精度 VA 保留；其他欄位沿用現有顯示規則。結果頁依使用者提供的 Q.1 二版、三四版圖片，分別呈現 E2 與 E3／E4 欄位；每組 Output Circuit 在各版結果表顯示一列。Output Circuit／Components 或 Condition 對應表格來源欄位；Uoc、Isc Meas.、S Meas. 分別取該組 Volts、Load、VA 的最大有效值。E3／E4 的 Time 為 5／60 秒選單，未選及舊快照的其他值以提示色顯示，選定後恢復白底；舊值保留顯示供改選。E2 與 E3／E4 的 S Limit 預設顯示 100，Isc Limit 預設顯示 8，仍可個別修改。Uoc 大於 60 V，或 Isc／S 的 Meas. 大於目前 Limit 時，對應量測欄標紅；任一可見列標紅時，僅在所屬版本的表格標題顯示 demo Fail 提示，修改數值或 Limit、隱藏失敗列後即時更新。30 V < Uoc ≤ 60 V 時，在該列 Isc Limit 旁顯示 150/Uoc 計算提醒，不自動覆蓋使用者輸入值。刪除只隱藏所選版本的結果列並保留量測資料；新增會先恢復隱藏列，若無隱藏列則新增一組 Output Circuit。這些規則為使用者提供的示範條件，不作正式合規判定；Word mapping 待提供。
 - `8.5.1 Mechanical energy source classifications (Fan blades)` 已依使用者附件建立 Manufacturer／Model 與量測表格。資料頁預設兩列並在表格下置中顯示風扇軸心至扇葉邊緣的半徑測量示意圖；Operating Condition 為自由輸入文字，不依內容改變背景色。資料頁採便於輸入的欄位樣式，刪除欄沿用 4.7 外觀；結果頁按附件原表格的欄位、灰底、邊框與列高呈現，多組 Test Run 僅重複 Manufacturer／Model 表頭，不顯示額外的 Test Run 標題列；第三列起空白佔位列不列入結果，有輸入的追加列仍列入。測試資料頁的 N 顯示原始輸入，結果頁的 N 達千以上沿用三位有效數的 k／M 縮寫；兩頁的 K 與分式結果小於 1 時向上進位至小數第二位，1 至 999 時向上進位至三位有效數，達千以上時以千進位縮寫呈現。原始輸入與完整精度結果均保留。K 依新附件改為 `(6 × 10⁻⁷ × mr²N²) / 1000`。第二列起最左欄由空白開始輸入時，空白的 m／r 自上一列帶入且不覆寫已有數值；Operating Condition 為 N（不分大小寫）且第一分式完整精度值 ≤ 1 時，第二分式顯示 `--`；其他條件有計算值時顯示數值。提供增刪列及附件指定算式的示範計算。兩個分式可計算時，不論 Operating Condition 是否填寫，依第一式 ≤ 1、第一式 > 1 且第二式 ≤ 1、第二式 > 1 分別判 MS1、MS2、MS3。分類僅為 demo／不可用於合規判定；正式逐版規則與 Word mapping 待提供。
 - `Minimum Clearances/Creepage distance` 已依附件建立八欄、28 列的測試資料表格。各欄保存原始文字；支援從 Word 複製單欄或多欄表格，從選取的儲存格貼入，超出現有列數時自動增加行。可手動增加行；計算、判定及 Word 匯出映射待提供。
+- `ATX Formula` 固定 3.3 Vdc、5 Vdc、12 V、−12 Vdc、5 Vsb 五路及 3.3 Vdc／5 Vdc 共用瓦數條件。七個輸入完整且有效後才產生 A／B／C 三組唯讀結果與參考值；計算電流向上進位至小數第 2 位，再以顯示電流計算瓦數。結果儲存格可圈選複製至 Word 表格。這是 demo 配置計算，正式條款與合規規則待提供。
 - 其餘測項已納入版本選擇、測項選擇、左側清單與獨立 TEST RUN 流程。
 - 其餘未取得測項欄位、公式、限制值與 Word 寫入位置的項目，編輯區顯示「模板待設計」，只呈現適用版本及來源備註，不建立推測性的計算或判定。
 
@@ -33,7 +34,7 @@
 | Input test (驗算) | E2／E3／E4 | 共用 |
 | Transformer Construction | E2／E3／E4 | 已套用八欄量測表格、28 列及 Word 貼上；來源未提供條款，待確認 |
 | Minimum Clearances/Creepage distance | E2／E3／E4 | 八欄量測表格與 Word 貼上已建立；對應 5.4.2.2／5.4.2.4／5.4.3，章節欄位待確認 |
-| ATX Formula | E2／E3／E4 | 來源未提供條款，待確認 |
+| ATX Formula | E2／E3／E4 | 固定五路輸出與 A／B／C 示範計算已建立；來源未提供條款，待確認 |
 
 ## 後續新增單一測項模板
 

@@ -2,6 +2,40 @@ export type Edition = "2" | "3" | "4";
 export type SharingMode = "shared_method" | "shared_raw_separate_evaluation" | "edition_specific";
 export type TemplateStatus = "implemented" | "layout_ready" | "awaiting_design";
 
+export type AtxRail = "v33" | "v5" | "v12" | "vNeg12" | "v5Vsb";
+
+export interface AtxFormulaInputs {
+  current33A: string;
+  current5A: string;
+  current12A: string;
+  currentNeg12A: string;
+  current5VsbA: string;
+  totalPowerW: string;
+  combinedPowerW: string;
+}
+
+export interface AtxConditionResult {
+  id: "A" | "B" | "C";
+  primaryRail: AtxRail;
+  currentsA: Record<AtxRail, string>;
+  exactCurrentsA: Record<AtxRail, string>;
+  combinedPowerW: string;
+  totalPowerW: string;
+  warnings: string[];
+}
+
+export interface AtxFormulaResult {
+  ruleVersion: string;
+  inputSnapshot: AtxFormulaInputs;
+  generatedAt: string;
+  conditions: AtxConditionResult[];
+}
+
+export interface AtxFormulaData {
+  inputs: AtxFormulaInputs;
+  result?: AtxFormulaResult;
+}
+
 export interface TestItemRevisionDefinition {
   edition: Edition;
   clause: string;
@@ -88,6 +122,7 @@ export interface PowerSourceTable {
 export interface MeasurementGroup {
   id: string;
   name: string;
+  atxFormula?: AtxFormulaData;
   fanManufacturer?: string;
   eutDescription?: string;
   description?: string;
