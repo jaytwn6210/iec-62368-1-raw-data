@@ -38,9 +38,9 @@ export const TEST_CATALOG: TestItemDefinition[] = [
     ],
   },
   {
-    id: "family-mechanical-energy-fan-blades", code: "8.5.1", name: "Mechanical energy source classifications (Fan blades)", chapter: "8.5.1",
+    id: "family-mechanical-energy-fan-blades", code: "8.5.1", name: "Mechanical energy source classifications (Plastic Fan)", chapter: "8.5.1",
     editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
-    revisions: shared("8.5.1", "Mechanical energy source classifications (Fan blades)", "附件提供表格與示範公式；未取得正式審核規則，不可用於合規判定"),
+    revisions: shared("8.5.1", "Mechanical energy source classifications (Plastic Fan)", "附件提供表格與示範公式；未取得正式審核規則，不可用於合規判定"),
   },
   {
     id: "family-rack-mounting", code: "8.11", name: "Mounting means for rack mounted equipment", chapter: "8.11",

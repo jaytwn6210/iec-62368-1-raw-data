@@ -37,6 +37,7 @@ function LegacyResultsHarness() {
 describe("8.5.1 template", () => {
   it("edits metadata and rows, then saves raw values and exact results", () => {
     render(<Harness />);
+    expect(screen.getByText("8.5.1 Mechanical energy source classifications (Plastic Fan)")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Manufacturer of Fan"), { target: { value: "Maker A" } });
     fireEvent.change(screen.getByLabelText("Model"), { target: { value: "Fan X" } });
     fireEvent.change(screen.getByLabelText("Test Run 1 第 1 列 Operating Condition"), { target: { value: "S" } });

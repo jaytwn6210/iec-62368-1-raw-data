@@ -52,6 +52,9 @@ describe("provided test item catalog", () => {
   it("shows placeholder codes and the supplied clearance test name", () => {
     expect(TEST_CATALOG.find((item) => item.id === "family-transformer-construction")?.code).toBe("--");
     expect(TEST_CATALOG.find((item) => item.id === "family-atx-formula")?.code).toBe("--");
+    const plasticFan = TEST_CATALOG.find((item) => item.id === "family-mechanical-energy-fan-blades");
+    expect(plasticFan?.name).toBe("Mechanical energy source classifications (Plastic Fan)");
+    expect(plasticFan?.revisions.map((revision) => revision.displayName)).toEqual(Array(3).fill(plasticFan?.name));
     const clearance = TEST_CATALOG.find((item) => item.id === "family-insulation-requirements-5-4");
     expect(clearance?.code).toBe("--");
     expect(clearance?.name).toBe("Minimum Clearances/Creepage distance");

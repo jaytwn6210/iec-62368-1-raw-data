@@ -79,7 +79,7 @@ export function FanBladesEditor({ group, activeItemId, update }: TemplateEditorP
   }
 
   return <div className="fan-blades-editor">
-    <div className="table-title"><div><h2>{group.name}</h2><p>8.5.1 Mechanical energy source classifications (Fan blades)</p></div></div>
+    <div className="table-title"><div><h2>{group.name}</h2><p>8.5.1 Mechanical energy source classifications (Plastic Fan)</p></div></div>
     <div className="fan-table-wrap"><SequentialInputGroup>
       <table className="fan-table fan-data-table"><colgroup><col className="fan-col-condition" /><col className="fan-col-mass" /><col className="fan-col-radius" /><col className="fan-col-speed" /><col className="fan-col-k" /><col className="fan-col-score" /><col className="fan-col-score" /><col className="fan-col-classification" /><col className="fan-col-action" /></colgroup><tbody>
         <tr className="fan-meta-row"><th>Manufacturer of Fan:</th><td colSpan={8}><Input aria-label="Manufacturer of Fan" value={group.fanManufacturer ?? ""} onChange={(event) => replaceGroup({ ...group, fanManufacturer: event.target.value }, "test-run.manufacturer-updated", "8.5.1：更新風扇製造商" )} /></td></tr>
