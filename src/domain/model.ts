@@ -3,6 +3,8 @@ export type SharingMode = "shared_method" | "shared_raw_separate_evaluation" | "
 export type TemplateStatus = "implemented" | "layout_ready" | "awaiting_design";
 
 export type AtxRail = "v33" | "v5" | "v12" | "vNeg12" | "v5Vsb";
+export type AtxConditionId = "A" | "B" | "C";
+export type AtxCurrentOverrides = Partial<Record<AtxConditionId, Partial<Record<AtxRail, string>>>>;
 
 export interface AtxFormulaInputs {
   current33A: string;
@@ -27,12 +29,14 @@ export interface AtxConditionResult {
 export interface AtxFormulaResult {
   ruleVersion: string;
   inputSnapshot: AtxFormulaInputs;
+  currentOverrides?: AtxCurrentOverrides;
   generatedAt: string;
   conditions: AtxConditionResult[];
 }
 
 export interface AtxFormulaData {
   inputs: AtxFormulaInputs;
+  currentOverrides?: AtxCurrentOverrides;
   result?: AtxFormulaResult;
 }
 

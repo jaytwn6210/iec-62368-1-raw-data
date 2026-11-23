@@ -5,6 +5,7 @@ import { audit, duplicateMeasurementGroup, newProject, previewProject, uid, type
 import { deserializeProject, loadProject, saveProject, serializeProject } from "./data/project-store";
 import { Badge, Button, EmptyState, Input } from "./components/ui";
 import { TEMPLATE_REGISTRY } from "./templates/registry";
+import { atxInputError } from "./templates/atx-formula/calculations";
 import { MainPageTemplate, type WorkspaceTab } from "./layouts/MainPageTemplate";
 import { WordExportPanel } from "./word-export/WordExportPanel";
 
@@ -13,7 +14,7 @@ type View = "editions" | "items" | "workspace";
 
 export function selectTestItem(state: ProjectState, item: TestItemDefinition): ProjectState {
   const existing = state.groupsByTestItem[item.id];
-  const createDefault = (item.id === "family-annex-q1" || item.id === "family-mechanical-energy-fan-blades" || item.id === "family-insulation-requirements-5-4" || item.id === "family-transformer-construction") && (!existing || existing.length === 0);
+  const createDefault = (item.id === "family-annex-q1" || item.id === "family-mechanical-energy-fan-blades" || item.id === "family-insulation-requirements-5-4" || item.id === "family-transformer-construction" || item.id === "family-atx-formula") && (!existing || existing.length === 0);
   const firstRun: MeasurementGroup | undefined = createDefault ? {
     id: uid(), name: "Test Run 1", sortOrder: 0,
     rows: TEMPLATE_REGISTRY[item.id]?.createInitialRows?.() ?? [],
@@ -173,7 +174,13 @@ export function GroupSidebar({ project, activeItemId, groups, update }: { projec
   function duplicate(group: MeasurementGroup) { const copy = duplicateMeasurementGroup(group, `${group.name} 副本`, active.length); replace([...groups, copy], "group.duplicated", copy.id, `複製自 ${group.id}`); update((state) => ({ ...state, activeGroupId: copy.id })); }
   function move(group: MeasurementGroup, delta: number) { const ordered = [...active].sort((a, b) => a.sortOrder - b.sortOrder); const index = ordered.findIndex((g) => g.id === group.id); const target = ordered[index + delta]; if (!target) return; replace(groups.map((g) => g.id === group.id ? { ...g, sortOrder: target.sortOrder } : g.id === target.id ? { ...g, sortOrder: group.sortOrder } : g), "group.reordered", group.id, delta < 0 ? "上移" : "下移"); }
   function deleteGroup(group: MeasurementGroup) { if (!confirm(`確定刪除「${group.eutDescription?.trim() || group.name}」？`)) return; const now = new Date().toISOString(); replace(groups.map((g) => g.id === group.id ? { ...g, voidedAt: now, voidedBy: "目前使用者", voidReason: "使用者刪除" } : g), "group.deleted", group.id, "使用者刪除"); update((state) => ({ ...state, activeGroupId: active.find((g) => g.id !== group.id)?.id })); }
-  return <aside ref={sidebarRef} className="secondary-sidebar"><div className="sidebar-heading"><span>{activeItem?.groupLabel ?? "資料組"}</span><Badge tone="muted">{active.length}</Badge></div><div className="batch-add"><Input type="number" min={1} max={50} value={count} onChange={(e) => setCount(Number(e.target.value))} /><Button onClick={add}><Plus size={15} />新增</Button></div><div className="group-list">{active.sort((a, b) => a.sortOrder - b.sortOrder).map((group) => <div className={`group-row ${project.activeGroupId === group.id ? "active" : ""}`} key={group.id}><button className="group-select" onClick={() => update((state) => ({ ...state, activeGroupId: group.id }))}><GripVertical size={14} /><span>{group.eutDescription?.trim() || group.name}</span><small>{measurementRowCount(group)} 列</small></button><details><summary><MoreHorizontal size={15} /></summary><div className="context-menu" onClick={(event) => { if ((event.target as Element).closest("button")) (event.currentTarget.closest("details") as HTMLDetailsElement).open = false; }}><button onClick={() => rename(group)}>重新命名</button><button onClick={() => duplicate(group)}><Copy size={13} />複製</button><button onClick={() => move(group, -1)}>上移</button><button onClick={() => move(group, 1)}>下移</button><button className="danger" onClick={() => deleteGroup(group)}><Trash2 size={13} />刪除</button></div></details></div>)}</div>{groups.some((g) => g.voidedAt) && <div className="void-summary"><Archive size={14} />已刪除 {groups.filter((g) => g.voidedAt).length} 組（保留稽核紀錄）</div>}</aside>;
+  function displayName(group: MeasurementGroup) {
+    const total = group.atxFormula?.inputs.totalPowerW?.trim();
+    return activeItemId === "family-atx-formula" && total && !atxInputError("totalPowerW", total)
+      ? `${group.name} · ${total} W`
+      : group.eutDescription?.trim() || group.name;
+  }
+  return <aside ref={sidebarRef} className="secondary-sidebar"><div className="sidebar-heading"><span>{activeItem?.groupLabel ?? "資料組"}</span><Badge tone="muted">{active.length}</Badge></div><div className="batch-add"><Input type="number" min={1} max={50} value={count} onChange={(e) => setCount(Number(e.target.value))} /><Button onClick={add}><Plus size={15} />新增</Button></div><div className="group-list">{active.sort((a, b) => a.sortOrder - b.sortOrder).map((group) => <div className={`group-row ${project.activeGroupId === group.id ? "active" : ""}`} key={group.id}><button className="group-select" onClick={() => update((state) => ({ ...state, activeGroupId: group.id }))}><GripVertical size={14} /><span>{displayName(group)}</span><small>{measurementRowCount(group)} 列</small></button><details><summary><MoreHorizontal size={15} /></summary><div className="context-menu" onClick={(event) => { if ((event.target as Element).closest("button")) (event.currentTarget.closest("details") as HTMLDetailsElement).open = false; }}><button onClick={() => rename(group)}>重新命名</button><button onClick={() => duplicate(group)}><Copy size={13} />複製</button><button onClick={() => move(group, -1)}>上移</button><button onClick={() => move(group, 1)}>下移</button><button className="danger" onClick={() => deleteGroup(group)}><Trash2 size={13} />刪除</button></div></details></div>)}</div>{groups.some((g) => g.voidedAt) && <div className="void-summary"><Archive size={14} />已刪除 {groups.filter((g) => g.voidedAt).length} 組（保留稽核紀錄）</div>}</aside>;
 }
 
 function measurementRowCount(group: MeasurementGroup) {

@@ -55,4 +55,20 @@ describe("ATX Formula editor", () => {
     expect(data["text/plain"]).toBe("25\t13.5\t69.5\r\n7.58\t25\t69.5");
     expect(data["text/html"]).toContain("<table>");
   });
+
+  it("lets users adjust calculated currents and restore a selected formula", () => {
+    render(<Harness />);
+    fillExample();
+    const current = screen.getByRole("textbox", { name: "Condition B 3.3 Vdc 電流 (A)" });
+    fireEvent.change(current, { target: { value: "7.5" } });
+    let saved = deserializeProject(screen.getByTestId("snapshot").textContent!).groupsByTestItem[familyId][0].atxFormula!;
+    expect(saved.currentOverrides?.B?.v33).toBe("7.5");
+    expect(saved.result?.conditions[1].combinedPowerW).toBe("149.75");
+    expect(saved.result?.conditions[1].totalPowerW).toBe("999.85");
+    fireEvent.mouseDown(current.closest("td")!);
+    fireEvent.click(screen.getByRole("button", { name: "恢復所選電流的公式" }));
+    saved = deserializeProject(screen.getByTestId("snapshot").textContent!).groupsByTestItem[familyId][0].atxFormula!;
+    expect(saved.currentOverrides?.B?.v33).toBeUndefined();
+    expect(saved.result?.conditions[1].currentsA.v33).toBe("7.58");
+  });
 });

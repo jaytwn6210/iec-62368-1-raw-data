@@ -36,4 +36,25 @@ describe("ATX Formula example", () => {
     const impossible = calculateAtx({ ...example, combinedPowerW: "50" }, "now")!;
     expect(impossible.conditions[0].warnings.some((message) => message.includes("3.3 Vdc + 5 Vdc"))).toBe(true);
   });
+
+  it("fills Condition C from 5 Vsb, then -12 Vdc, then 3.3 Vdc", () => {
+    const inputs = { ...example, current33A: "12", current5A: "12", current12A: "15", totalPowerW: "200", combinedPowerW: "65" };
+    const c = calculateAtx(inputs, "now")!.conditions[2];
+    expect([c.currentsA.v12, c.currentsA.v5Vsb, c.currentsA.vNeg12, c.currentsA.v33, c.currentsA.v5, c.totalPowerW]).toEqual(["15", "2.5", "0.3", "1.19", "0", "200.027"]);
+    const firstOnly = calculateAtx({ ...inputs, totalPowerW: "190" }, "now")!.conditions[2];
+    expect([firstOnly.currentsA.v5Vsb, firstOnly.currentsA.vNeg12, firstOnly.currentsA.v33]).toEqual(["2", "0", "0"]);
+    const insufficient = calculateAtx({ ...inputs, totalPowerW: "300" }, "now")!.conditions[2];
+    expect(insufficient.warnings.some((warning) => warning.includes("仍不足"))).toBe(true);
+  });
+
+  it("recalculates totals and references from manual current overrides", () => {
+    const result = calculateAtx(example, "now", { A: { v12: "7" }, B: { v33: "10" } })!;
+    expect(result.conditions[0].totalPowerW).toBe("250.1");
+    expect(result.conditions[1].combinedPowerW).toBe("158");
+    expect(result.conditions[1].warnings.some((warning) => warning.includes("3.3 Vdc + 5 Vdc"))).toBe(true);
+    expect(result.currentOverrides?.A?.v12).toBe("7");
+    const incomplete = calculateAtx(example, "now", { A: { v12: "" } })!;
+    expect(incomplete.conditions[0].totalPowerW).toBe("");
+    expect(incomplete.conditions[0].warnings).toContain("12 V 電流無效");
+  });
 });

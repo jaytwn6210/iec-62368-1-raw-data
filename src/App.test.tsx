@@ -47,3 +47,18 @@ describe("clearance selection", () => {
     expect(selected.groupsByTestItem["family-transformer-construction"][0].id).not.toBe(selected.groupsByTestItem["family-insulation-requirements-5-4"][0].id);
   });
 });
+
+describe("ATX Formula selection", () => {
+  it("creates Test Run 1 by default and shows its total wattage in the sidebar", () => {
+    const item = getTestItemDefinition("family-atx-formula")!;
+    const selected = selectTestItem(previewProject(), item);
+    expect(selected.groupsByTestItem[item.id]).toHaveLength(1);
+    expect(selected.groupsByTestItem[item.id][0].name).toBe("Test Run 1");
+    expect(selectTestItem(selected, item).groupsByTestItem[item.id]).toHaveLength(1);
+    selected.groupsByTestItem[item.id][0].atxFormula = {
+      inputs: { current33A: "", current5A: "", current12A: "", currentNeg12A: "", current5VsbA: "", totalPowerW: "180", combinedPowerW: "" },
+    };
+    const view = render(<GroupSidebar project={selected} activeItemId={item.id} groups={selected.groupsByTestItem[item.id]} update={vi.fn()} />);
+    expect(view.getByRole("button", { name: /Test Run 1 · 180 W/ })).toBeTruthy();
+  });
+});

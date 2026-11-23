@@ -26,4 +26,4 @@ Limit 欄位缺值時，E2 與 E3／E4 的 S Limit 在介面顯示預設值 `100
 
 Minimum Clearances/Creepage distance 使用獨立的 Test Run，預設 28 列。每列以可選的 clearanceLocation、clearanceUpV、clearanceUrmsV、clearanceFrequencyKhz、clearanceRequiredClMm、clearanceClMm、clearanceRequiredCrMm、clearanceCrMm 保存八欄原始文字。從 Word 表格或單欄複製後可按目前儲存格位置批次貼入；貼上超出現有列數時增加列，未覆蓋的儲存格維持原值。尚無計算與判定規則。
 
-ATX Formula 的每個 Test Run 可選擇保存 `atxFormula`，其中 `inputs` 保存五路額定電流、產品總瓦數及 3.3 Vdc／5 Vdc 共用瓦數的七個原始字串；`result` 保存計算版本、輸入快照、產生時間、A／B／C 每路的完整精度與進位後電流、組合瓦數、總瓦數及超額提示。缺值或無效時不保存當前結果。快照 schema version 維持 1，舊 Test Run 無此欄位時視為空白輸入。計算為 demo，不產生 IEC 合規判定。
+ATX Formula 選取測項時預設建立 Test Run 1；每個 Test Run 可選擇保存 `atxFormula`。`inputs` 保存五路額定電流、產品總瓦數及 3.3 Vdc／5 Vdc 共用瓦數的七個原始字串；`currentOverrides` 保存使用者對各 Condition 電流的手動調整；`result` 保存計算版本、輸入與覆寫快照、產生時間、A／B／C 每路的完整精度與進位後電流、組合瓦數、總瓦數及超額／不足提示。七個規格輸入缺值或無效時不保存當前結果；覆寫電流暫時無效時保留原始字串並暫停該 Condition 的瓦數顯示。左側 Test Run 名稱在有效總瓦數輸入後附加瓦數，原名稱不被覆蓋。快照 schema version 維持 1，舊 Test Run 無此欄位時視為空白輸入。計算為 demo，不產生 IEC 合規判定。
