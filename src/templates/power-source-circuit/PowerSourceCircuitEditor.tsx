@@ -3,6 +3,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { SequentialInput, SequentialInputGroup, isDecimalInputValue } from "../../components/SequentialInput";
 import { Badge, Button } from "../../components/ui";
 import { getTestItemDefinition } from "../../domain/catalog";
+import { formatDisplayNumber } from "../../domain/number-display";
 import { audit } from "../../domain/model";
 import type { MeasurementRow, PowerSourceTable } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
@@ -101,14 +102,14 @@ export function PowerSourceCircuitEditor({ group, activeItemId, update }: Templa
           return <div className="power-source-measurement-row" key={row.id}>
             <SequentialInput aria-label={`第 ${tableIndex + 1} 組第 ${rowIndex + 1} 列 Volts (V)`} className="numeric-input" aria-invalid={invalidVolts} inputMode="decimal" isValidForAutoAdvance={isDecimalInputValue} value={voltsV} onChange={(event) => updateRow(table.id, row.id, { voltsV: event.target.value })} />
             <SequentialInput aria-label={`第 ${tableIndex + 1} 組第 ${rowIndex + 1} 列 Load (A)`} className="numeric-input" aria-invalid={invalidLoad} inputMode="decimal" isValidForAutoAdvance={isDecimalInputValue} value={loadA} onChange={(event) => updateRow(table.id, row.id, { loadA: event.target.value })} />
-            <span className="power-source-va" title={row.apparentPowerVa ? `完整精度：${row.apparentPowerVa}` : undefined}>{calculation.displayVa || "—"}</span>
+            <span className="power-source-va" title={calculation.valid ? `完整精度：${calculation.exactVa}` : undefined}>{calculation.valid ? isAnnexQ1 ? formatDisplayNumber(calculation.exactVa) : calculation.displayVa : "—"}</span>
             <Button className="icon-button danger power-source-row-delete" type="button" title="刪除列" aria-label={`刪除第 ${tableIndex + 1} 組第 ${rowIndex + 1} 列`} disabled={table.rows.length === 1} onClick={() => deleteRow(table.id, row.id)}><Trash2 size={14} /></Button>
           </div>;
         })}
         <div className="power-source-table-actions">
           <Button className="button-ghost" type="button" onClick={() => addRow(table.id)}><Plus size={15} />新增一列</Button>
         </div>
-        <div className="power-source-remark">Remark: VA = V*A，無條件進位至小數第二位</div>
+        <div className="power-source-remark">{isAnnexQ1 ? "Remark: VA = V*A；此欄顯示最多三／兩位有效數，計算保留完整精度" : "Remark: VA = V*A，無條件進位至小數第二位"}</div>
       </section>)}
     </SequentialInputGroup>
   </div>;

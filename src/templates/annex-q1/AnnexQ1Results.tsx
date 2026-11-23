@@ -15,7 +15,7 @@ const DEFAULT_LIMITS: Record<Q1LimitField, string> = {
   q1E2CurrentLimitA: "8",
   q1E2PowerLimitVa: "100",
   q1E34CurrentLimitA: "8",
-  q1E34PowerLimitVa: "8",
+  q1E34PowerLimitVa: "100",
 };
 
 function resultLimitValue(table: Q1ResultTable, field: Q1LimitField): string {
@@ -119,7 +119,7 @@ export function AnnexQ1Results({ group, groups, activeItemId, selectedEditions, 
       <td>{table.tableIndex === 0 ? table.source.trim() || "--" : "--"}</td>
       <td>{table.description.trim() || "—"}</td>
       <td className={`power-source-output-value${volts && compareDecimalValues(volts, "60") > 0 ? " annex-q1-over-limit" : ""}`}>{volts || "—"}</td>
-      {withTime && <td className="annex-q1-edit-cell"><select className="input annex-q1-result-input" aria-label={`${labelPrefix} Time (s)`} value={time} onChange={(event) => changeTable(table, { q1E34TimeS: event.target.value }, "measurement.updated", "Annex Q.1：更新 Time (s)")}><option value="">—</option><option value="5">5</option><option value="60">60</option>{time && time !== "5" && time !== "60" && <option value={time}>既有值：{time}（請改選）</option>}</select></td>}
+      {withTime && <td className="annex-q1-edit-cell"><select className={`input annex-q1-result-input${time === "5" || time === "60" ? "" : " annex-q1-time-unselected"}`} aria-label={`${labelPrefix} Time (s)`} aria-required="true" aria-invalid={time !== "5" && time !== "60"} value={time} onChange={(event) => changeTable(table, { q1E34TimeS: event.target.value }, "measurement.updated", "Annex Q.1：更新 Time (s)")}><option value="">請選擇</option><option value="5">5</option><option value="60">60</option>{time && time !== "5" && time !== "60" && <option value={time}>既有值：{time}（請改選）</option>}</select></td>}
       <td className={`power-source-output-value${exceedsLimit(current, currentLimit) ? " annex-q1-over-limit" : ""}`}>{current || "—"}</td>
       <td className="annex-q1-edit-cell">{resultInput(table, currentLimitField, `${labelPrefix} Isc Limit (A)`)}{reminder && <span className="annex-q1-limit-hint" role="note">{reminder}</span>}</td>
       <td className={`power-source-output-value${exceedsLimit(power.exact, powerLimit) ? " annex-q1-over-limit" : ""}`}>{power.display || "—"}</td>
@@ -160,6 +160,6 @@ export function AnnexQ1Results({ group, groups, activeItemId, selectedEditions, 
         </SequentialInputGroup>
       </PowerSourceOutputCard>}
     </div>
-    <p className="precision-note">每組 Output Circuit 顯示一列；Uoc、Isc Meas. 與 S Meas. 分別取該組 Volts、Load、VA 的最大有效值。Time 選擇 5 或 60 秒；E2 S Limit 預設 100，其餘 Limit 預設 8，均可修改。紅色表示超過目前限制。30 V &lt; Uoc ≤ 60 V 時顯示 150/Uoc 的 Isc 限值提醒。刪除結果列會保留量測資料。VA 以完整精度比較、兩位小數進位顯示；不可用於合規判定。</p>
+    <p className="precision-note">每組 Output Circuit 顯示一列；Uoc、Isc Meas. 與 S Meas. 分別取該組 Volts、Load、VA 的最大有效值。Time 選擇 5 或 60 秒；E2 與 E3／E4 的 S Limit 預設 100，其餘 Limit 預設 8，均可修改。紅色表示超過目前限制。30 V &lt; Uoc ≤ 60 V 時顯示 150/Uoc 的 Isc 限值提醒。刪除結果列會保留量測資料。VA 以完整精度比較、結果頁兩位小數進位顯示；不可用於合規判定。</p>
   </div>;
 }

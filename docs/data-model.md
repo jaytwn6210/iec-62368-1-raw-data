@@ -18,7 +18,9 @@
 
 Annex Q.1 每組 `powerSourceTables` 保存一列彙總結果。E2 的 `q1E2CurrentLimitA`、`q1E2PowerLimitVa`，以及 E3／E4 共用的 `q1E34TimeS`、`q1E34CurrentLimitA`、`q1E34PowerLimitVa` 保存在表格層，保留原始輸入字串。舊版快照若將這些欄位保存在首筆量測列，結果頁仍會讀取。`q1E2ResultHidden` 與 `q1E34ResultHidden` 分別控制兩種結果表列的顯示，刪除結果列不移除量測表或量測資料；`q1ResultHidden` 僅供舊快照相容。這些可選欄位不覆蓋量測值，也不建立尚未核對的自動判定。
 
-Limit 欄位缺值時，E2 S Limit 在介面顯示預設值 `100`，其餘 Limit 顯示預設值 `8`；首次修改後保存使用者原始字串。使用者清空欄位會保存空字串，不重新套用預設值。E3／E4 Time 選單只供新輸入選擇 `5` 或 `60`，舊快照的其他值仍顯示為「既有值」供改選。紅色提醒由即時量測值與目前顯示的 Limit 推導，不另存判定結果。
+Limit 欄位缺值時，E2 與 E3／E4 的 S Limit 在介面顯示預設值 `100`，兩者的 Isc Limit 顯示預設值 `8`；首次修改後保存使用者原始字串。使用者清空欄位會保存空字串，不重新套用預設值。E3／E4 Time 選單只供新輸入選擇 `5` 或 `60`，未選或舊快照的其他值以提示色顯示，選定後恢復白底；舊值仍顯示為「既有值」供改選。紅色提醒由即時量測值與目前顯示的 Limit 推導，不另存判定結果。
+
+`src/domain/number-display.ts` 提供十進位精確的共用顯示格式：絕對值至少 1 時最多 3 位有效數，介於 0 與 1 時最多 2 位，無條件進位並移除小數尾端 0。目前只套用 Annex Q.1 測試資料頁的 VA 顯示欄；原始 Volts、Load 與完整精度 VA 不變，結果頁及其他測項仍沿用各自現有顯示規則。
 
 8.5.1 風扇測項沿用 `MeasurementGroup` 作為 Test Run，`fanManufacturer` 保存製造商，`eutDescription` 保存 Model 並同步顯示於左側 Test Run 清單。每個 Test Run 預設兩列量測資料；Operating Condition 為自由輸入文字，不依內容改變背景色。每一量測列保存 Operating Condition、m (g)、r (mm)、N (r/min) 的原始字串；從第二列起，最左欄由空白開始輸入時，空白的 m／r 欄各自帶入上一列數值，既有輸入不覆寫；K 依使用者新附件計算為 `(6 × 10⁻⁷ × mr²N²) / 1000`，K 與兩個分式結果以最簡分數字串保存精確值，並記錄 `fanCalculationVersion`。舊快照的計算標記與目前版本不同時，資料頁或結果頁依原始輸入重新計算並保存，不沿用舊 K 值。測試資料頁的 N 欄一律顯示原始輸入字串並置中；結果頁的 N 欄達千以上時沿用三位有效數的 k／M 縮寫；兩頁的 K 與分式結果小於 1 時向上進位至小數第二位，1 至 999 時向上進位至三位有效數，達千以上時以千進位縮寫呈現。以上僅影響顯示，保存與判定仍使用完整精度。Operating Condition 為 N（不分大小寫）且第一分式完整精度值 ≤ 1 時，第二分式顯示 `--`；其他條件有計算值時顯示數值。兩個分式可計算時，MS Classification 先依第一式 ≤ 1 判 MS1；第一式 > 1 且第二式 ≤ 1 判 MS2；第二式 > 1 判 MS3，不要求 Operating Condition 有值。此為 demo 規則，不作正式合規判定。計算結果頁讀取所有未作廢 Test Run 的量測列，第三列起的空白佔位列不顯示，有輸入的追加列仍顯示；多組 Test Run 重複 Manufacturer／Model 表頭區分來源，不新增 Test Run 標題列，原量測八欄保持附件格式。快照 schema version 維持 1，新增欄位均為可選欄位。
 

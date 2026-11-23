@@ -14,7 +14,8 @@ function DataHarness() {
   const initial = newProject();
   initial.groupsByTestItem["family-annex-q1"] = [{ id: "run-1", name: "Test Run 1", sortOrder: 0, rows: createInitialPowerSourceRows() }];
   const [project, setProject] = useState<ProjectState>(initial);
-  return <PowerSourceCircuitEditor group={project.groupsByTestItem["family-annex-q1"][0]} activeItemId="family-annex-q1" selectedEditions={["2", "3", "4"]} update={setProject} />;
+  return <><PowerSourceCircuitEditor group={project.groupsByTestItem["family-annex-q1"][0]} activeItemId="family-annex-q1" selectedEditions={["2", "3", "4"]} update={setProject} />
+    <output data-testid="stored-va">{project.groupsByTestItem["family-annex-q1"][0].powerSourceTables?.[0]?.rows[0]?.apparentPowerVa}</output></>;
 }
 
 function ResultHarness({ editions = ["2", "3", "4"], firstVolts = "3.3", firstLoad = "0", legacyTime, existingE2PowerLimit }: { editions?: Edition[]; firstVolts?: string; firstLoad?: string; legacyTime?: string; existingE2PowerLimit?: string }) {
@@ -40,6 +41,17 @@ function ResultHarness({ editions = ["2", "3", "4"], firstVolts = "3.3", firstLo
 }
 
 describe("AnnexQ1Results", () => {
+  it("formats only the test-data VA display while preserving its exact stored value", () => {
+    const { container } = render(<DataHarness />);
+    fireEvent.change(screen.getByLabelText("第 1 組第 1 列 Volts (V)"), { target: { value: "0.001234" } });
+    fireEvent.change(screen.getByLabelText("第 1 組第 1 列 Load (A)"), { target: { value: "1" } });
+    expect(screen.getByTestId("stored-va").textContent).toBe("0.001234");
+    expect(container.querySelector(".power-source-va")?.textContent).toBe("0.0013");
+    fireEvent.change(screen.getByLabelText("第 1 組第 1 列 Volts (V)"), { target: { value: "999.9" } });
+    expect(screen.getByTestId("stored-va").textContent).toBe("999.9");
+    expect(container.querySelector(".power-source-va")?.textContent).toBe("1000");
+  });
+
   it("keeps metadata in place but advances between valid numeric measurements", () => {
     vi.useFakeTimers();
     render(<DataHarness />);
@@ -75,13 +87,17 @@ describe("AnnexQ1Results", () => {
     expect(screen.getByLabelText("E2 第 1 組 Isc Limit (A)").getAttribute("value")).toBe("8");
     expect(screen.getByLabelText("E2 第 1 組 S Limit (VA)").getAttribute("value")).toBe("100");
     expect(screen.getByLabelText("E3／E4 第 1 組 Isc Limit (A)").getAttribute("value")).toBe("8");
-    expect(screen.getByLabelText("E3／E4 第 1 組 S Limit (VA)").getAttribute("value")).toBe("8");
+    expect(screen.getByLabelText("E3／E4 第 1 組 S Limit (VA)").getAttribute("value")).toBe("100");
     const time = screen.getByLabelText("E3／E4 第 1 組 Time (s)") as HTMLSelectElement;
     expect([...time.options].map((option) => option.value)).toEqual(["", "5", "60"]);
+    expect(time.classList.contains("annex-q1-time-unselected")).toBe(true);
+    expect(time.getAttribute("aria-invalid")).toBe("true");
     fireEvent.change(screen.getByLabelText("E2 第 1 組 Isc Limit (A)"), { target: { value: "2.5" } });
     fireEvent.change(time, { target: { value: "60" } });
     expect(screen.getByTestId("e2-limit").textContent).toBe("2.5");
     expect(time.value).toBe("60");
+    expect(time.classList.contains("annex-q1-time-unselected")).toBe(false);
+    expect(time.getAttribute("aria-invalid")).toBe("false");
   });
 
   it("advances from a valid limit to the next editable result field after one second", () => {
@@ -99,9 +115,11 @@ describe("AnnexQ1Results", () => {
     render(<ResultHarness legacyTime="3" />);
     const time = screen.getByLabelText("E3／E4 第 1 組 Time (s)") as HTMLSelectElement;
     expect(time.value).toBe("3");
+    expect(time.classList.contains("annex-q1-time-unselected")).toBe(true);
     expect([...time.options].map((option) => option.value)).toEqual(["", "5", "60", "3"]);
     fireEvent.change(time, { target: { value: "5" } });
     expect(time.value).toBe("5");
+    expect(time.classList.contains("annex-q1-time-unselected")).toBe(false);
   });
 
   it("keeps a previously entered E2 S limit instead of replacing it with the new default", () => {
