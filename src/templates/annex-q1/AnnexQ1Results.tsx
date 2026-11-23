@@ -50,6 +50,18 @@ function exceedsLimit(measured: string, limit: string): boolean {
   return Boolean(measured && limit.trim() && isDecimalInputValue(limit) && compareDecimalValues(measured, limit) > 0);
 }
 
+function evaluateResultRow(table: Q1ResultTable, withTime: boolean) {
+  const volts = maximumDecimal(table.rows, "voltsV");
+  const current = maximumDecimal(table.rows, "loadA");
+  const power = maximumVa(table.rows);
+  const currentLimit = resultLimitValue(table, withTime ? "q1E34CurrentLimitA" : "q1E2CurrentLimitA");
+  const powerLimit = resultLimitValue(table, withTime ? "q1E34PowerLimitVa" : "q1E2PowerLimitVa");
+  const voltageFailed = Boolean(volts && compareDecimalValues(volts, "60") > 0);
+  const currentFailed = exceedsLimit(current, currentLimit);
+  const powerFailed = exceedsLimit(power.exact, powerLimit);
+  return { volts, current, power, currentLimit, powerLimit, voltageFailed, currentFailed, powerFailed, hasFailure: voltageFailed || currentFailed || powerFailed };
+}
+
 function currentLimitReminder(volts: string): string {
   if (!volts || compareDecimalValues(volts, "30") <= 0 || compareDecimalValues(volts, "60") > 0) return "";
   const computed = (150 / Number(volts)).toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
@@ -65,6 +77,10 @@ export function AnnexQ1Results({ group, groups, activeItemId, selectedEditions, 
   ]).map((table, tableIndex) => ({ ...table, runId: run.id, tableIndex })));
   const displayName = group.powerSourceTables?.[0]?.source.trim() || group.eutDescription?.trim() || group.name;
   const sharedEditions = selectedEditions.filter((edition) => edition === "3" || edition === "4");
+  const e2Tables = tables.filter((table) => !table.q1ResultHidden && !table.q1E2ResultHidden);
+  const e34Tables = tables.filter((table) => !table.q1ResultHidden && !table.q1E34ResultHidden);
+  const e2HasFailure = e2Tables.some((table) => evaluateResultRow(table, false).hasFailure);
+  const e34HasFailure = e34Tables.some((table) => evaluateResultRow(table, true).hasFailure);
 
   function changeTable(table: Q1ResultTable, patch: Partial<PowerSourceTable>, action: string, detail: string) {
     update((state: ProjectState) => audit({
@@ -106,23 +122,19 @@ export function AnnexQ1Results({ group, groups, activeItemId, selectedEditions, 
   function resultRow(table: Q1ResultTable, withTime: boolean) {
     const editionLabel = withTime ? "E3／E4" : "E2";
     const labelPrefix = `${editionLabel} 第 ${table.tableIndex + 1} 組`;
-    const volts = maximumDecimal(table.rows, "voltsV");
-    const current = maximumDecimal(table.rows, "loadA");
-    const power = maximumVa(table.rows);
+    const { volts, current, power, voltageFailed, currentFailed, powerFailed } = evaluateResultRow(table, withTime);
     const currentLimitField = withTime ? "q1E34CurrentLimitA" : "q1E2CurrentLimitA";
     const powerLimitField = withTime ? "q1E34PowerLimitVa" : "q1E2PowerLimitVa";
-    const currentLimit = resultLimitValue(table, currentLimitField);
-    const powerLimit = resultLimitValue(table, powerLimitField);
     const reminder = currentLimitReminder(volts);
     const time = table.q1E34TimeS ?? table.rows[0]?.q1E34TimeS ?? "";
     return <tr key={`${table.runId}-${table.id}`}>
       <td>{table.tableIndex === 0 ? table.source.trim() || "--" : "--"}</td>
       <td>{table.description.trim() || "—"}</td>
-      <td className={`power-source-output-value${volts && compareDecimalValues(volts, "60") > 0 ? " annex-q1-over-limit" : ""}`}>{volts || "—"}</td>
+      <td className={`power-source-output-value${voltageFailed ? " annex-q1-over-limit" : ""}`}>{volts || "—"}</td>
       {withTime && <td className="annex-q1-edit-cell"><select className={`input annex-q1-result-input${time === "5" || time === "60" ? "" : " annex-q1-time-unselected"}`} aria-label={`${labelPrefix} Time (s)`} aria-required="true" aria-invalid={time !== "5" && time !== "60"} value={time} onChange={(event) => changeTable(table, { q1E34TimeS: event.target.value }, "measurement.updated", "Annex Q.1：更新 Time (s)")}><option value="">請選擇</option><option value="5">5</option><option value="60">60</option>{time && time !== "5" && time !== "60" && <option value={time}>既有值：{time}（請改選）</option>}</select></td>}
-      <td className={`power-source-output-value${exceedsLimit(current, currentLimit) ? " annex-q1-over-limit" : ""}`}>{current || "—"}</td>
+      <td className={`power-source-output-value${currentFailed ? " annex-q1-over-limit" : ""}`}>{current || "—"}</td>
       <td className="annex-q1-edit-cell">{resultInput(table, currentLimitField, `${labelPrefix} Isc Limit (A)`)}{reminder && <span className="annex-q1-limit-hint" role="note">{reminder}</span>}</td>
-      <td className={`power-source-output-value${exceedsLimit(power.exact, powerLimit) ? " annex-q1-over-limit" : ""}`}>{power.display || "—"}</td>
+      <td className={`power-source-output-value${powerFailed ? " annex-q1-over-limit" : ""}`}>{power.display || "—"}</td>
       <td className="annex-q1-edit-cell">{resultInput(table, powerLimitField, `${labelPrefix} S Limit (VA)`)}</td>
       <td className="annex-q1-row-action"><Button className="icon-button danger power-source-row-delete" type="button" title="只移除結果列，保留量測資料" aria-label={`刪除${editionLabel}第 ${table.tableIndex + 1} 組結果列`} onClick={() => changeTable(table, { [withTime ? "q1E34ResultHidden" : "q1E2ResultHidden"]: true }, "measurement.result-row-hidden", `Annex Q.1：隱藏${editionLabel}結果列，保留量測資料`)}><Trash2 size={14} /></Button></td>
     </tr>;
@@ -139,22 +151,22 @@ export function AnnexQ1Results({ group, groups, activeItemId, selectedEditions, 
       <Badge tone="warning">demo・不可用於合規判定</Badge>
     </div>
     <div className="power-source-layout-grid">
-      {selectedEditions.includes("2") && <PowerSourceOutputCard title="E2 輸出格式" editions={["2"]}>
+      {selectedEditions.includes("2") && <PowerSourceOutputCard title="E2 輸出格式" editions={["2"]} headingNotice={e2HasFailure && <p className="annex-q1-fail-notice" role="alert">Fail：下方有數值超過目前限制，請檢查紅色欄位。（demo）</p>}>
         <SequentialInputGroup>
         <table className="power-source-output-table annex-q1-output annex-q1-e2-output">
           <thead><tr><th rowSpan={2} scope="col">Output Circuit</th><th rowSpan={2} scope="col">Components</th><th rowSpan={2} scope="col">U<sub>oc</sub> (V)</th><th colSpan={2} scope="colgroup">I<sub>sc</sub> (A)</th><th colSpan={2} scope="colgroup">S (VA)</th><th rowSpan={2} scope="col" aria-label="操作" /></tr>
             <tr><th scope="col">Meas.</th><th scope="col">Limit</th><th scope="col">Meas.</th><th scope="col">Limit</th></tr></thead>
-          <tbody>{tables.filter((table) => !table.q1ResultHidden && !table.q1E2ResultHidden).map((table) => resultRow(table, false))}</tbody>
+          <tbody>{e2Tables.map((table) => resultRow(table, false))}</tbody>
         </table>
         {addAction(false)}
         </SequentialInputGroup>
       </PowerSourceOutputCard>}
-      {sharedEditions.length > 0 && <PowerSourceOutputCard title="E3／E4 共用輸出格式" editions={sharedEditions}>
+      {sharedEditions.length > 0 && <PowerSourceOutputCard title="E3／E4 共用輸出格式" editions={sharedEditions} headingNotice={e34HasFailure && <p className="annex-q1-fail-notice" role="alert">Fail：下方有數值超過目前限制，請檢查紅色欄位。（demo）</p>}>
         <SequentialInputGroup>
         <table className="power-source-output-table annex-q1-output annex-q1-e34-output">
           <thead><tr><th rowSpan={2} scope="col">Output Circuit</th><th rowSpan={2} scope="col">Condition</th><th rowSpan={2} scope="col">U<sub>oc</sub> (V)</th><th rowSpan={2} scope="col">Time (s)</th><th colSpan={2} scope="colgroup">I<sub>sc</sub> (A)</th><th colSpan={2} scope="colgroup">S (VA)</th><th rowSpan={2} scope="col" aria-label="操作" /></tr>
             <tr><th scope="col">Meas.</th><th scope="col">Limit</th><th scope="col">Meas.</th><th scope="col">Limit</th></tr></thead>
-          <tbody>{tables.filter((table) => !table.q1ResultHidden && !table.q1E34ResultHidden).map((table) => resultRow(table, true))}</tbody>
+          <tbody>{e34Tables.map((table) => resultRow(table, true))}</tbody>
         </table>
         {addAction(true)}
         </SequentialInputGroup>

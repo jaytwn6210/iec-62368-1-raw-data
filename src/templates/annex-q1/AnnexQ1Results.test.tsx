@@ -133,10 +133,30 @@ describe("AnnexQ1Results", () => {
     const e34 = container.querySelector(".annex-q1-e34-output tbody tr")!;
     expect([...e2.querySelectorAll(".annex-q1-over-limit")].map((cell) => cell.textContent)).toEqual(["60.01", "9", "540.09"]);
     expect(e34.querySelectorAll(".annex-q1-over-limit")).toHaveLength(3);
+    expect(container.querySelectorAll(".annex-q1-fail-notice")).toHaveLength(2);
     fireEvent.change(screen.getByLabelText("E2 第 1 組 Isc Limit (A)"), { target: { value: "9" } });
     fireEvent.change(screen.getByLabelText("E2 第 1 組 S Limit (VA)"), { target: { value: "541" } });
     expect([...e2.querySelectorAll(".annex-q1-over-limit")].map((cell) => cell.textContent)).toEqual(["60.01"]);
     expect(e34.querySelectorAll(".annex-q1-over-limit")).toHaveLength(3);
+  });
+
+  it("shows a Fail notice only above the edition table with visible failing rows", () => {
+    const { container } = render(<ResultHarness firstVolts="8.001" firstLoad="1" />);
+    const e2Card = container.querySelector(".annex-q1-e2-output")!.closest(".power-source-layout-card")!;
+    const e34Card = container.querySelector(".annex-q1-e34-output")!.closest(".power-source-layout-card")!;
+    expect(container.querySelectorAll(".annex-q1-fail-notice")).toHaveLength(0);
+
+    fireEvent.change(screen.getByLabelText("E2 第 1 組 S Limit (VA)"), { target: { value: "8" } });
+    expect(e2Card.querySelector("[role='alert']")?.textContent).toContain("Fail");
+    expect(e34Card.querySelector("[role='alert']")).toBeNull();
+    fireEvent.change(screen.getByLabelText("E2 第 1 組 S Limit (VA)"), { target: { value: "8.005" } });
+    expect(e2Card.querySelector("[role='alert']")).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("E3／E4 第 1 組 S Limit (VA)"), { target: { value: "8" } });
+    expect(e34Card.querySelector("[role='alert']")?.textContent).toContain("Fail");
+    expect(e2Card.querySelector("[role='alert']")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "刪除E3／E4第 1 組結果列" }));
+    expect(e34Card.querySelector("[role='alert']")).toBeNull();
   });
 
   it("shows the 150/Uoc reminder only when Uoc is above 30 and at most 60", () => {

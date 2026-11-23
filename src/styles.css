@@ -290,6 +290,7 @@ button { cursor: pointer; }
 .annex-q1-result-input[aria-invalid="true"] { border-color: #c84343; background: #fff8f8; }
 .annex-q1-result-input.annex-q1-time-unselected { border-color: #d79828; background: #fff1c9; color: #704500; font-weight: 700; }
 .annex-q1-output tbody td.annex-q1-over-limit { background: #ffe3e3; color: #9f1d1d; font-weight: 700; }
+.power-source-layout-heading .annex-q1-fail-notice { display: inline-flex; align-items: center; margin: 6px 0 0; padding: 7px 10px; border: 1px solid #e5a4a4; border-radius: 6px; background: #fff0f0; color: #9f1d1d; font-size: 12px; font-weight: 700; line-height: 1.4; }
 .annex-q1-limit-hint { display: block; margin-top: 4px; color: #9a6200; font-size: 11px; line-height: 1.35; }
 .annex-q1-table-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding-top: 10px; }
 .pending-template-intro { display: flex; gap: 14px; padding: 18px; color: var(--green); background: white; border: 1px solid var(--border); border-radius: 9px; }

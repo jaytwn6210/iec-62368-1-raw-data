@@ -186,11 +186,12 @@ export function PowerSourceCircuitResults({ group, groups, activeItemId, selecte
   </div>;
 }
 
-export function PowerSourceOutputCard({ title, editions, children }: { title: string; editions: Array<"2" | "3" | "4">; children: React.ReactNode }) {
+export function PowerSourceOutputCard({ title, editions, headingNotice, children }: { title: string; editions: Array<"2" | "3" | "4">; headingNotice?: React.ReactNode; children: React.ReactNode }) {
   return <section className="power-source-layout-card" aria-label={title}>
     <div className="power-source-layout-heading">
       <div>{editions.map((edition) => <Badge key={edition}>E{edition}</Badge>)}</div>
       <h3>{title}</h3>
+      {headingNotice}
     </div>
     <div className="power-source-output-scroll">{children}</div>
   </section>;
