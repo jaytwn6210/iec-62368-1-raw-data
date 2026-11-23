@@ -1,4 +1,4 @@
-import { Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, Plus, Trash2 } from "lucide-react";
 import { isDecimalInputValue, SequentialInput, SequentialInputGroup } from "../../components/SequentialInput";
 import { Badge, Button } from "../../components/ui";
 import { getTestItemDefinition } from "../../domain/catalog";
@@ -147,8 +147,11 @@ export function AnnexQ1Results({ group, groups, activeItemId, selectedEditions, 
   return <div className="power-source-results">
     <div className="table-title annex-q1-title">
       <div><h2>{displayName}</h2><p>{item.code} {item.name}</p></div>
-      <p className="annex-q1-limit-description" role="note">以下表格適用於 Table Q.1 限制值，若需使用 Table Q.2 時，請手動修改限制值。</p>
       <Badge tone="warning">demo・不可用於合規判定</Badge>
+    </div>
+    <div className="annex-q1-limit-description" role="note">
+      <AlertTriangle size={20} aria-hidden="true" />
+      <div><strong>限制值使用提醒</strong><p>以下表格適用於 Table Q.1 限制值。若需使用 Table Q.2，請先手動修改表格中的限制值。</p></div>
     </div>
     <div className="power-source-layout-grid">
       {selectedEditions.includes("2") && <PowerSourceOutputCard title="E2 輸出格式" editions={["2"]} headingNotice={e2HasFailure && <p className="annex-q1-fail-notice" role="alert">Fail：下方有數值超過目前限制，請檢查紅色欄位。（demo）</p>}>
