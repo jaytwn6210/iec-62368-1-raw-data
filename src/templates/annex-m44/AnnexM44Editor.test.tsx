@@ -14,7 +14,9 @@ describe("Annex M.4.4 editor", () => {
     expect(screen.getByRole("textbox", { name: "Type" })).toBeTruthy();
     expect(screen.getByText("Battery to be Dropped 匯入口")).toBeTruthy();
     expect(screen.getByText("Reference Battery 匯入口")).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: "匯入 Excel" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "匯入 Excel／CSV" })).toHaveLength(1);
+    expect(screen.getByText(/拖放 Excel／CSV 至此/)).toBeTruthy();
+    expect(screen.getAllByText(/未保存原始檔/).length).toBeGreaterThan(0);
     expect(screen.getByText("drop.xlsx").closest("article")?.classList.contains("is-imported")).toBe(true);
     expect(view.container.querySelectorAll(".m44-upload-slot")).toHaveLength(2);
   });

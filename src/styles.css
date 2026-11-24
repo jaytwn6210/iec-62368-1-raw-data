@@ -335,11 +335,13 @@ button { cursor: pointer; }
 .m44-upload-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 15px; }
 .m44-upload-slot { display: grid; align-content: start; gap: 12px; min-height: 128px; padding: 16px; background: #f8faf9; border: 1px solid var(--border); border-radius: 8px; transition: background-color 160ms ease, border-color 160ms ease; }
 .m44-upload-slot.is-imported { background: #e8f5ee; border-color: #87bda2; }
+.m44-upload-slot.is-drag-over { background: #e0f3ea; border-color: var(--green); box-shadow: 0 0 0 3px rgba(15, 107, 77, .16); }
 .m44-upload-slot-title { display: flex; align-items: center; gap: 9px; color: var(--green); }
 .m44-upload-slot-title h4 { margin: 0; font-size: 14px; }
 .m44-upload-slot > p { margin: 0; color: var(--muted); font-size: 12px; }
 .m44-upload-slot > .button { justify-self: start; }
 .m44-uploaded-file { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; }
+.m44-uploaded-actions { display: flex; align-items: center; gap: 7px; }
 .m44-uploaded-file strong, .m44-uploaded-file small { display: block; overflow-wrap: anywhere; }
 .m44-uploaded-file small { margin-top: 4px; color: var(--green); font-size: 11px; }
 .m44-feedback { margin: 12px 0 0; font-size: 12px; }
