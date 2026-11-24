@@ -35,6 +35,17 @@ describe("Annex Q.1 selection", () => {
   });
 });
 
+describe("Annex M.4.4 Test Run label", () => {
+  it("uses Type in the sidebar and falls back to the Test Run name when Type is blank", () => {
+    const project = previewProject();
+    const typed = { id: "m44-1", name: "Test Run 1", m44Type: "Type 123", sortOrder: 0, rows: [] };
+    const blank = { id: "m44-2", name: "Test Run 2", m44Type: "", sortOrder: 1, rows: [] };
+    const view = render(<GroupSidebar project={project} activeItemId="family-m4-drop" groups={[typed, blank]} update={vi.fn()} />);
+    expect(view.getByRole("button", { name: /Type 123/ })).toBeTruthy();
+    expect(view.getByRole("button", { name: /Test Run 2/ })).toBeTruthy();
+  });
+});
+
 describe("clearance selection", () => {
   it("creates a separate default 28-row Test Run for both table items", () => {
     let selected = previewProject();

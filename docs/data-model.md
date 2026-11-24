@@ -28,6 +28,6 @@ Minimum Clearances/Creepage distance 使用獨立的 Test Run，預設 28 列。
 
 ATX Formula 選取測項時預設建立 Test Run 1；每個 Test Run 可選擇保存 `atxFormula`。`inputs` 保存五路額定電流、產品總瓦數及 3.3 Vdc／5 Vdc 共用瓦數的七個原始字串；`currentOverrides` 保存使用者對各 Condition 電流的手動調整；`result` 保存計算版本、輸入與覆寫快照、產生時間、A／B／C 每路的完整精度與進位後電流、組合瓦數、總瓦數及超額／不足提示。七個規格輸入缺值或無效時不保存當前結果；覆寫電流暫時無效時保留原始字串並暫停該 Condition 的瓦數顯示。左側 Test Run 名稱在有效總瓦數輸入後附加瓦數，原名稱不被覆蓋。快照 schema version 維持 1，舊 Test Run 無此欄位時視為空白輸入。計算為 demo，不產生 IEC 合規判定。
 
-Annex M.4.4 沿用 `MeasurementGroup` 作為 Test Run，快照中的 `m44Model`、`m44Manufacturer`、`m44Type` 保存使用者輸入，`m44Attachments` 保存最多兩筆附件的 UUID、檔名、大小、SHA-256 與匯入時間。原始檔內容保存在 SQLite `content_blobs`，`test_run_attachments` 以 Test Run ID 關聯；匯入會先整批驗證副檔名、重複內容與兩檔上限，失敗時不寫入部分資料。另存 `.iecproj` 時先以 SQLite backup 複製原資料庫，再更新快照，避免附件遺失。複製 Test Run 不複製附件或既有結果。
+Annex M.4.4 沿用 `MeasurementGroup` 作為 Test Run，快照中的 `m44Manufacturer`、`m44Type` 保存使用者輸入，並以 Type 作為 Test Run 清單顯示名稱。`m44Attachments` 以 `dropped` 與 `reference` 角色分別保存各一筆附件的 UUID、檔名、大小、SHA-256 與匯入時間。原始檔內容保存在 SQLite `content_blobs`，`test_run_attachments` 以 Test Run ID 與角色關聯；每個角色匯入前會驗證副檔名、重複內容與角色空位。另存 `.iecproj` 時先以 SQLite backup 複製原資料庫，再更新快照，避免附件遺失。複製 Test Run 不複製附件或既有結果。
 
 M.4.4 計算核心接受已正規化的日期時間與電壓字串。每份檔案不得有重複時間；兩份檔案最早共同時間為 T0，T1 為 T0 加 24 小時，只保留 `T0 ≤ timestamp ≤ T1` 且兩邊皆存在的成對資料。有效筆數為成對筆數。Initial 取各檔 T0 值；每檔 Max. difference 依使用者附件定義為各成對值減 T0 基準後的最大值；Voltage difference 為 `ABS((Dropped max - Reference max) / Reference max × 100)`，大於 5 為 FAIL，否則為 PASS。結果以完整精度十進位或最簡分數保存並記錄規則版本。此規則來源為使用者附件，未作正式 IEC 合規判定；目前也尚未取得 Excel 工作表、日期、時間與電壓欄位位置，因此 UI 不會解析附件或寫入 `m44Result`。

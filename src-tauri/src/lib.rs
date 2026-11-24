@@ -21,6 +21,7 @@ struct AppState {
 #[serde(rename_all = "camelCase")]
 struct M44AttachmentInfo {
     id: String,
+    role: String,
     file_name: String,
     byte_length: u64,
     sha256: String,
@@ -683,6 +684,18 @@ fn open_database(path: &Path) -> Result<Connection, String> {
     connection
         .execute_batch(include_str!("../migrations/0002_m44_attachments.sql"))
         .map_err(|e| e.to_string())?;
+    let has_m44_roles: bool = connection
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE version=3)",
+            [],
+            |row| row.get(0),
+        )
+        .map_err(|e| e.to_string())?;
+    if !has_m44_roles {
+        connection
+            .execute_batch(include_str!("../migrations/0003_m44_attachment_roles.sql"))
+            .map_err(|e| e.to_string())?;
+    }
     Ok(connection)
 }
 
@@ -696,14 +709,15 @@ fn excel_mime_type(path: &Path) -> Option<&'static str> {
 }
 
 #[tauri::command]
-fn import_m44_excel_attachments(
+fn import_m44_excel_attachment(
     project_id: String,
     test_run_id: String,
-    paths: Vec<String>,
+    path: String,
+    role: String,
     state: State<'_, AppState>,
-) -> Result<Vec<M44AttachmentInfo>, String> {
-    if paths.is_empty() || paths.len() > 2 {
-        return Err("每次必須選擇 1 至 2 個 Excel 檔案。".into());
+) -> Result<M44AttachmentInfo, String> {
+    if role != "dropped" && role != "reference" {
+        return Err("Excel 附件角色無效。".into());
     }
     let database_path = state
         .autosave_path
@@ -712,46 +726,37 @@ fn import_m44_excel_attachments(
         .clone()
         .ok_or("尚未初始化資料庫")?;
     let mut connection = open_database(&database_path)?;
-    let existing_count: i64 = connection
+    let existing_role_count: i64 = connection
         .query_row(
-            "SELECT COUNT(*) FROM test_run_attachments WHERE test_run_id=?1",
-            params![test_run_id],
+            "SELECT COUNT(*) FROM test_run_attachments WHERE test_run_id=?1 AND attachment_role=?2",
+            params![test_run_id, role],
             |row| row.get(0),
         )
         .map_err(|e| e.to_string())?;
-    if existing_count + paths.len() as i64 > 2 {
-        return Err("此 Test Run 最多只能附加 2 個 Excel 檔案；請先移除舊檔。".into());
+    if existing_role_count > 0 {
+        return Err("此匯入口已有 Excel 檔案；請先移除舊檔。".into());
     }
 
-    let mut prepared = Vec::with_capacity(paths.len());
-    let mut selected_hashes = std::collections::HashSet::new();
-    for raw_path in paths {
-        let path = PathBuf::from(&raw_path);
-        let mime_type =
-            excel_mime_type(&path).ok_or("只允許匯入 .xlsx、.xlsm 或 .xls Excel 檔案。")?;
-        let file_name = path
-            .file_name()
-            .and_then(|value| value.to_str())
-            .ok_or("Excel 檔名無效。")?
-            .to_owned();
-        let bytes = fs::read(&path).map_err(|error| format!("無法讀取 {file_name}：{error}"))?;
-        let sha256 = format!("{:x}", Sha256::digest(&bytes));
-        if !selected_hashes.insert(sha256.clone()) {
-            return Err(format!("重複選取相同內容的 Excel 檔案：{file_name}"));
-        }
-        let duplicate_count: i64 = connection
-            .query_row(
-                "SELECT COUNT(*) FROM test_run_attachments WHERE test_run_id=?1 AND blob_sha256=?2",
-                params![test_run_id, sha256],
-                |row| row.get(0),
-            )
-            .map_err(|e| e.to_string())?;
-        if duplicate_count > 0 {
-            return Err(format!(
-                "此 Test Run 已附加相同內容的 Excel 檔案：{file_name}"
-            ));
-        }
-        prepared.push((file_name, mime_type.to_owned(), bytes, sha256));
+    let path = PathBuf::from(path);
+    let mime_type = excel_mime_type(&path).ok_or("只允許匯入 .xlsx、.xlsm 或 .xls Excel 檔案。")?;
+    let file_name = path
+        .file_name()
+        .and_then(|value| value.to_str())
+        .ok_or("Excel 檔名無效。")?
+        .to_owned();
+    let bytes = fs::read(&path).map_err(|error| format!("無法讀取 {file_name}：{error}"))?;
+    let sha256 = format!("{:x}", Sha256::digest(&bytes));
+    let duplicate_count: i64 = connection
+        .query_row(
+            "SELECT COUNT(*) FROM test_run_attachments WHERE test_run_id=?1 AND blob_sha256=?2",
+            params![test_run_id, sha256],
+            |row| row.get(0),
+        )
+        .map_err(|e| e.to_string())?;
+    if duplicate_count > 0 {
+        return Err(format!(
+            "此 Test Run 已附加相同內容的 Excel 檔案：{file_name}"
+        ));
     }
 
     let imported_at: String = connection
@@ -760,27 +765,24 @@ fn import_m44_excel_attachments(
         })
         .map_err(|e| e.to_string())?;
     let transaction = connection.transaction().map_err(|e| e.to_string())?;
-    let mut result = Vec::with_capacity(prepared.len());
-    for (file_name, mime_type, bytes, sha256) in prepared {
-        let id = Uuid::new_v4().to_string();
-        transaction.execute(
-            "INSERT OR IGNORE INTO content_blobs (sha256, byte_length, content, created_at) VALUES (?1, ?2, ?3, ?4)",
-            params![sha256, bytes.len() as i64, bytes, imported_at],
-        ).map_err(|e| e.to_string())?;
-        transaction.execute(
-            "INSERT INTO test_run_attachments (id, project_id, test_run_id, blob_sha256, original_name, mime_type, imported_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-            params![id, project_id, test_run_id, sha256, file_name, mime_type, imported_at],
-        ).map_err(|e| e.to_string())?;
-        result.push(M44AttachmentInfo {
-            id,
-            file_name,
-            byte_length: bytes.len() as u64,
-            sha256,
-            imported_at: imported_at.clone(),
-        });
-    }
+    let id = Uuid::new_v4().to_string();
+    transaction.execute(
+        "INSERT OR IGNORE INTO content_blobs (sha256, byte_length, content, created_at) VALUES (?1, ?2, ?3, ?4)",
+        params![sha256, bytes.len() as i64, bytes, imported_at],
+    ).map_err(|e| e.to_string())?;
+    transaction.execute(
+        "INSERT INTO test_run_attachments (id, project_id, test_run_id, attachment_role, blob_sha256, original_name, mime_type, imported_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+        params![id, project_id, test_run_id, role, sha256, file_name, mime_type, imported_at],
+    ).map_err(|e| e.to_string())?;
     transaction.commit().map_err(|e| e.to_string())?;
-    Ok(result)
+    Ok(M44AttachmentInfo {
+        id,
+        role,
+        file_name,
+        byte_length: bytes.len() as u64,
+        sha256,
+        imported_at,
+    })
 }
 
 #[tauri::command]
@@ -872,9 +874,9 @@ fn reconcile_m44_attachments(connection: &Connection, snapshot: &mut Value) -> R
     };
     let mut statement = connection
         .prepare(
-            "SELECT a.id, a.original_name, b.byte_length, a.blob_sha256, a.imported_at
+            "SELECT a.id, a.attachment_role, a.original_name, b.byte_length, a.blob_sha256, a.imported_at
              FROM test_run_attachments a JOIN content_blobs b ON b.sha256=a.blob_sha256
-             WHERE a.test_run_id=?1 ORDER BY a.imported_at, a.id",
+             WHERE a.test_run_id=?1 ORDER BY CASE a.attachment_role WHEN 'dropped' THEN 0 ELSE 1 END, a.imported_at, a.id",
         )
         .map_err(|e| e.to_string())?;
     for group in groups {
@@ -885,10 +887,11 @@ fn reconcile_m44_attachments(connection: &Connection, snapshot: &mut Value) -> R
             .query_map(params![test_run_id], |row| {
                 Ok(M44AttachmentInfo {
                     id: row.get(0)?,
-                    file_name: row.get(1)?,
-                    byte_length: row.get::<_, i64>(2)? as u64,
-                    sha256: row.get(3)?,
-                    imported_at: row.get(4)?,
+                    role: row.get(1)?,
+                    file_name: row.get(2)?,
+                    byte_length: row.get::<_, i64>(3)? as u64,
+                    sha256: row.get(4)?,
+                    imported_at: row.get(5)?,
                 })
             })
             .map_err(|e| e.to_string())?
@@ -1028,7 +1031,7 @@ pub fn run() {
             open_project,
             inspect_word_document,
             write_word_document,
-            import_m44_excel_attachments,
+            import_m44_excel_attachment,
             remove_m44_excel_attachment
         ])
         .run(tauri::generate_context!())

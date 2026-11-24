@@ -145,6 +145,7 @@ export interface MeasurementGroup {
 
 export interface M44AttachmentReference {
   id: string;
+  role?: "dropped" | "reference";
   fileName: string;
   byteLength: number;
   sha256: string;

@@ -176,7 +176,7 @@ export function GroupSidebar({ project, activeItemId, groups, update }: { projec
   function deleteGroup(group: MeasurementGroup) { if (!confirm(`確定刪除「${group.eutDescription?.trim() || group.name}」？`)) return; const now = new Date().toISOString(); replace(groups.map((g) => g.id === group.id ? { ...g, voidedAt: now, voidedBy: "目前使用者", voidReason: "使用者刪除" } : g), "group.deleted", group.id, "使用者刪除"); update((state) => ({ ...state, activeGroupId: active.find((g) => g.id !== group.id)?.id })); }
   function displayName(group: MeasurementGroup) {
     const total = group.atxFormula?.inputs.totalPowerW?.trim();
-    if (activeItemId === "family-m4-drop" && group.m44Model?.trim()) return group.m44Model.trim();
+    if (activeItemId === "family-m4-drop" && group.m44Type?.trim()) return group.m44Type.trim();
     return activeItemId === "family-atx-formula" && total && !atxInputError("totalPowerW", total)
       ? `${group.name} · ${total} W`
       : group.eutDescription?.trim() || group.name;
