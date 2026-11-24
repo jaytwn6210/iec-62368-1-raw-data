@@ -1,12 +1,13 @@
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 use std::{
     fs::{self, File, OpenOptions},
     io::{Read, Write},
     path::{Path, PathBuf},
     sync::Mutex,
-    time::UNIX_EPOCH,
+    time::{Duration, UNIX_EPOCH},
 };
 use tauri::{Manager, State};
 use uuid::Uuid;
@@ -14,6 +15,16 @@ use zip::{write::SimpleFileOptions, ZipArchive, ZipWriter};
 
 struct AppState {
     autosave_path: Mutex<Option<PathBuf>>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct M44AttachmentInfo {
+    id: String,
+    file_name: String,
+    byte_length: u64,
+    sha256: String,
+    imported_at: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -669,7 +680,144 @@ fn open_database(path: &Path) -> Result<Connection, String> {
     connection
         .execute_batch(include_str!("../migrations/0001_initial.sql"))
         .map_err(|e| e.to_string())?;
+    connection
+        .execute_batch(include_str!("../migrations/0002_m44_attachments.sql"))
+        .map_err(|e| e.to_string())?;
     Ok(connection)
+}
+
+fn excel_mime_type(path: &Path) -> Option<&'static str> {
+    match path.extension()?.to_str()?.to_ascii_lowercase().as_str() {
+        "xlsx" => Some("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+        "xlsm" => Some("application/vnd.ms-excel.sheet.macroEnabled.12"),
+        "xls" => Some("application/vnd.ms-excel"),
+        _ => None,
+    }
+}
+
+#[tauri::command]
+fn import_m44_excel_attachments(
+    project_id: String,
+    test_run_id: String,
+    paths: Vec<String>,
+    state: State<'_, AppState>,
+) -> Result<Vec<M44AttachmentInfo>, String> {
+    if paths.is_empty() || paths.len() > 2 {
+        return Err("每次必須選擇 1 至 2 個 Excel 檔案。".into());
+    }
+    let database_path = state
+        .autosave_path
+        .lock()
+        .map_err(|e| e.to_string())?
+        .clone()
+        .ok_or("尚未初始化資料庫")?;
+    let mut connection = open_database(&database_path)?;
+    let existing_count: i64 = connection
+        .query_row(
+            "SELECT COUNT(*) FROM test_run_attachments WHERE test_run_id=?1",
+            params![test_run_id],
+            |row| row.get(0),
+        )
+        .map_err(|e| e.to_string())?;
+    if existing_count + paths.len() as i64 > 2 {
+        return Err("此 Test Run 最多只能附加 2 個 Excel 檔案；請先移除舊檔。".into());
+    }
+
+    let mut prepared = Vec::with_capacity(paths.len());
+    let mut selected_hashes = std::collections::HashSet::new();
+    for raw_path in paths {
+        let path = PathBuf::from(&raw_path);
+        let mime_type =
+            excel_mime_type(&path).ok_or("只允許匯入 .xlsx、.xlsm 或 .xls Excel 檔案。")?;
+        let file_name = path
+            .file_name()
+            .and_then(|value| value.to_str())
+            .ok_or("Excel 檔名無效。")?
+            .to_owned();
+        let bytes = fs::read(&path).map_err(|error| format!("無法讀取 {file_name}：{error}"))?;
+        let sha256 = format!("{:x}", Sha256::digest(&bytes));
+        if !selected_hashes.insert(sha256.clone()) {
+            return Err(format!("重複選取相同內容的 Excel 檔案：{file_name}"));
+        }
+        let duplicate_count: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM test_run_attachments WHERE test_run_id=?1 AND blob_sha256=?2",
+                params![test_run_id, sha256],
+                |row| row.get(0),
+            )
+            .map_err(|e| e.to_string())?;
+        if duplicate_count > 0 {
+            return Err(format!(
+                "此 Test Run 已附加相同內容的 Excel 檔案：{file_name}"
+            ));
+        }
+        prepared.push((file_name, mime_type.to_owned(), bytes, sha256));
+    }
+
+    let imported_at: String = connection
+        .query_row("SELECT strftime('%Y-%m-%dT%H:%M:%fZ','now')", [], |row| {
+            row.get(0)
+        })
+        .map_err(|e| e.to_string())?;
+    let transaction = connection.transaction().map_err(|e| e.to_string())?;
+    let mut result = Vec::with_capacity(prepared.len());
+    for (file_name, mime_type, bytes, sha256) in prepared {
+        let id = Uuid::new_v4().to_string();
+        transaction.execute(
+            "INSERT OR IGNORE INTO content_blobs (sha256, byte_length, content, created_at) VALUES (?1, ?2, ?3, ?4)",
+            params![sha256, bytes.len() as i64, bytes, imported_at],
+        ).map_err(|e| e.to_string())?;
+        transaction.execute(
+            "INSERT INTO test_run_attachments (id, project_id, test_run_id, blob_sha256, original_name, mime_type, imported_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            params![id, project_id, test_run_id, sha256, file_name, mime_type, imported_at],
+        ).map_err(|e| e.to_string())?;
+        result.push(M44AttachmentInfo {
+            id,
+            file_name,
+            byte_length: bytes.len() as u64,
+            sha256,
+            imported_at: imported_at.clone(),
+        });
+    }
+    transaction.commit().map_err(|e| e.to_string())?;
+    Ok(result)
+}
+
+#[tauri::command]
+fn remove_m44_excel_attachment(
+    id: String,
+    test_run_id: String,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    let database_path = state
+        .autosave_path
+        .lock()
+        .map_err(|e| e.to_string())?
+        .clone()
+        .ok_or("尚未初始化資料庫")?;
+    let mut connection = open_database(&database_path)?;
+    let transaction = connection.transaction().map_err(|e| e.to_string())?;
+    let sha256: String = transaction
+        .query_row(
+            "SELECT blob_sha256 FROM test_run_attachments WHERE id=?1 AND test_run_id=?2",
+            params![id, test_run_id],
+            |row| row.get(0),
+        )
+        .map_err(|error| match error {
+            rusqlite::Error::QueryReturnedNoRows => "找不到要移除的 Excel 附件。".to_owned(),
+            other => other.to_string(),
+        })?;
+    transaction
+        .execute(
+            "DELETE FROM test_run_attachments WHERE id=?1 AND test_run_id=?2",
+            params![id, test_run_id],
+        )
+        .map_err(|e| e.to_string())?;
+    transaction.execute(
+        "DELETE FROM content_blobs WHERE sha256=?1 AND NOT EXISTS (SELECT 1 FROM test_run_attachments WHERE blob_sha256=?1) AND NOT EXISTS (SELECT 1 FROM attachments WHERE blob_sha256=?1) AND NOT EXISTS (SELECT 1 FROM import_records WHERE blob_sha256=?1)",
+        params![sha256],
+    ).map_err(|e| e.to_string())?;
+    transaction.commit().map_err(|e| e.to_string())
 }
 
 fn put_snapshot(connection: &Connection, snapshot: &Value) -> Result<(), String> {
@@ -703,12 +851,57 @@ fn read_snapshot(connection: &Connection) -> Result<Option<Value>, String> {
     ).map_err(|e| e.to_string())?;
     let result = statement.query_row([], |row| row.get::<_, String>(0));
     match result {
-        Ok(json) => serde_json::from_str(&json)
-            .map(Some)
-            .map_err(|e| e.to_string()),
+        Ok(json) => {
+            let mut snapshot: Value = serde_json::from_str(&json).map_err(|e| e.to_string())?;
+            reconcile_m44_attachments(connection, &mut snapshot)?;
+            Ok(Some(snapshot))
+        }
         Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
         Err(error) => Err(error.to_string()),
     }
+}
+
+fn reconcile_m44_attachments(connection: &Connection, snapshot: &mut Value) -> Result<(), String> {
+    let Some(groups) = snapshot
+        .get_mut("groupsByTestItem")
+        .and_then(Value::as_object_mut)
+        .and_then(|items| items.get_mut("family-m4-drop"))
+        .and_then(Value::as_array_mut)
+    else {
+        return Ok(());
+    };
+    let mut statement = connection
+        .prepare(
+            "SELECT a.id, a.original_name, b.byte_length, a.blob_sha256, a.imported_at
+             FROM test_run_attachments a JOIN content_blobs b ON b.sha256=a.blob_sha256
+             WHERE a.test_run_id=?1 ORDER BY a.imported_at, a.id",
+        )
+        .map_err(|e| e.to_string())?;
+    for group in groups {
+        let Some(test_run_id) = group.get("id").and_then(Value::as_str) else {
+            continue;
+        };
+        let attachments = statement
+            .query_map(params![test_run_id], |row| {
+                Ok(M44AttachmentInfo {
+                    id: row.get(0)?,
+                    file_name: row.get(1)?,
+                    byte_length: row.get::<_, i64>(2)? as u64,
+                    sha256: row.get(3)?,
+                    imported_at: row.get(4)?,
+                })
+            })
+            .map_err(|e| e.to_string())?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|e| e.to_string())?;
+        if let Some(object) = group.as_object_mut() {
+            object.insert(
+                "m44Attachments".into(),
+                serde_json::to_value(attachments).map_err(|e| e.to_string())?,
+            );
+        }
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -735,7 +928,11 @@ fn load_project_snapshot(state: State<'_, AppState>) -> Result<Option<Value>, St
 }
 
 #[tauri::command]
-fn save_project_as(path: String, snapshot: Value) -> Result<(), String> {
+fn save_project_as(
+    path: String,
+    snapshot: Value,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
     let target = PathBuf::from(path);
     if target.extension().and_then(|v| v.to_str()) != Some("iecproj") {
         return Err("副檔名必須是 .iecproj".into());
@@ -750,6 +947,21 @@ fn save_project_as(path: String, snapshot: Value) -> Result<(), String> {
         Uuid::new_v4()
     ));
     {
+        let source_path = state
+            .autosave_path
+            .lock()
+            .map_err(|e| e.to_string())?
+            .clone()
+            .ok_or("尚未初始化資料庫")?;
+        let source = open_database(&source_path)?;
+        let mut destination = Connection::open(&temp).map_err(|e| e.to_string())?;
+        let backup =
+            rusqlite::backup::Backup::new(&source, &mut destination).map_err(|e| e.to_string())?;
+        backup
+            .run_to_completion(5, Duration::from_millis(50), None)
+            .map_err(|e| e.to_string())?;
+        drop(backup);
+        drop(destination);
         let connection = open_database(&temp)?;
         put_snapshot(&connection, &snapshot)?;
         let integrity: String = connection
@@ -815,7 +1027,9 @@ pub fn run() {
             save_project_as,
             open_project,
             inspect_word_document,
-            write_word_document
+            write_word_document,
+            import_m44_excel_attachments,
+            remove_m44_excel_attachment
         ])
         .run(tauri::generate_context!())
         .expect("failed to run IEC 62368-1 application");

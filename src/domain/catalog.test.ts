@@ -20,6 +20,7 @@ describe("provided test item catalog", () => {
     expect(TEST_CATALOG.filter((item) => item.templateStatus === "layout_ready").map((item) => item.id)).toEqual([
       "family-power-source-circuit-classification",
       "family-mechanical-energy-fan-blades",
+      "family-m4-drop",
       "family-annex-q1",
       "family-transformer-construction",
       "family-insulation-requirements-5-4",

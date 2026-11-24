@@ -1,0 +1,127 @@
+import type { M44Result } from "../../domain/model";
+
+type Rational = { n: bigint; d: bigint };
+
+export interface M44ImportedPoint {
+  timestamp: string;
+  value: string;
+}
+
+export type M44Calculation = { result: M44Result; error?: never } | { result?: never; error: string };
+export const M44_RULE_VERSION = "m44-user-supplied-v1";
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export function calculateM44Result(dropped: M44ImportedPoint[], reference: M44ImportedPoint[], generatedAt: string): M44Calculation {
+  const left = normalize(dropped, "第一份 Excel");
+  if ("error" in left) return left;
+  const right = normalize(reference, "第二份 Excel");
+  if ("error" in right) return right;
+
+  const commonTimes = [...left.points.keys()].filter((time) => right.points.has(time)).sort((a, b) => a - b);
+  const t0Ms = commonTimes[0];
+  if (t0Ms === undefined) return { error: "兩份 Excel 不存在相同的日期及時間，已停止計算。" };
+  const t1Ms = t0Ms + DAY_MS;
+  const validTimes = commonTimes.filter((time) => time >= t0Ms && time <= t1Ms);
+  const droppedBaseline = left.points.get(t0Ms)!;
+  const referenceBaseline = right.points.get(t0Ms)!;
+  const droppedMaximum = maximum(validTimes.map((time) => subtract(left.points.get(time)!, droppedBaseline)));
+  const referenceMaximum = maximum(validTimes.map((time) => subtract(right.points.get(time)!, referenceBaseline)));
+  if (referenceMaximum.n === 0n) return { error: "Reference Battery 的最大差值為 0，無法計算 Voltage difference (%)。" };
+  const percent = absolute(divide(multiply(subtract(droppedMaximum, referenceMaximum), { n: 100n, d: 1n }), referenceMaximum));
+
+  return { result: {
+    ruleVersion: M44_RULE_VERSION,
+    generatedAt,
+    t0: new Date(t0Ms).toISOString(),
+    t1: new Date(t1Ms).toISOString(),
+    validPairCount: validTimes.length,
+    initialDroppedV: exact(droppedBaseline),
+    initialReferenceV: exact(referenceBaseline),
+    maximumDifferenceDroppedV: exact(droppedMaximum),
+    maximumDifferenceReferenceV: exact(referenceMaximum),
+    voltageDifferencePercent: exact(percent),
+    verdict: compare(percent, { n: 5n, d: 1n }) > 0 ? "FAIL" : "PASS",
+  } };
+}
+
+export function formatM44Value(raw: string): string {
+  const value = parseExact(raw);
+  if (!value) return raw;
+  const finite = finiteDecimal(value);
+  if (finite !== undefined) return finite;
+  const negative = value.n < 0n;
+  let remainder = negative ? -value.n : value.n;
+  const integer = remainder / value.d;
+  remainder %= value.d;
+  let fraction = "";
+  for (let index = 0; index < 6 && remainder; index++) {
+    remainder *= 10n;
+    fraction += (remainder / value.d).toString();
+    remainder %= value.d;
+  }
+  return `${negative ? "-" : ""}${integer}${fraction ? `.${fraction}` : ""}${remainder ? "…" : ""}`;
+}
+
+function normalize(points: M44ImportedPoint[], label: string): { points: Map<number, Rational> } | { error: string } {
+  const result = new Map<number, Rational>();
+  for (const point of points) {
+    const time = Date.parse(point.timestamp);
+    if (!Number.isFinite(time)) return { error: `${label}含有無效的日期時間：${point.timestamp || "空白"}` };
+    if (result.has(time)) return { error: `${label}含有重複的日期時間：${point.timestamp}` };
+    const value = parseDecimal(point.value);
+    if (!value) return { error: `${label}在 ${point.timestamp} 的數值無效。` };
+    result.set(time, value);
+  }
+  return { points: result };
+}
+
+function parseDecimal(raw: string): Rational | undefined {
+  const match = /^([+-]?)(?:(\d+)(?:\.(\d*))?|\.(\d+))$/.exec(raw.trim());
+  if (!match) return undefined;
+  const fraction = match[3] ?? match[4] ?? "";
+  const coefficient = BigInt(`${match[2] ?? "0"}${fraction}`) * (match[1] === "-" ? -1n : 1n);
+  return reduce({ n: coefficient, d: 10n ** BigInt(fraction.length) });
+}
+
+function parseExact(raw: string): Rational | undefined {
+  const fraction = /^([+-]?\d+)\/(\d+)$/.exec(raw.trim());
+  if (fraction) return BigInt(fraction[2]) ? reduce({ n: BigInt(fraction[1]), d: BigInt(fraction[2]) }) : undefined;
+  return parseDecimal(raw);
+}
+
+const subtract = (a: Rational, b: Rational) => reduce({ n: a.n * b.d - b.n * a.d, d: a.d * b.d });
+const multiply = (a: Rational, b: Rational) => reduce({ n: a.n * b.n, d: a.d * b.d });
+const divide = (a: Rational, b: Rational) => reduce({ n: a.n * b.d, d: a.d * b.n });
+const absolute = (value: Rational) => ({ n: value.n < 0n ? -value.n : value.n, d: value.d });
+const compare = (a: Rational, b: Rational) => a.n * b.d < b.n * a.d ? -1 : a.n * b.d > b.n * a.d ? 1 : 0;
+const maximum = (values: Rational[]) => values.reduce((current, value) => compare(value, current) > 0 ? value : current);
+
+function reduce(value: Rational): Rational {
+  let a = value.n < 0n ? -value.n : value.n;
+  let b = value.d < 0n ? -value.d : value.d;
+  while (b) [a, b] = [b, a % b];
+  const divisor = a || 1n;
+  const sign = value.d < 0n ? -1n : 1n;
+  return { n: value.n / divisor * sign, d: value.d / divisor * sign };
+}
+
+function exact(value: Rational): string {
+  const finite = finiteDecimal(value);
+  return finite ?? `${value.n}/${value.d}`;
+}
+
+function finiteDecimal(value: Rational): string | undefined {
+  let denominator = value.d;
+  let twos = 0;
+  let fives = 0;
+  while (denominator % 2n === 0n) { denominator /= 2n; twos++; }
+  while (denominator % 5n === 0n) { denominator /= 5n; fives++; }
+  if (denominator !== 1n) return undefined;
+  const places = Math.max(twos, fives);
+  const scaled = value.n * (10n ** BigInt(places) / value.d);
+  const negative = scaled < 0n;
+  const digits = (negative ? -scaled : scaled).toString().padStart(places + 1, "0");
+  if (!places) return `${negative ? "-" : ""}${digits}`;
+  const fraction = digits.slice(-places).replace(/0+$/, "");
+  return `${negative ? "-" : ""}${digits.slice(0, -places)}${fraction ? `.${fraction}` : ""}`;
+}

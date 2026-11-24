@@ -94,6 +94,19 @@ describe("project snapshot reopen", () => {
     expect(copy.powerSourceTables?.[0].source).toBe("HDMI");
   });
 
+  it("preserves M.4.4 attachment references but does not copy them to a duplicated Test Run", () => {
+    const original = {
+      id: uid(), name: "Test Run 1", sortOrder: 0, rows: [], m44Model: "Model A", m44Manufacturer: "Maker", m44Type: "Type 1",
+      m44Attachments: [{ id: uid(), fileName: "drop.xlsx", byteLength: 128, sha256: "abc", importedAt: "2026-11-24T00:00:00.000Z" }],
+    };
+    const project = newProject();
+    project.groupsByTestItem["family-m4-drop"] = [original];
+    const reopened = deserializeProject(serializeProject(project));
+    expect(reopened.groupsByTestItem["family-m4-drop"][0]).toMatchObject({ m44Model: "Model A", m44Manufacturer: "Maker", m44Type: "Type 1", m44Attachments: [{ fileName: "drop.xlsx", sha256: "abc" }] });
+    const copy = duplicateMeasurementGroup(original, "Test Run 1 副本", 1);
+    expect(copy.m44Attachments).toBeUndefined();
+  });
+
   it("reopens Annex Q.1 measurements independently of 6.2.2", () => {
     const project = newProject();
     project.groupsByTestItem["family-annex-q1"] = [{

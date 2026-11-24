@@ -77,8 +77,8 @@ export const TEST_CATALOG: TestItemDefinition[] = [
   },
   {
     id: "family-m4-drop", code: "Annex M.4.4", name: "Drop test of equipment containing a secondary lithium battery", chapter: "Annex M.4.4",
-    editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "awaiting_design", isDemo: true,
-    revisions: shared("Annex M. 4.4", "Drop test of equipment containing a secondary lithium battery"),
+    editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
+    revisions: shared("Annex M.4.4", "Drop test of equipment containing a secondary lithium battery", "欄位版面、Excel 附件與使用者提供的示範公式已建立；Excel 欄位對應待提供"),
   },
   {
     id: "family-annex-q1", code: "Annex Q.1", name: "Limited power source", chapter: "Annex Q.1",

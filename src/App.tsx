@@ -14,7 +14,7 @@ type View = "editions" | "items" | "workspace";
 
 export function selectTestItem(state: ProjectState, item: TestItemDefinition): ProjectState {
   const existing = state.groupsByTestItem[item.id];
-  const createDefault = (item.id === "family-annex-q1" || item.id === "family-mechanical-energy-fan-blades" || item.id === "family-insulation-requirements-5-4" || item.id === "family-transformer-construction" || item.id === "family-atx-formula") && (!existing || existing.length === 0);
+  const createDefault = (item.id === "family-annex-q1" || item.id === "family-mechanical-energy-fan-blades" || item.id === "family-insulation-requirements-5-4" || item.id === "family-transformer-construction" || item.id === "family-atx-formula" || item.id === "family-m4-drop") && (!existing || existing.length === 0);
   const firstRun: MeasurementGroup | undefined = createDefault ? {
     id: uid(), name: "Test Run 1", sortOrder: 0,
     rows: TEMPLATE_REGISTRY[item.id]?.createInitialRows?.() ?? [],
@@ -117,8 +117,8 @@ export function App() {
           onTabChange={setTab}
         >
           {activeItem && <>
-            {tab === "data" && (activeGroup ? (() => { const Editor = TEMPLATE_REGISTRY[activeItem.id]?.editor; return Editor ? <Editor group={activeGroup} activeItemId={activeItem.id} selectedEditions={project.selectedEditions} update={update} /> : <NoticePanel title="模板尚未實作">此測項已預留資料模型，之後可在獨立模板目錄完成再註冊整合。</NoticePanel>; })() : <EmptyState title="尚無資料組">從第二層側邊欄新增第一個 {activeItem.groupLabel}。</EmptyState>)}
-            {tab === "results" && (activeGroup ? (() => { const ResultEditor = TEMPLATE_REGISTRY[activeItem.id]?.resultEditor; return ResultEditor ? <ResultEditor group={activeGroup} groups={groups} activeItemId={activeItem.id} selectedEditions={project.selectedEditions} update={update} /> : <NoticePanel title="計算結果尚未啟用">正式公式與限制值尚未提供。結果會保留完整精度與規則版本，不會只保存畫面四捨五入值。</NoticePanel>; })() : <EmptyState title="尚無資料組">從第二層側邊欄新增第一個 {activeItem.groupLabel}。</EmptyState>)}
+            {tab === "data" && (activeGroup ? (() => { const Editor = TEMPLATE_REGISTRY[activeItem.id]?.editor; return Editor ? <Editor projectId={project.id} group={activeGroup} activeItemId={activeItem.id} selectedEditions={project.selectedEditions} update={update} /> : <NoticePanel title="模板尚未實作">此測項已預留資料模型，之後可在獨立模板目錄完成再註冊整合。</NoticePanel>; })() : <EmptyState title="尚無資料組">從第二層側邊欄新增第一個 {activeItem.groupLabel}。</EmptyState>)}
+            {tab === "results" && (activeGroup ? (() => { const ResultEditor = TEMPLATE_REGISTRY[activeItem.id]?.resultEditor; return ResultEditor ? <ResultEditor projectId={project.id} group={activeGroup} groups={groups} activeItemId={activeItem.id} selectedEditions={project.selectedEditions} update={update} /> : <NoticePanel title="計算結果尚未啟用">正式公式與限制值尚未提供。結果會保留完整精度與規則版本，不會只保存畫面四捨五入值。</NoticePanel>; })() : <EmptyState title="尚無資料組">從第二層側邊欄新增第一個 {activeItem.groupLabel}。</EmptyState>)}
             {tab === "evaluations" && <EditionEvaluations editions={project.selectedEditions} />}
             {tab === "attachments" && <NoticePanel title="附件與原始檔">桌面版將把附件、原始匯入檔及 SHA-256 保存於同一個 .iecproj。MVP UI 尚未接上檔案選擇器。</NoticePanel>}
             {tab === "word-export" && <WordExportPanel familyId={activeItem.id} editions={project.selectedEditions} testRuns={groups.filter((group) => !group.voidedAt)} project={project} update={update} />}
@@ -176,6 +176,7 @@ export function GroupSidebar({ project, activeItemId, groups, update }: { projec
   function deleteGroup(group: MeasurementGroup) { if (!confirm(`確定刪除「${group.eutDescription?.trim() || group.name}」？`)) return; const now = new Date().toISOString(); replace(groups.map((g) => g.id === group.id ? { ...g, voidedAt: now, voidedBy: "目前使用者", voidReason: "使用者刪除" } : g), "group.deleted", group.id, "使用者刪除"); update((state) => ({ ...state, activeGroupId: active.find((g) => g.id !== group.id)?.id })); }
   function displayName(group: MeasurementGroup) {
     const total = group.atxFormula?.inputs.totalPowerW?.trim();
+    if (activeItemId === "family-m4-drop" && group.m44Model?.trim()) return group.m44Model.trim();
     return activeItemId === "family-atx-formula" && total && !atxInputError("totalPowerW", total)
       ? `${group.name} · ${total} W`
       : group.eutDescription?.trim() || group.name;

@@ -126,6 +126,11 @@ export interface PowerSourceTable {
 export interface MeasurementGroup {
   id: string;
   name: string;
+  m44Model?: string;
+  m44Manufacturer?: string;
+  m44Type?: string;
+  m44Attachments?: M44AttachmentReference[];
+  m44Result?: M44Result;
   atxFormula?: AtxFormulaData;
   fanManufacturer?: string;
   eutDescription?: string;
@@ -138,12 +143,36 @@ export interface MeasurementGroup {
   voidReason?: string;
 }
 
+export interface M44AttachmentReference {
+  id: string;
+  fileName: string;
+  byteLength: number;
+  sha256: string;
+  importedAt: string;
+}
+
+export interface M44Result {
+  ruleVersion: string;
+  generatedAt: string;
+  t0: string;
+  t1: string;
+  validPairCount: number;
+  initialDroppedV: string;
+  initialReferenceV: string;
+  maximumDifferenceDroppedV: string;
+  maximumDifferenceReferenceV: string;
+  voltageDifferencePercent: string;
+  verdict: "PASS" | "FAIL";
+}
+
 export function duplicateMeasurementGroup(group: MeasurementGroup, name: string, sortOrder: number): MeasurementGroup {
   return {
     ...structuredClone(group),
     id: uid(),
     name,
     sortOrder,
+    m44Attachments: undefined,
+    m44Result: undefined,
     rows: group.rows.map((row) => ({ ...row, id: uid() })),
     powerSourceTables: group.powerSourceTables?.map((table) => ({
       ...table,
