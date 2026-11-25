@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { AnnexM44Editor, AnnexM44Results } from "./AnnexM44Editor";
+
+afterEach(cleanup);
 
 describe("Annex M.4.4 editor", () => {
   it("shows Type without Model and provides one role-specific Excel entry per slot", () => {
@@ -14,6 +16,9 @@ describe("Annex M.4.4 editor", () => {
     expect(screen.getByRole("textbox", { name: "Type" })).toBeTruthy();
     expect(screen.getByText("Battery to be Dropped 匯入口")).toBeTruthy();
     expect(screen.getByText("Reference Battery 匯入口")).toBeTruthy();
+    const currentTableTitle = screen.getByText("M. 4.4 表格");
+    const importTitle = screen.getByText("Excel／CSV 資料匯入");
+    expect(currentTableTitle.compareDocumentPosition(importTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getAllByRole("button", { name: "匯入 Excel／CSV" })).toHaveLength(1);
     expect(screen.getByText(/拖放 Excel／CSV 至此/)).toBeTruthy();
     expect(screen.getAllByText(/未保存原始檔/).length).toBeGreaterThan(0);
@@ -28,9 +33,9 @@ describe("Annex M.4.4 result tables", () => {
     const second = { id: "run-2", name: "Test Run 2", m44Manufacturer: "Maker B", m44Type: "Type B", sortOrder: 1, rows: [] };
     const voided = { id: "run-3", name: "Test Run 3", m44Manufacturer: "Maker C", sortOrder: 2, rows: [], voidedAt: "2026-11-24T00:00:00.000Z" };
     render(<AnnexM44Results group={current} groups={[current, second, voided]} activeItemId="family-m4-drop" selectedEditions={["2"]} update={vi.fn()} />);
-    expect(screen.getByText("M. 4.4 表格")).toBeTruthy();
     expect(screen.getByText("ANNEX M. 4.4 表格")).toBeTruthy();
-    expect(screen.getAllByText("Maker A")).toHaveLength(2);
+    expect(screen.queryByText("M. 4.4 表格", { exact: true })).toBeNull();
+    expect(screen.getAllByText("Maker A")).toHaveLength(1);
     expect(screen.getByText("Maker B")).toBeTruthy();
     expect(screen.queryByText("Maker C")).toBeNull();
     expect(screen.getByText("2 筆")).toBeTruthy();
