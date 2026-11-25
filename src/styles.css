@@ -60,13 +60,11 @@ button { cursor: pointer; }
 .catalog section { background: white; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
 .catalog h2 { font-size: 13px; background: #f5f7f6; margin: 0; padding: 11px 16px; border-bottom: 1px solid var(--border); }
 .catalog h2 span { color: var(--muted); margin-left: 8px; }
-.catalog-row { display: grid; grid-template-columns: 24px 95px 1fr auto; align-items: center; gap: 10px; min-height: 66px; padding: 8px 16px; border-bottom: 1px solid #edf0ef; }
+.catalog-row { display: grid; grid-template-columns: 24px max-content minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 66px; padding: 8px 16px; border-bottom: 1px solid #edf0ef; }
 .catalog-row:last-child { border-bottom: 0; }
 .catalog-row:hover { background: #fafcfb; }
 .catalog-row > div:nth-of-type(2) { display: flex; flex-direction: column; gap: 4px; }
-.catalog-code { font-family: ui-monospace, monospace; font-weight: 700; color: var(--green); }
-.catalog-row--m44 { grid-template-columns: 24px max-content minmax(0, 1fr) auto; }
-.catalog-row--m44 .catalog-code { white-space: nowrap; }
+.catalog-code { font-family: ui-monospace, monospace; font-weight: 700; color: var(--green); white-space: nowrap; }
 .edition-badges { display: flex; gap: 5px; }
 .workspace { height: calc(100vh - 64px); display: grid; grid-template-columns: 236px 224px minmax(0, 1fr); transition: grid-template-columns .2s; }
 .workspace.left-collapsed { grid-template-columns: 58px 224px minmax(0, 1fr); }
