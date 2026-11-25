@@ -166,6 +166,10 @@ export interface M44Result {
   maximumPairReferenceV?: string;
   maximumPairTotalTime?: string;
   maximumPairTime?: string;
+  initialDroppedSourceRow?: number;
+  initialReferenceSourceRow?: number;
+  maximumPairDroppedSourceRow?: number;
+  maximumPairReferenceSourceRow?: number;
   voltageDifferencePercent: string;
   verdict: "PASS" | "FAIL";
 }

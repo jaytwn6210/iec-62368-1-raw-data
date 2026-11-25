@@ -191,8 +191,8 @@ function M44VoltageFormula() {
   </div>;
 }
 
-function M44MeasurementField({ label, value, tone = "", formula = false }: { label: string; value: string; tone?: string; formula?: boolean }) {
-  return <div className="m44-result-field"><span>{label}</span><output className={`calculated-cell m44-result-value ${tone}`.trim()}>{value}</output>{formula && <M44VoltageFormula />}</div>;
+function M44MeasurementField({ label, value, tone = "", formula = false, sourceRow, showSourceRow = false }: { label: string; value: string; tone?: string; formula?: boolean; sourceRow?: number; showSourceRow?: boolean }) {
+  return <div className="m44-result-field"><span>{label}</span><output className={`calculated-cell m44-result-value ${tone}`.trim()}>{value}</output>{showSourceRow && <small className="m44-source-row">{sourceRow !== undefined ? `來源檔第 ${sourceRow.toLocaleString("zh-TW")} 行` : "來源行號：—（重新匯入可取得）"}</small>}{formula && <M44VoltageFormula />}</div>;
 }
 
 function M44MeasurementCard({ group }: { group: MeasurementGroup }) {
@@ -205,11 +205,11 @@ function M44MeasurementCard({ group }: { group: MeasurementGroup }) {
       <div className="m44-result-group-grid">
         <section className="m44-result-group" aria-labelledby={`m44-initial-${group.id}`}>
           <h4 id={`m44-initial-${group.id}`}>Initial</h4>
-          <div className="m44-result-field-grid"><M44MeasurementField label="Battery to be Dropped" value={value("initialDroppedV")} /><M44MeasurementField label="Reference Battery" value={value("initialReferenceV")} /></div>
+          <div className="m44-result-field-grid"><M44MeasurementField label="Battery to be Dropped" value={value("initialDroppedV")} sourceRow={result?.initialDroppedSourceRow} showSourceRow /><M44MeasurementField label="Reference Battery" value={value("initialReferenceV")} sourceRow={result?.initialReferenceSourceRow} showSourceRow /></div>
         </section>
         <section className="m44-result-group" aria-labelledby={`m44-maximum-${group.id}`}>
           <h4 id={`m44-maximum-${group.id}`}>Max. difference during 24 h period</h4>
-          <div className="m44-result-field-grid"><M44MeasurementField label="Battery to be Dropped" value={(result ? (result.maximumPairDroppedV !== undefined ? formatM44Value(result.maximumPairDroppedV) : formatM44PeakVoltage(result.initialDroppedV, result.maximumDifferenceDroppedV)) : "—")} /><M44MeasurementField label="Reference Battery" value={(result ? (result.maximumPairReferenceV !== undefined ? formatM44Value(result.maximumPairReferenceV) : formatM44PeakVoltage(result.initialReferenceV, result.maximumDifferenceReferenceV)) : "—")} /></div>
+          <div className="m44-result-field-grid"><M44MeasurementField label="Battery to be Dropped" value={(result ? (result.maximumPairDroppedV !== undefined ? formatM44Value(result.maximumPairDroppedV) : formatM44PeakVoltage(result.initialDroppedV, result.maximumDifferenceDroppedV)) : "—")} sourceRow={result?.maximumPairDroppedSourceRow} showSourceRow /><M44MeasurementField label="Reference Battery" value={(result ? (result.maximumPairReferenceV !== undefined ? formatM44Value(result.maximumPairReferenceV) : formatM44PeakVoltage(result.initialReferenceV, result.maximumDifferenceReferenceV)) : "—")} sourceRow={result?.maximumPairReferenceSourceRow} showSourceRow /></div>
         </section>
       </div>
     </div>

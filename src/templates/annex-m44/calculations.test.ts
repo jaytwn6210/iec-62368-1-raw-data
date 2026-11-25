@@ -37,6 +37,16 @@ describe("Annex M.4.4 calculations", () => {
     expect(calculateM44Result(series(["100", ...Array(9).fill("101.00000001")]), stable(), "test").error).toMatch(/起算點/);
   });
 
+  it("preserves each file's original row numbers despite sorting and pairing", () => {
+    const left = stable().map((point, index) => ({ ...point, sourceRow: index + 20 }));
+    const right = stable().map((point, index) => ({ ...point, sourceRow: index + 50 }));
+    left.push({ time: at(20), value: "90", sourceRow: 123 });
+    right.push({ time: at(20), value: "100", sourceRow: 456 });
+    const result = calculateM44Result(left.reverse(), right, "test").result!;
+    expect(result).toMatchObject({ initialDroppedSourceRow: 20, initialReferenceSourceRow: 50, maximumPairDroppedSourceRow: 123, maximumPairReferenceSourceRow: 456 });
+    expect(calculateM44Result([{ ...left[0], sourceRow: 0 }], right, "test").error).toMatch(/來源行號/);
+  });
+
   it("excludes unmatched points before stability detection and percentage calculations", () => {
     const result = calculateM44Result([...stable(), { time: at(100), value: "999" }], stable(), "test").result!;
     expect(result.validPairCount).toBe(10);

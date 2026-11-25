@@ -337,6 +337,7 @@ button { cursor: pointer; }
 .m44-result-group h4 { margin: 0; color: var(--green); font-size: 13px; }
 .m44-result-meta { margin: -4px 0 0; color: var(--muted); font-size: 11px; }
 .m44-result-field { display: grid; align-content: start; gap: 7px; min-width: 0; }
+.m44-source-row { color: var(--muted); font-size: 11px; line-height: 1.45; }
 .m44-result-field > span { color: var(--muted); font-size: 12px; font-weight: 700; line-height: 1.45; }
 .m44-result-value { min-height: 40px; font-size: 13px; font-weight: 700; }
 .m44-result-value.m44-fail { color: #8b1111; background: #f4b8b8; border-color: #d88989; font-weight: 800; }

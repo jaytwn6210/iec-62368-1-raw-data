@@ -10,6 +10,7 @@ describe("Annex M.4.4 editor", () => {
     const group = { id: "new-run", name: "Test Run 1", sortOrder: 0, rows: [], m44Result: {
       ruleVersion: "m44-stable-time-v5", generatedAt: "test", t0: "00:00:01", t1: "24:00:00", validPairCount: 2,
       initialDroppedV: "10", initialReferenceV: "10", maximumPairDroppedV: "10.50000001", maximumPairReferenceV: "10", maximumPairTime: "2026-01-01T00:00:02", voltageDifferencePercent: "5.0000001", verdict: "FAIL" as const,
+      initialDroppedSourceRow: 16, initialReferenceSourceRow: 14, maximumPairDroppedSourceRow: 123, maximumPairReferenceSourceRow: 121,
     } };
     render(<AnnexM44Editor projectId="project-1" group={group} activeItemId="family-m4-drop" selectedEditions={["2"]} update={vi.fn()} />);
     const card = screen.getByRole("region", { name: "M. 4.4 結果欄位" });
@@ -17,6 +18,7 @@ describe("Annex M.4.4 editor", () => {
     expect(screen.getByLabelText("Voltage Difference (%) = |V dropped − V reference| / V reference × 100%").textContent).toContain("reference");
     expect(card.querySelector("img")).toBeNull();
     expect(card.textContent).toContain("最大值 Time：2026-01-01 00:00:02");
+    expect([...card.querySelectorAll(".m44-source-row")].map(row => row.textContent)).toEqual(["來源檔第 16 行", "來源檔第 14 行", "來源檔第 123 行", "來源檔第 121 行"]);
   });
 
   it("shows Type without Model and provides one role-specific Excel entry per slot", () => {
@@ -42,6 +44,8 @@ describe("Annex M.4.4 editor", () => {
     const outputs = [...currentCard.querySelectorAll("output")];
     expect(outputs.map((output) => output.textContent)).toEqual(["10", "11", "11", "13", "50", "FAIL"]);
     expect(outputs[5].classList.contains("m44-fail")).toBe(true);
+    expect(currentCard.querySelectorAll(".m44-source-row")).toHaveLength(4);
+    expect(currentCard.textContent).toContain("來源行號：—（重新匯入可取得）");
     expect(screen.getAllByRole("button", { name: "匯入 Excel／CSV" })).toHaveLength(1);
     expect(screen.getByText(/拖放 Excel／CSV 至此/)).toBeTruthy();
     expect(screen.getAllByText(/未保存原始檔/).length).toBeGreaterThan(0);

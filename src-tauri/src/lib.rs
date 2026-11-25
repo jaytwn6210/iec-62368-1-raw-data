@@ -45,6 +45,14 @@ struct M44ResultInfo {
     maximum_pair_dropped_v: String,
     maximum_pair_reference_v: String,
     maximum_pair_time: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    initial_dropped_source_row: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    initial_reference_source_row: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    maximum_pair_dropped_source_row: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    maximum_pair_reference_source_row: Option<u64>,
     voltage_difference_percent: String,
     verdict: String,
 }
@@ -919,19 +927,114 @@ fn format_m44_time(timestamp: u64) -> String {
         .to_string()
 }
 
-fn read_m44_csv(path: &Path, label: &str) -> Result<BTreeMap<u64, Rational>, String> {
+struct M44SourceSeries {
+    points: BTreeMap<u64, Rational>,
+    source_rows: BTreeMap<u64, u64>,
+}
+
+impl std::ops::Deref for M44SourceSeries {
+    type Target = BTreeMap<u64, Rational>;
+    fn deref(&self) -> &Self::Target {
+        &self.points
+    }
+}
+
+fn attach_m44_source_rows(
+    result: &mut M44ResultInfo,
+    dropped: &M44SourceSeries,
+    reference: &M44SourceSeries,
+) -> Result<(), String> {
+    let initial = parse_m44_timestamp(&result.t0).ok_or("起算時間格式無效。")?;
+    let maximum = parse_m44_timestamp(&result.maximum_pair_time).ok_or("最大值時間格式無效。")?;
+    result.initial_dropped_source_row = Some(
+        *dropped
+            .source_rows
+            .get(&initial)
+            .ok_or("找不到 Dropped 起算來源行號。")?,
+    );
+    result.initial_reference_source_row = Some(
+        *reference
+            .source_rows
+            .get(&initial)
+            .ok_or("找不到 Reference 起算來源行號。")?,
+    );
+    result.maximum_pair_dropped_source_row = Some(
+        *dropped
+            .source_rows
+            .get(&maximum)
+            .ok_or("找不到 Dropped 最大值來源行號。")?,
+    );
+    result.maximum_pair_reference_source_row = Some(
+        *reference
+            .source_rows
+            .get(&maximum)
+            .ok_or("找不到 Reference 最大值來源行號。")?,
+    );
+    Ok(())
+}
+
+// Only byte positions and line numbers are retained temporarily, never line content.
+struct M44LineReader<R> {
+    inner: R,
+    first_content: std::rc::Rc<std::cell::RefCell<Vec<(u64, u64)>>>,
+    offset: u64,
+    line: u64,
+    at_start: bool,
+    previous_cr: bool,
+}
+
+impl<R: Read> Read for M44LineReader<R> {
+    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+        let length = self.inner.read(buffer)?;
+        for byte in &buffer[..length] {
+            if *byte == b'\r' {
+                self.line += 1;
+                self.at_start = true;
+                self.previous_cr = true;
+            } else if *byte == b'\n' {
+                if !self.previous_cr {
+                    self.line += 1;
+                }
+                self.at_start = true;
+                self.previous_cr = false;
+            } else {
+                self.previous_cr = false;
+                if self.at_start && !byte.is_ascii_whitespace() {
+                    self.first_content
+                        .borrow_mut()
+                        .push((self.offset, self.line));
+                    self.at_start = false;
+                }
+            }
+            self.offset += 1;
+        }
+        Ok(length)
+    }
+}
+
+fn read_m44_csv(path: &Path, label: &str) -> Result<M44SourceSeries, String> {
     let file = File::open(path).map_err(|error| format!("無法讀取 {label}：{error}"))?;
     let decoder = DecodeReaderBytesBuilder::new()
         .encoding(Some(BIG5))
         .build(file);
+    let first_content = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let tracked = M44LineReader {
+        inner: decoder,
+        first_content: first_content.clone(),
+        offset: 0,
+        line: 1,
+        at_start: true,
+        previous_cr: false,
+    };
     let mut reader = csv::ReaderBuilder::new()
         .has_headers(false)
         .flexible(true)
-        .from_reader(decoder);
+        .from_reader(tracked);
     let mut time_index = None;
     let mut voltage_index = None;
     let mut step_index = None;
     let mut points = BTreeMap::new();
+    let mut source_rows = BTreeMap::new();
     for (row_index, record) in reader.records().enumerate() {
         let record =
             record.map_err(|error| format!("{label} 第 {} 列無法解析：{error}", row_index + 1))?;
@@ -976,6 +1079,13 @@ fn read_m44_csv(path: &Path, label: &str) -> Result<BTreeMap<u64, Rational>, Str
         if points.insert(timestamp, value).is_some() {
             return Err(format!("{label} 含有重複的 Time：{timestamp} 秒"));
         }
+        let record_offset = record.position().ok_or("CSV 來源位置無效。")?.byte();
+        let positions = first_content.borrow();
+        let physical_line = positions
+            .get(positions.partition_point(|(offset, _)| *offset < record_offset))
+            .ok_or("CSV 來源行號無效。")?
+            .1;
+        source_rows.insert(timestamp, physical_line);
     }
     if time_index.is_none() || voltage_index.is_none() {
         return Err(format!("{label} 找不到 Time 與 Voltage 欄位。"));
@@ -983,7 +1093,10 @@ fn read_m44_csv(path: &Path, label: &str) -> Result<BTreeMap<u64, Rational>, Str
     if points.is_empty() {
         return Err(format!("{label} 沒有可用的 Time 與 Voltage 數據。"));
     }
-    Ok(points)
+    Ok(M44SourceSeries {
+        points,
+        source_rows,
+    })
 }
 
 fn calculate_m44_pair(
@@ -1064,6 +1177,10 @@ fn calculate_m44_pair(
         maximum_pair_dropped_v: exact_rational(dropped_voltage),
         maximum_pair_reference_v: exact_rational(reference_voltage),
         maximum_pair_time: format_m44_time(maximum_time),
+        initial_dropped_source_row: None,
+        initial_reference_source_row: None,
+        maximum_pair_dropped_source_row: None,
+        maximum_pair_reference_source_row: None,
         voltage_difference_percent: exact_rational(percent),
         verdict: verdict.into(),
     })
@@ -1180,6 +1297,33 @@ mod m44_attachment_tests {
     }
 
     #[test]
+    fn source_rows_include_header_metadata_blank_and_multiline_records() {
+        let left_path = std::env::temp_dir().join(format!("m44-left-{}.csv", Uuid::new_v4()));
+        let right_path = std::env::temp_dir().join(format!("m44-right-{}.csv", Uuid::new_v4()));
+        let mut left = String::from("Time,Step,Voltage,Note\nunused,0,,\"meta\ncontinued\"\n\n");
+        let mut right = String::from("Time,Step,Voltage,Note\nunused,0,,meta\n");
+        for second in 0..10 {
+            let row = format!("2026/1/1 17:00:{second:02},1,100,\n");
+            left.push_str(&row);
+            right.push_str(&row);
+        }
+        left.push_str("2026/1/1 17:00:20,1,90,\n");
+        right.push_str("2026/1/1 17:00:20,1,100,\n");
+        fs::write(&left_path, left).unwrap();
+        fs::write(&right_path, right).unwrap();
+        let dropped = read_m44_csv(&left_path, "Dropped").unwrap();
+        let reference = read_m44_csv(&right_path, "Reference").unwrap();
+        fs::remove_file(left_path).unwrap();
+        fs::remove_file(right_path).unwrap();
+        let mut result = calculate_m44_pair(&dropped, &reference, "test").unwrap();
+        super::attach_m44_source_rows(&mut result, &dropped, &reference).unwrap();
+        assert_eq!(result.initial_dropped_source_row, Some(5));
+        assert_eq!(result.initial_reference_source_row, Some(3));
+        assert_eq!(result.maximum_pair_dropped_source_row, Some(15));
+        assert_eq!(result.maximum_pair_reference_source_row, Some(13));
+    }
+
+    #[test]
     fn stable_time_window_filters_outliers_and_counts_inclusive_endpoints() {
         let mut dropped = stable();
         let mut reference = stable();
@@ -1247,7 +1391,8 @@ mod m44_attachment_tests {
             "Reference",
         )
         .unwrap();
-        let result = calculate_m44_pair(&dropped, &reference, "validation").unwrap();
+        let mut result = calculate_m44_pair(&dropped, &reference, "validation").unwrap();
+        super::attach_m44_source_rows(&mut result, &dropped, &reference).unwrap();
         println!("{}", serde_json::to_string(&result).unwrap());
     }
 }
@@ -1375,7 +1520,8 @@ fn import_m44_data_pair(
             row.get(0)
         })
         .map_err(|error| error.to_string())?;
-    let result = calculate_m44_pair(&dropped_points, &reference_points, &imported_at)?;
+    let mut result = calculate_m44_pair(&dropped_points, &reference_points, &imported_at)?;
+    attach_m44_source_rows(&mut result, &dropped_points, &reference_points)?;
     drop(dropped_points);
     drop(reference_points);
 

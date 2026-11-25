@@ -5,6 +5,7 @@ type Rational = { n: bigint; d: bigint };
 export interface M44ImportedPoint {
   time: string;
   value: string;
+  sourceRow?: number;
 }
 
 export type M44Calculation = { result: M44Result; error?: never } | { result?: never; error: string };
@@ -50,6 +51,10 @@ export function calculateM44Result(dropped: M44ImportedPoint[], reference: M44Im
     maximumPairDroppedV: exact(droppedVoltage),
     maximumPairReferenceV: exact(referenceVoltage),
     maximumPairTime: formatTime(maximumTime),
+    initialDroppedSourceRow: left.sourceRows.get(t0Ms),
+    initialReferenceSourceRow: right.sourceRows.get(t0Ms),
+    maximumPairDroppedSourceRow: left.sourceRows.get(maximumTime),
+    maximumPairReferenceSourceRow: right.sourceRows.get(maximumTime),
     voltageDifferencePercent: exact(percent),
     verdict: compare(percent, { n: 5n, d: 1n }) > 0 ? "FAIL" : "PASS",
   } };
@@ -109,8 +114,9 @@ function formatTime(seconds: number): string {
   return new Date(seconds * 1000).toISOString().replace(".000Z", "");
 }
 
-function normalize(points: M44ImportedPoint[], label: string): { points: Map<number, Rational> } | { error: string } {
+function normalize(points: M44ImportedPoint[], label: string): { points: Map<number, Rational>; sourceRows: Map<number, number> } | { error: string } {
   const result = new Map<number, Rational>();
+  const sourceRows = new Map<number, number>();
   for (const point of points) {
     const time = parseTime(point.time);
     if (!Number.isFinite(time)) return { error: `${label}含有無效的 Time：${point.time || "空白"}` };
@@ -118,8 +124,12 @@ function normalize(points: M44ImportedPoint[], label: string): { points: Map<num
     const value = parseDecimal(point.value);
     if (!value) return { error: `${label}在 ${point.time} 的數值無效。` };
     result.set(time, value);
+    if (point.sourceRow !== undefined) {
+      if (!Number.isSafeInteger(point.sourceRow) || point.sourceRow < 1) return { error: `${label}含有無效的來源行號。` };
+      sourceRows.set(time, point.sourceRow);
+    }
   }
-  return { points: result };
+  return { points: result, sourceRows };
 }
 
 function parseDecimal(raw: string): Rational | undefined {
