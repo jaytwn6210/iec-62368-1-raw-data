@@ -990,12 +990,22 @@ fn calculate_m44_pair(
             reference_maximum = reference_difference;
         }
     }
-    if reference_maximum.numerator == 0 {
-        return Err("Reference Battery 的最大差值為 0，無法計算 Voltage difference (%)。".into());
+    let dropped_peak = rational_subtract(
+        dropped_baseline,
+        rational(-dropped_maximum.numerator, dropped_maximum.denominator),
+    );
+    let reference_peak = rational_subtract(
+        reference_baseline,
+        rational(-reference_maximum.numerator, reference_maximum.denominator),
+    );
+    if reference_peak.numerator == 0 {
+        return Err(
+            "Reference Battery 最大差值時的電壓為 0，無法計算 Voltage difference (%)。".into(),
+        );
     }
     let percent = rational_divide(
-        rational_subtract(dropped_maximum, reference_maximum),
-        reference_maximum,
+        rational_subtract(dropped_peak, reference_peak),
+        reference_peak,
     );
     let percent = rational(percent.numerator.abs() * 100, percent.denominator);
     let verdict = if rational_compare(percent, rational(5, 1)).is_gt() {
@@ -1004,7 +1014,7 @@ fn calculate_m44_pair(
         "PASS"
     };
     Ok(M44ResultInfo {
-        rule_version: "m44-totaltime-v2".into(),
+        rule_version: "m44-peak-voltage-v3".into(),
         generated_at: generated_at.into(),
         t0: format!("{:02}:{:02}:{:02}", t0 / 3600, t0 / 60 % 60, t0 % 60),
         t1: "24:00:00".into(),
@@ -1130,8 +1140,8 @@ mod m44_attachment_tests {
         assert_eq!(result.valid_pair_count, 2);
         assert_eq!(result.t0, "00:00:01");
         assert_eq!(result.t1, "24:00:00");
-        assert_eq!(result.voltage_difference_percent, "0");
-        assert_eq!(result.verdict, "PASS");
+        assert_eq!(result.voltage_difference_percent, "1000/21");
+        assert_eq!(result.verdict, "FAIL");
         assert!(parse_m44_timestamp("00:60:00").is_none());
         assert!(parse_m44_timestamp("2026/9/18").is_none());
     }
@@ -1167,8 +1177,8 @@ mod m44_attachment_tests {
         assert_eq!(result.initial_reference_v, "17.07");
         assert_eq!(result.maximum_difference_dropped_v, "0.427");
         assert_eq!(result.maximum_difference_reference_v, "0.388");
-        assert_eq!(result.voltage_difference_percent, "975/97");
-        assert_eq!(result.verdict, "FAIL");
+        assert_eq!(result.voltage_difference_percent, "300/1247");
+        assert_eq!(result.verdict, "PASS");
     }
 }
 

@@ -46,3 +46,5 @@
 5. 驗證 E2／E3／E4 的適用範圍、共享方式、公式精度、判定界線與專案重新開啟後的資料保存。
 
 來源清單內標記為待確認的資料，必須由使用者補充或確認後才能改成正式規則。
+
+M.4.4 顯示修正（m44-peak-voltage-v3）：Max. difference during 24 h period 兩欄顯示各自最大差值時的電壓（Initial 加最大有號差值），不顯示差值本身。Voltage difference 改用這兩個電壓計算 `ABS((Dropped voltage - Reference voltage) / Reference voltage × 100)`，完整精度值大於 5 為 FAIL，否則 PASS。參考電壓為 0 時停止計算。既有快照保存的 Initial 與最大差值可精確還原顯示電壓；舊版百分比及判定保留並提示重新匯入兩檔，成功後才取代。差值欄位仍保留原意與精度，未保存 RAW DATA。

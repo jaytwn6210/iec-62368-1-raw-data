@@ -8,7 +8,7 @@ export interface M44ImportedPoint {
 }
 
 export type M44Calculation = { result: M44Result; error?: never } | { result?: never; error: string };
-export const M44_RULE_VERSION = "m44-totaltime-v2";
+export const M44_RULE_VERSION = "m44-peak-voltage-v3";
 const DAY_SECONDS = 86400;
 
 export function calculateM44Result(dropped: M44ImportedPoint[], reference: M44ImportedPoint[], generatedAt: string): M44Calculation {
@@ -26,8 +26,10 @@ export function calculateM44Result(dropped: M44ImportedPoint[], reference: M44Im
   const referenceBaseline = right.points.get(t0Ms)!;
   const droppedMaximum = maximum(validTimes.map((time) => subtract(left.points.get(time)!, droppedBaseline)));
   const referenceMaximum = maximum(validTimes.map((time) => subtract(right.points.get(time)!, referenceBaseline)));
-  if (referenceMaximum.n === 0n) return { error: "Reference Battery 的最大差值為 0，無法計算 Voltage difference (%)。" };
-  const percent = absolute(divide(multiply(subtract(droppedMaximum, referenceMaximum), { n: 100n, d: 1n }), referenceMaximum));
+  const droppedPeak = add(droppedBaseline, droppedMaximum);
+  const referencePeak = add(referenceBaseline, referenceMaximum);
+  if (referencePeak.n === 0n) return { error: "Reference Battery 最大差值時的電壓為 0，無法計算 Voltage difference (%)。" };
+  const percent = absolute(divide(multiply(subtract(droppedPeak, referencePeak), { n: 100n, d: 1n }), referencePeak));
 
   return { result: {
     ruleVersion: M44_RULE_VERSION,
@@ -60,6 +62,13 @@ export function formatM44Value(raw: string): string {
     remainder %= value.d;
   }
   return `${negative ? "-" : ""}${integer}${fraction ? `.${fraction}` : ""}${remainder ? "…" : ""}`;
+}
+
+// Initial + max(value - Initial) recovers the voltage at the maximum signed difference.
+export function formatM44PeakVoltage(initial: string, difference: string): string {
+  const baseline = parseExact(initial);
+  const delta = parseExact(difference);
+  return baseline && delta ? formatM44Value(exact(add(baseline, delta))) : "—";
 }
 
 function parseTotalTime(raw: string): number {
@@ -100,6 +109,7 @@ function parseExact(raw: string): Rational | undefined {
   return parseDecimal(raw);
 }
 
+const add = (a: Rational, b: Rational) => reduce({ n: a.n * b.d + b.n * a.d, d: a.d * b.d });
 const subtract = (a: Rational, b: Rational) => reduce({ n: a.n * b.d - b.n * a.d, d: a.d * b.d });
 const multiply = (a: Rational, b: Rational) => reduce({ n: a.n * b.n, d: a.d * b.d });
 const divide = (a: Rational, b: Rational) => reduce({ n: a.n * b.d, d: a.d * b.n });

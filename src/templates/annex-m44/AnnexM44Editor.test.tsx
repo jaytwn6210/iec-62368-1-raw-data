@@ -27,7 +27,7 @@ describe("Annex M.4.4 editor", () => {
     expect(currentCard.textContent).toContain("Max. difference during 24 h period");
     expect(currentCard.querySelectorAll(".m44-result-field")).toHaveLength(6);
     const outputs = [...currentCard.querySelectorAll("output")];
-    expect(outputs.map((output) => output.textContent)).toEqual(["10", "11", "1", "2", "50", "FAIL"]);
+    expect(outputs.map((output) => output.textContent)).toEqual(["10", "11", "11", "13", "50", "FAIL"]);
     expect(outputs[5].classList.contains("m44-fail")).toBe(true);
     expect(screen.getAllByRole("button", { name: "匯入 Excel／CSV" })).toHaveLength(1);
     expect(screen.getByText(/拖放 Excel／CSV 至此/)).toBeTruthy();

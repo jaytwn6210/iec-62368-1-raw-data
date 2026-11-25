@@ -8,7 +8,7 @@ import { chooseM44DataFile, importM44DataPair, removeM44DataSource } from "../..
 import { isTauriDesktop } from "../../data/word-export";
 import { audit, type M44Result, type MeasurementGroup } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
-import { formatM44Value } from "./calculations";
+import { formatM44PeakVoltage, formatM44Value } from "./calculations";
 
 type Feedback = { tone: "success" | "error" | "info"; message: string };
 type M44AttachmentRole = "dropped" | "reference";
@@ -179,7 +179,7 @@ function M44Header() {
 function M44ResultCells({ group }: { group: MeasurementGroup }) {
   const result = group.m44Result;
   const value = (key: keyof M44Result) => result ? formatM44Value(String(result[key])) : "—";
-  return <><td>{value("initialDroppedV")}</td><td>{value("initialReferenceV")}</td><td>{value("maximumDifferenceDroppedV")}</td><td>{value("maximumDifferenceReferenceV")}</td><td>{value("voltageDifferencePercent")}</td><td className={result?.verdict === "FAIL" ? "m44-fail" : result?.verdict === "PASS" ? "m44-pass" : ""}>{result?.verdict ?? "—"}</td></>;
+  return <><td>{value("initialDroppedV")}</td><td>{value("initialReferenceV")}</td><td>{(result ? formatM44PeakVoltage(result.initialDroppedV, result.maximumDifferenceDroppedV) : "—")}</td><td>{(result ? formatM44PeakVoltage(result.initialReferenceV, result.maximumDifferenceReferenceV) : "—")}</td><td>{value("voltageDifferencePercent")}</td><td className={result?.verdict === "FAIL" ? "m44-fail" : result?.verdict === "PASS" ? "m44-pass" : ""}>{result?.verdict ?? "—"}</td></>;
 }
 
 function M44MeasurementField({ label, value, tone = "" }: { label: string; value: string; tone?: string }) {
@@ -200,12 +200,12 @@ function M44MeasurementCard({ group }: { group: MeasurementGroup }) {
         </section>
         <section className="m44-result-group" aria-labelledby={`m44-maximum-${group.id}`}>
           <h4 id={`m44-maximum-${group.id}`}>Max. difference during 24 h period</h4>
-          <div className="m44-result-field-grid"><M44MeasurementField label="Battery to be Dropped" value={value("maximumDifferenceDroppedV")} /><M44MeasurementField label="Reference Battery" value={value("maximumDifferenceReferenceV")} /></div>
+          <div className="m44-result-field-grid"><M44MeasurementField label="Battery to be Dropped" value={(result ? formatM44PeakVoltage(result.initialDroppedV, result.maximumDifferenceDroppedV) : "—")} /><M44MeasurementField label="Reference Battery" value={(result ? formatM44PeakVoltage(result.initialReferenceV, result.maximumDifferenceReferenceV) : "—")} /></div>
         </section>
       </div>
     </div>
     <div className="m44-result-summary-grid"><M44MeasurementField label="Voltage difference (%)" value={value("voltageDifferencePercent")} /><M44MeasurementField label="Voltage difference not exceed 5% (Pass/ Fail)" value={result?.verdict ?? "—"} tone={verdictTone} /></div>
-    {result && <p className="m44-result-meta">{result.ruleVersion === "m44-totaltime-v2" ? "TotalTime 成對有效數據" : "舊版 Time 計算結果（請重新匯入以套用 TotalTime）"}：{result.validPairCount.toLocaleString("zh-TW")} 筆 · T0：{result.t0.replace("T", " ")} · T1：{result.t1.replace("T", " ")}</p>}
+    {result && <p className="m44-result-meta">{result.ruleVersion === "m44-peak-voltage-v3" ? "TotalTime 成對有效數據" : "舊版計算結果（請重新匯入以套用電壓百分比公式）"}：{result.validPairCount.toLocaleString("zh-TW")} 筆 · T0：{result.t0.replace("T", " ")} · T1：{result.t1.replace("T", " ")}</p>}
   </section>;
 }
 

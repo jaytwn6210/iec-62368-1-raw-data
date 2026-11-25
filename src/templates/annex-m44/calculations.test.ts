@@ -1,9 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { calculateM44Result } from "./calculations";
+import { calculateM44Result, formatM44PeakVoltage } from "./calculations";
 
 const at = (hours: number) => `${String(hours + 1).padStart(2, "0")}:00:00`;
 
 describe("Annex M.4.4 calculations", () => {
+  it("displays the voltage at the maximum difference and judges unrounded peak voltages", () => {
+    expect(formatM44PeakVoltage("17.072", "0.428")).toBe("17.5");
+    expect(formatM44PeakVoltage("17.070", "0.388")).toBe("17.458");
+    const reference = [{ totalTime: "00:00:01", value: "9" }, { totalTime: "24:00:00", value: "10" }];
+    const evaluate = (peak: string) => calculateM44Result([{ totalTime: "00:00:01", value: "9" }, { totalTime: "24:00:00", value: peak }], reference, "test").result;
+    expect(evaluate("10.5")).toMatchObject({ voltageDifferencePercent: "5", verdict: "PASS" });
+    expect(evaluate("10.500000001")?.verdict).toBe("FAIL");
+    expect(evaluate("9")?.verdict).toBe("FAIL");
+  });
+
   it("uses TotalTime and includes 24:00:00 while excluding later pairs", () => {
     const result = calculateM44Result([
       { totalTime: at(0), value: "9" },
@@ -25,8 +35,8 @@ describe("Annex M.4.4 calculations", () => {
       initialReferenceV: "20",
       maximumDifferenceDroppedV: "2",
       maximumDifferenceReferenceV: "2",
-      voltageDifferencePercent: "0",
-      verdict: "PASS",
+      voltageDifferencePercent: "500/11",
+      verdict: "FAIL",
     });
   });
 
@@ -39,7 +49,7 @@ describe("Annex M.4.4 calculations", () => {
       { totalTime: at(0), value: "20" },
       { totalTime: at(2), value: "21" },
     ], at(3));
-    expect(result.result).toMatchObject({ validPairCount: 2, maximumDifferenceDroppedV: "1", maximumDifferenceReferenceV: "1", voltageDifferencePercent: "0", verdict: "PASS" });
+    expect(result.result).toMatchObject({ validPairCount: 2, maximumDifferenceDroppedV: "1", maximumDifferenceReferenceV: "1", voltageDifferencePercent: "1000/21", verdict: "FAIL" });
   });
 
   it("stops when totalTimes do not overlap or are duplicated", () => {
@@ -47,12 +57,12 @@ describe("Annex M.4.4 calculations", () => {
     expect(calculateM44Result([{ totalTime: at(0), value: "1" }, { totalTime: at(0), value: "2" }], [{ totalTime: at(0), value: "1" }], at(2)).error).toMatch(/重複/);
   });
 
-  it("stops when the reference maximum difference is zero", () => {
+  it("stops when the voltage at the reference maximum difference is zero", () => {
     const result = calculateM44Result([
       { totalTime: at(0), value: "10" }, { totalTime: at(1), value: "11" },
     ], [
-      { totalTime: at(0), value: "20" }, { totalTime: at(1), value: "19" },
+      { totalTime: at(0), value: "0" }, { totalTime: at(1), value: "-1" },
     ], at(2));
-    expect(result.error).toMatch(/最大差值為 0/);
+    expect(result.error).toMatch(/電壓為 0/);
   });
 });
