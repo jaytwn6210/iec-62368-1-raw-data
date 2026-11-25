@@ -1,8 +1,11 @@
+use encoding_rs::BIG5;
+use encoding_rs_io::DecodeReaderBytesBuilder;
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{
+    collections::BTreeMap,
     fs::{self, File, OpenOptions},
     io::{Read, Write},
     path::{Path, PathBuf},
@@ -26,6 +29,35 @@ struct M44AttachmentInfo {
     byte_length: u64,
     sha256: String,
     imported_at: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct M44ResultInfo {
+    rule_version: String,
+    generated_at: String,
+    t0: String,
+    t1: String,
+    valid_pair_count: usize,
+    initial_dropped_v: String,
+    initial_reference_v: String,
+    maximum_difference_dropped_v: String,
+    maximum_difference_reference_v: String,
+    voltage_difference_percent: String,
+    verdict: String,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct M44PairImportInfo {
+    attachments: Vec<M44AttachmentInfo>,
+    result: M44ResultInfo,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Rational {
+    numerator: i128,
+    denominator: i128,
 }
 
 #[derive(Debug, Serialize)]
@@ -741,11 +773,260 @@ fn hash_m44_source(path: &Path, file_name: &str) -> Result<(String, u64), String
     Ok((format!("{:x}", hasher.finalize()), byte_length))
 }
 
+fn gcd_i128(mut left: i128, mut right: i128) -> i128 {
+    left = left.abs();
+    right = right.abs();
+    while right != 0 {
+        (left, right) = (right, left % right);
+    }
+    left.max(1)
+}
+
+fn rational(numerator: i128, denominator: i128) -> Rational {
+    let divisor = gcd_i128(numerator, denominator);
+    let sign = if denominator < 0 { -1 } else { 1 };
+    Rational {
+        numerator: numerator / divisor * sign,
+        denominator: denominator.abs() / divisor,
+    }
+}
+
+fn parse_m44_decimal(raw: &str) -> Option<Rational> {
+    let value = raw.trim();
+    if value.is_empty() {
+        return None;
+    }
+    let (negative, unsigned) = match value.as_bytes().first() {
+        Some(b'-') => (true, &value[1..]),
+        Some(b'+') => (false, &value[1..]),
+        _ => (false, value),
+    };
+    let mut parts = unsigned.split('.');
+    let integer = parts.next()?;
+    let fraction = parts.next().unwrap_or("");
+    if parts.next().is_some()
+        || (integer.is_empty() && fraction.is_empty())
+        || !integer.bytes().all(|byte| byte.is_ascii_digit())
+        || !fraction.bytes().all(|byte| byte.is_ascii_digit())
+    {
+        return None;
+    }
+    let scale = 10_i128.checked_pow(fraction.len() as u32)?;
+    let digits = format!(
+        "{}{}",
+        if integer.is_empty() { "0" } else { integer },
+        fraction
+    );
+    let mut numerator = digits.parse::<i128>().ok()?;
+    if negative {
+        numerator = -numerator;
+    }
+    Some(rational(numerator, scale))
+}
+
+fn rational_subtract(left: Rational, right: Rational) -> Rational {
+    rational(
+        left.numerator * right.denominator - right.numerator * left.denominator,
+        left.denominator * right.denominator,
+    )
+}
+
+fn rational_divide(left: Rational, right: Rational) -> Rational {
+    rational(
+        left.numerator * right.denominator,
+        left.denominator * right.numerator,
+    )
+}
+
+fn rational_compare(left: Rational, right: Rational) -> std::cmp::Ordering {
+    (left.numerator * right.denominator).cmp(&(right.numerator * left.denominator))
+}
+
+fn exact_rational(value: Rational) -> String {
+    let mut denominator = value.denominator;
+    let mut twos = 0_u32;
+    let mut fives = 0_u32;
+    while denominator % 2 == 0 {
+        denominator /= 2;
+        twos += 1;
+    }
+    while denominator % 5 == 0 {
+        denominator /= 5;
+        fives += 1;
+    }
+    if denominator != 1 {
+        return format!("{}/{}", value.numerator, value.denominator);
+    }
+    let places = twos.max(fives);
+    let scaled = value.numerator * (10_i128.pow(places) / value.denominator);
+    if places == 0 {
+        return scaled.to_string();
+    }
+    let negative = scaled < 0;
+    let digits = scaled.abs().to_string().chars().collect::<String>();
+    let padded = format!("{:0>width$}", digits, width = places as usize + 1);
+    let split = padded.len() - places as usize;
+    let fraction = padded[split..].trim_end_matches('0');
+    format!(
+        "{}{}{}",
+        if negative { "-" } else { "" },
+        &padded[..split],
+        if fraction.is_empty() {
+            String::new()
+        } else {
+            format!(".{fraction}")
+        }
+    )
+}
+
+fn parse_m44_timestamp(raw: &str) -> Option<u64> {
+    let parts: Vec<_> = raw.trim().split(':').collect();
+    if parts.len() != 3
+        || parts
+            .iter()
+            .any(|part| part.is_empty() || !part.bytes().all(|b| b.is_ascii_digit()))
+    {
+        return None;
+    }
+    let hours = parts[0].parse::<u64>().ok()?;
+    let minutes = parts[1].parse::<u64>().ok()?;
+    let seconds = parts[2].parse::<u64>().ok()?;
+    if minutes > 59 || seconds > 59 {
+        return None;
+    }
+    hours
+        .checked_mul(3600)?
+        .checked_add(minutes * 60)?
+        .checked_add(seconds)
+}
+
+fn read_m44_csv(path: &Path, label: &str) -> Result<BTreeMap<u64, Rational>, String> {
+    let file = File::open(path).map_err(|error| format!("無法讀取 {label}：{error}"))?;
+    let decoder = DecodeReaderBytesBuilder::new()
+        .encoding(Some(BIG5))
+        .build(file);
+    let mut reader = csv::ReaderBuilder::new()
+        .has_headers(false)
+        .flexible(true)
+        .from_reader(decoder);
+    let mut time_index = None;
+    let mut voltage_index = None;
+    let mut points = BTreeMap::new();
+    for (row_index, record) in reader.records().enumerate() {
+        let record =
+            record.map_err(|error| format!("{label} 第 {} 列無法解析：{error}", row_index + 1))?;
+        if time_index.is_none() {
+            time_index = record
+                .iter()
+                .position(|value| value.trim().eq_ignore_ascii_case("TotalTime"));
+            voltage_index = record
+                .iter()
+                .position(|value| value.trim().eq_ignore_ascii_case("Voltage"));
+            if time_index.is_some() && voltage_index.is_some() {
+                continue;
+            }
+            time_index = None;
+            voltage_index = None;
+            continue;
+        }
+        let time_raw = record
+            .get(time_index.expect("header located"))
+            .unwrap_or("")
+            .trim();
+        let value_raw = record
+            .get(voltage_index.expect("header located"))
+            .unwrap_or("");
+        if time_raw.is_empty() && value_raw.trim().is_empty() {
+            continue;
+        }
+        let timestamp = parse_m44_timestamp(time_raw).ok_or_else(|| {
+            format!(
+                "{label} 第 {} 列的 TotalTime 格式無效：{time_raw}",
+                row_index + 1
+            )
+        })?;
+        let value = parse_m44_decimal(value_raw)
+            .ok_or_else(|| format!("{label} 第 {} 列的 Voltage 數值無效。", row_index + 1))?;
+        if points.insert(timestamp, value).is_some() {
+            return Err(format!("{label} 含有重複的 TotalTime：{timestamp} 秒"));
+        }
+    }
+    if time_index.is_none() || voltage_index.is_none() {
+        return Err(format!("{label} 找不到 TotalTime 與 Voltage 欄位。"));
+    }
+    if points.is_empty() {
+        return Err(format!("{label} 沒有可用的 TotalTime 與 Voltage 數據。"));
+    }
+    Ok(points)
+}
+
+fn calculate_m44_pair(
+    dropped: &BTreeMap<u64, Rational>,
+    reference: &BTreeMap<u64, Rational>,
+    generated_at: &str,
+) -> Result<M44ResultInfo, String> {
+    let t0 = dropped
+        .keys()
+        .find(|timestamp| (1..=86400).contains(*timestamp) && reference.contains_key(*timestamp))
+        .copied()
+        .ok_or("兩份 CSV 在 00:00:01 至 24:00:00 內不存在相同的 TotalTime，已停止計算。")?;
+    let t1 = 86400;
+    let dropped_baseline = dropped[&t0];
+    let reference_baseline = reference[&t0];
+    let mut dropped_maximum = rational(0, 1);
+    let mut reference_maximum = rational(0, 1);
+    let mut valid_pair_count = 0_usize;
+    for (timestamp, dropped_value) in dropped.range(t0..=t1) {
+        let Some(reference_value) = reference.get(timestamp) else {
+            continue;
+        };
+        valid_pair_count += 1;
+        let dropped_difference = rational_subtract(*dropped_value, dropped_baseline);
+        let reference_difference = rational_subtract(*reference_value, reference_baseline);
+        if rational_compare(dropped_difference, dropped_maximum).is_gt() {
+            dropped_maximum = dropped_difference;
+        }
+        if rational_compare(reference_difference, reference_maximum).is_gt() {
+            reference_maximum = reference_difference;
+        }
+    }
+    if reference_maximum.numerator == 0 {
+        return Err("Reference Battery 的最大差值為 0，無法計算 Voltage difference (%)。".into());
+    }
+    let percent = rational_divide(
+        rational_subtract(dropped_maximum, reference_maximum),
+        reference_maximum,
+    );
+    let percent = rational(percent.numerator.abs() * 100, percent.denominator);
+    let verdict = if rational_compare(percent, rational(5, 1)).is_gt() {
+        "FAIL"
+    } else {
+        "PASS"
+    };
+    Ok(M44ResultInfo {
+        rule_version: "m44-totaltime-v2".into(),
+        generated_at: generated_at.into(),
+        t0: format!("{:02}:{:02}:{:02}", t0 / 3600, t0 / 60 % 60, t0 % 60),
+        t1: "24:00:00".into(),
+        valid_pair_count,
+        initial_dropped_v: exact_rational(dropped_baseline),
+        initial_reference_v: exact_rational(reference_baseline),
+        maximum_difference_dropped_v: exact_rational(dropped_maximum),
+        maximum_difference_reference_v: exact_rational(reference_maximum),
+        voltage_difference_percent: exact_rational(percent),
+        verdict: verdict.into(),
+    })
+}
+
 #[cfg(test)]
 mod m44_attachment_tests {
-    use super::m44_data_mime_type;
+    use super::{
+        calculate_m44_pair, m44_data_mime_type, parse_m44_timestamp, rational, read_m44_csv,
+    };
+    use encoding_rs::BIG5;
     use rusqlite::Connection;
-    use std::path::Path;
+    use std::{collections::BTreeMap, fs, path::Path};
+    use uuid::Uuid;
 
     #[test]
     fn accepts_excel_and_csv_but_rejects_other_files() {
@@ -812,6 +1093,82 @@ mod m44_attachment_tests {
             })
             .unwrap();
         assert_eq!(source_name, "replacement.csv");
+    }
+
+    #[test]
+    fn reads_cp950_csv_time_and_voltage_columns_without_retaining_raw_rows() {
+        let path = std::env::temp_dir().join(format!("m44-{}.csv", Uuid::new_v4()));
+        let source = "No,Time,Step,ActionMode,Loop,Voltage,Current,TotalTime\r\n1,unused,0,StartTime,2026/09/18 17:04:32\r\n1,invalid,1,Discharge,0,17.073,0,00:00:01\r\n2,invalid,1,Discharge,0,17.500,0,00:00:02\r\n";
+        let (encoded, _, had_errors) = BIG5.encode(source);
+        assert!(!had_errors);
+        fs::write(&path, encoded).unwrap();
+        let points = read_m44_csv(&path, "test CSV").unwrap();
+        fs::remove_file(&path).unwrap();
+        assert_eq!(points.len(), 2);
+        assert_eq!(
+            points[&parse_m44_timestamp("00:00:01").unwrap()],
+            rational(17073, 1000)
+        );
+    }
+
+    #[test]
+    fn total_time_window_includes_endpoints_and_excludes_unmatched_and_outside_values() {
+        let dropped = BTreeMap::from([
+            (0, rational(99, 1)),
+            (1, rational(10, 1)),
+            (2, rational(99, 1)),
+            (86400, rational(11, 1)),
+            (86401, rational(99, 1)),
+        ]);
+        let reference = BTreeMap::from([
+            (0, rational(99, 1)),
+            (1, rational(20, 1)),
+            (86400, rational(21, 1)),
+            (86401, rational(99, 1)),
+        ]);
+        let result = calculate_m44_pair(&dropped, &reference, "test").unwrap();
+        assert_eq!(result.valid_pair_count, 2);
+        assert_eq!(result.t0, "00:00:01");
+        assert_eq!(result.t1, "24:00:00");
+        assert_eq!(result.voltage_difference_percent, "0");
+        assert_eq!(result.verdict, "PASS");
+        assert!(parse_m44_timestamp("00:60:00").is_none());
+        assert!(parse_m44_timestamp("2026/9/18").is_none());
+    }
+
+    #[test]
+    #[ignore = "requires user-supplied CSV directory in M44_SAMPLE_DIR"]
+    fn validates_external_total_time_csv_pair() {
+        let directory = std::env::var("M44_SAMPLE_DIR").expect("M44_SAMPLE_DIR required");
+        let dropped = read_m44_csv(
+            &Path::new(&directory).join("Battery to be Dropped.CSV"),
+            "Dropped",
+        )
+        .unwrap();
+        let reference = read_m44_csv(
+            &Path::new(&directory).join("Reference Battery.CSV"),
+            "Reference",
+        )
+        .unwrap();
+        let result = calculate_m44_pair(&dropped, &reference, "validation").unwrap();
+        assert_eq!(result.valid_pair_count, 86400);
+        println!("{}", serde_json::to_string(&result).unwrap());
+    }
+
+    #[test]
+    fn calculates_user_supplied_m44_rules_with_exact_precision() {
+        let t0 = parse_m44_timestamp("00:00:01").unwrap();
+        let t1 = parse_m44_timestamp("00:00:02").unwrap();
+        let dropped = BTreeMap::from([(t0, rational(17073, 1000)), (t1, rational(17500, 1000))]);
+        let reference = BTreeMap::from([(t0, rational(17070, 1000)), (t1, rational(17458, 1000))]);
+        let result = calculate_m44_pair(&dropped, &reference, "2026-11-25T00:00:00Z").unwrap();
+        assert_eq!(result.valid_pair_count, 2);
+        assert_eq!(result.initial_dropped_v, "17.073");
+        assert_eq!(result.initial_reference_v, "17.07");
+        assert_eq!(result.maximum_difference_dropped_v, "0.427");
+        assert_eq!(result.maximum_difference_reference_v, "0.388");
+        assert_eq!(result.voltage_difference_percent, "975/97");
+        assert_eq!(result.verdict, "FAIL");
     }
 }
 
@@ -883,6 +1240,126 @@ fn import_m44_data_attachment(
         byte_length,
         sha256,
         imported_at,
+    })
+}
+
+#[tauri::command]
+fn import_m44_data_pair(
+    project_id: String,
+    test_run_id: String,
+    dropped_path: String,
+    reference_path: String,
+    state: State<'_, AppState>,
+) -> Result<M44PairImportInfo, String> {
+    let database_path = state
+        .autosave_path
+        .lock()
+        .map_err(|error| error.to_string())?
+        .clone()
+        .ok_or("尚未初始化資料庫")?;
+    let dropped_path = PathBuf::from(dropped_path);
+    let reference_path = PathBuf::from(reference_path);
+    for (path, label) in [
+        (&dropped_path, "Battery to be Dropped"),
+        (&reference_path, "Reference Battery"),
+    ] {
+        if m44_data_mime_type(path) != Some("text/csv") {
+            return Err(format!(
+                "{label}：目前已依實際樣本完成 CSV 計算；Excel 欄位格式尚未驗證，請先匯入 .csv。"
+            ));
+        }
+    }
+
+    let dropped_points = read_m44_csv(&dropped_path, "Battery to be Dropped CSV")?;
+    let reference_points = read_m44_csv(&reference_path, "Reference Battery CSV")?;
+    let dropped_name = dropped_path
+        .file_name()
+        .and_then(|value| value.to_str())
+        .ok_or("Battery to be Dropped 匯入檔名無效。")?
+        .to_owned();
+    let reference_name = reference_path
+        .file_name()
+        .and_then(|value| value.to_str())
+        .ok_or("Reference Battery 匯入檔名無效。")?
+        .to_owned();
+    let (dropped_sha256, dropped_byte_length) = hash_m44_source(&dropped_path, &dropped_name)?;
+    let (reference_sha256, reference_byte_length) =
+        hash_m44_source(&reference_path, &reference_name)?;
+    if dropped_sha256 == reference_sha256 {
+        return Err("兩個匯入口不可使用內容完全相同的檔案。".into());
+    }
+
+    let mut connection = open_database(&database_path)?;
+    let imported_at: String = connection
+        .query_row("SELECT strftime('%Y-%m-%dT%H:%M:%fZ','now')", [], |row| {
+            row.get(0)
+        })
+        .map_err(|error| error.to_string())?;
+    let result = calculate_m44_pair(&dropped_points, &reference_points, &imported_at)?;
+    drop(dropped_points);
+    drop(reference_points);
+
+    let attachments = vec![
+        M44AttachmentInfo {
+            id: Uuid::new_v4().to_string(),
+            role: "dropped".into(),
+            file_name: dropped_name,
+            byte_length: dropped_byte_length,
+            sha256: dropped_sha256,
+            imported_at: imported_at.clone(),
+        },
+        M44AttachmentInfo {
+            id: Uuid::new_v4().to_string(),
+            role: "reference".into(),
+            file_name: reference_name,
+            byte_length: reference_byte_length,
+            sha256: reference_sha256,
+            imported_at: imported_at.clone(),
+        },
+    ];
+    let transaction = connection
+        .transaction()
+        .map_err(|error| error.to_string())?;
+    transaction
+        .execute(
+            "DELETE FROM m44_import_sources WHERE test_run_id=?1",
+            params![test_run_id],
+        )
+        .map_err(|error| error.to_string())?;
+    for attachment in &attachments {
+        transaction.execute(
+            "INSERT INTO m44_import_sources (id, project_id, test_run_id, source_role, source_sha256, original_name, byte_length, mime_type, imported_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'text/csv', ?8)",
+            params![
+                attachment.id,
+                project_id,
+                test_run_id,
+                attachment.role,
+                attachment.sha256,
+                attachment.file_name,
+                attachment.byte_length as i64,
+                attachment.imported_at,
+            ],
+        ).map_err(|error| error.to_string())?;
+    }
+    transaction
+        .execute(
+            "DELETE FROM test_run_attachments WHERE test_run_id=?1",
+            params![test_run_id],
+        )
+        .map_err(|error| error.to_string())?;
+    transaction.execute(
+        "DELETE FROM content_blobs
+         WHERE NOT EXISTS (SELECT 1 FROM test_run_attachments WHERE blob_sha256=content_blobs.sha256)
+           AND NOT EXISTS (SELECT 1 FROM attachments WHERE blob_sha256=content_blobs.sha256)
+           AND NOT EXISTS (SELECT 1 FROM import_records WHERE blob_sha256=content_blobs.sha256)",
+        [],
+    ).map_err(|error| error.to_string())?;
+    transaction.commit().map_err(|error| error.to_string())?;
+
+    Ok(M44PairImportInfo {
+        attachments,
+        result,
     })
 }
 
@@ -1172,6 +1649,7 @@ pub fn run() {
             inspect_word_document,
             write_word_document,
             import_m44_data_attachment,
+            import_m44_data_pair,
             remove_m44_data_source
         ])
         .run(tauri::generate_context!())

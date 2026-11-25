@@ -3,13 +3,13 @@ import type { M44Result } from "../../domain/model";
 type Rational = { n: bigint; d: bigint };
 
 export interface M44ImportedPoint {
-  timestamp: string;
+  totalTime: string;
   value: string;
 }
 
 export type M44Calculation = { result: M44Result; error?: never } | { result?: never; error: string };
-export const M44_RULE_VERSION = "m44-user-supplied-v1";
-const DAY_MS = 24 * 60 * 60 * 1000;
+export const M44_RULE_VERSION = "m44-totaltime-v2";
+const DAY_SECONDS = 86400;
 
 export function calculateM44Result(dropped: M44ImportedPoint[], reference: M44ImportedPoint[], generatedAt: string): M44Calculation {
   const left = normalize(dropped, "第一份 Excel");
@@ -17,10 +17,10 @@ export function calculateM44Result(dropped: M44ImportedPoint[], reference: M44Im
   const right = normalize(reference, "第二份 Excel");
   if ("error" in right) return right;
 
-  const commonTimes = [...left.points.keys()].filter((time) => right.points.has(time)).sort((a, b) => a - b);
+  const commonTimes = [...left.points.keys()].filter((time) => time >= 1 && time <= DAY_SECONDS && right.points.has(time)).sort((a, b) => a - b);
   const t0Ms = commonTimes[0];
-  if (t0Ms === undefined) return { error: "兩份 Excel 不存在相同的日期及時間，已停止計算。" };
-  const t1Ms = t0Ms + DAY_MS;
+  if (t0Ms === undefined) return { error: "兩份 Excel 在 00:00:01 至 24:00:00 內不存在相同的 TotalTime，已停止計算。" };
+  const t1Ms = DAY_SECONDS;
   const validTimes = commonTimes.filter((time) => time >= t0Ms && time <= t1Ms);
   const droppedBaseline = left.points.get(t0Ms)!;
   const referenceBaseline = right.points.get(t0Ms)!;
@@ -32,8 +32,8 @@ export function calculateM44Result(dropped: M44ImportedPoint[], reference: M44Im
   return { result: {
     ruleVersion: M44_RULE_VERSION,
     generatedAt,
-    t0: new Date(t0Ms).toISOString(),
-    t1: new Date(t1Ms).toISOString(),
+    t0: formatTotalTime(t0Ms),
+    t1: formatTotalTime(t1Ms),
     validPairCount: validTimes.length,
     initialDroppedV: exact(droppedBaseline),
     initialReferenceV: exact(referenceBaseline),
@@ -62,14 +62,25 @@ export function formatM44Value(raw: string): string {
   return `${negative ? "-" : ""}${integer}${fraction ? `.${fraction}` : ""}${remainder ? "…" : ""}`;
 }
 
+function parseTotalTime(raw: string): number {
+  const match = /^(\d+):([0-5]\d):([0-5]\d)$/.exec(raw.trim());
+  if (!match) return NaN;
+  const seconds = Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]);
+  return Number.isSafeInteger(seconds) ? seconds : NaN;
+}
+
+function formatTotalTime(seconds: number): string {
+  return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map(value => String(value).padStart(2, "0")).join(":");
+}
+
 function normalize(points: M44ImportedPoint[], label: string): { points: Map<number, Rational> } | { error: string } {
   const result = new Map<number, Rational>();
   for (const point of points) {
-    const time = Date.parse(point.timestamp);
-    if (!Number.isFinite(time)) return { error: `${label}含有無效的日期時間：${point.timestamp || "空白"}` };
-    if (result.has(time)) return { error: `${label}含有重複的日期時間：${point.timestamp}` };
+    const time = parseTotalTime(point.totalTime);
+    if (!Number.isFinite(time)) return { error: `${label}含有無效的TotalTime：${point.totalTime || "空白"}` };
+    if (result.has(time)) return { error: `${label}含有重複的TotalTime：${point.totalTime}` };
     const value = parseDecimal(point.value);
-    if (!value) return { error: `${label}在 ${point.timestamp} 的數值無效。` };
+    if (!value) return { error: `${label}在 ${point.totalTime} 的數值無效。` };
     result.set(time, value);
   }
   return { points: result };

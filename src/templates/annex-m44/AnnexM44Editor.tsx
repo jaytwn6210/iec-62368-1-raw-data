@@ -4,7 +4,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { FileSpreadsheet, Trash2, Upload } from "lucide-react";
 import { SequentialInput, SequentialInputGroup } from "../../components/SequentialInput";
 import { Badge, Button } from "../../components/ui";
-import { chooseM44DataFile, importM44DataAttachment, removeM44DataSource } from "../../data/m44-attachments";
+import { chooseM44DataFile, importM44DataPair, removeM44DataSource } from "../../data/m44-attachments";
 import { isTauriDesktop } from "../../data/word-export";
 import { audit, type M44Result, type MeasurementGroup } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
@@ -12,6 +12,7 @@ import { formatM44Value } from "./calculations";
 
 type Feedback = { tone: "success" | "error" | "info"; message: string };
 type M44AttachmentRole = "dropped" | "reference";
+type PendingM44File = { path: string; fileName: string };
 
 function message(error: unknown) {
   if (error instanceof Error) return error.message;
@@ -24,6 +25,7 @@ export function AnnexM44Editor({ projectId, group, activeItemId, update }: Templ
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>();
   const [dragOverRole, setDragOverRole] = useState<M44AttachmentRole>();
+  const [pendingFiles, setPendingFiles] = useState<Partial<Record<M44AttachmentRole, PendingM44File>>>({});
   const dropTargets = useRef<Record<M44AttachmentRole, HTMLElement | null>>({ dropped: null, reference: null });
   const attachments = group.m44Attachments ?? [];
 
@@ -38,13 +40,28 @@ export function AnnexM44Editor({ projectId, group, activeItemId, update }: Templ
   const attachmentFor = (role: M44AttachmentRole) => attachments.find((attachment, index) =>
     attachment.role === role || (!hasExplicitRoles && index === (role === "dropped" ? 0 : 1)));
 
-  async function persistFile(role: M44AttachmentRole, path: string) {
-    if (!projectId) throw new Error("專案尚未初始化，無法保存 Excel／CSV 附件。");
-    const imported = await importM44DataAttachment(projectId, group.id, path, role);
-    const nextAttachments = attachments.filter((attachment, index) =>
-      !(attachment.role === role || (!hasExplicitRoles && index === (role === "dropped" ? 0 : 1))));
-    replaceGroup({ ...group, m44Attachments: [...nextAttachments, imported], m44Result: undefined }, "attachment.imported", `Annex M.4.4：匯入或取代 ${role === "dropped" ? "Battery to be Dropped" : "Reference Battery"} 來源資訊`);
-    setFeedback({ tone: "success", message: `已驗證 ${imported.fileName} 並保存必要來源資訊；未保存原始檔案。` });
+  async function stageFile(role: M44AttachmentRole, path: string) {
+    if (!projectId) throw new Error("專案尚未初始化，無法匯入 Excel／CSV 資料。");
+    const staged = {
+      ...pendingFiles,
+      [role]: { path, fileName: path.split(/[\\/]/).pop() || path },
+    };
+    setPendingFiles(staged);
+    if (!staged.dropped || !staged.reference) {
+      setFeedback({ tone: "info", message: `已選擇 ${staged[role]!.fileName}；請再匯入另一個角色的檔案，兩份齊全後才會驗證與計算。` });
+      return;
+    }
+    const imported = await importM44DataPair(projectId, group.id, staged.dropped.path, staged.reference.path);
+    replaceGroup(
+      { ...group, m44Attachments: imported.attachments, m44Result: imported.result },
+      "attachment.pair-imported",
+      `Annex M.4.4：完成兩份 CSV 驗證與計算，共 ${imported.result.validPairCount} 筆有效成對數據`,
+    );
+    setPendingFiles({});
+    setFeedback({
+      tone: "success",
+      message: `匯入完成：${imported.result.validPairCount.toLocaleString("zh-TW")} 筆有效成對數據；已更新計算結果，未保存原始檔或完整 RAW DATA。`,
+    });
   }
 
   async function importFile(role: M44AttachmentRole) {
@@ -53,7 +70,7 @@ export function AnnexM44Editor({ projectId, group, activeItemId, update }: Templ
     try {
       const path = await chooseM44DataFile();
       if (!path) { setFeedback({ tone: "info", message: "已取消選擇，附件未變更。" }); return; }
-      await persistFile(role, path);
+      await stageFile(role, path);
     } catch (error) {
       setFeedback({ tone: "error", message: message(error) });
     } finally {
@@ -70,7 +87,7 @@ export function AnnexM44Editor({ projectId, group, activeItemId, update }: Templ
     }
     setBusy(true);
     try {
-      await persistFile(role, paths[0]);
+      await stageFile(role, paths[0]);
     } catch (error) {
       setFeedback({ tone: "error", message: message(error) });
     } finally {
@@ -119,22 +136,33 @@ export function AnnexM44Editor({ projectId, group, activeItemId, update }: Templ
     }
   }
 
+  function clearPending(role: M44AttachmentRole) {
+    setPendingFiles((current) => {
+      const next = { ...current };
+      delete next[role];
+      return next;
+    });
+    setFeedback({ tone: "info", message: "已取消尚未提交的檔案；既有有效結果未變更。" });
+  }
+
   return <div className="m44-editor">
-    <div className="table-title"><div><h2>{group.name}</h2><p>Annex M.4.4 Drop test of equipment containing a secondary lithium battery</p></div><Badge tone="warning">欄位對應待提供</Badge></div>
+    <div className="table-title"><div><h2>{group.name}</h2><p>Annex M.4.4 Drop test of equipment containing a secondary lithium battery</p></div><Badge>CSV 規則已啟用</Badge></div>
     <SequentialInputGroup className="m44-meta-grid">
       <label><span>Manufacturer</span><SequentialInput value={group.m44Manufacturer ?? ""} isValidForAutoAdvance={(value) => Boolean(value.trim())} onChange={(event) => replaceGroup({ ...group, m44Manufacturer: event.target.value }, "test-run.manufacturer-updated", "Annex M.4.4：更新 Manufacturer")} /></label>
       <label><span>Type</span><SequentialInput value={group.m44Type ?? ""} isValidForAutoAdvance={(value) => Boolean(value.trim())} onChange={(event) => replaceGroup({ ...group, m44Type: event.target.value }, "test-run.type-updated", "Annex M.4.4：更新 Type")} /></label>
     </SequentialInputGroup>
     <M44MeasurementCard group={group} />
     <section className="m44-attachments">
-      <div className="m44-attachment-heading"><div><h3>Excel／CSV 資料匯入</h3><p>每個角色一次接受 1 個 Excel 或 CSV，也可直接拖放至指定框。程式只保存必要來源資訊，不保存原始檔或完整 RAW DATA。</p></div></div>
+      <div className="m44-attachment-heading"><div><h3>Excel／CSV 資料匯入</h3><p>請為兩個角色各選 1 個檔案；兩份齊全後才會驗證並計算。CSV 以 TotalTime／Voltage 計算，只計入 00:00:01 至 24:00:00 內 TotalTime 相同的成對資料。</p></div></div>
       <div className="m44-upload-grid">
         {(["dropped", "reference"] as const).map((role) => {
           const attachment = attachmentFor(role);
+          const pending = pendingFiles[role];
           const title = role === "dropped" ? "Battery to be Dropped 匯入口" : "Reference Battery 匯入口";
-          return <article ref={(element) => { dropTargets.current[role] = element; }} className={`m44-upload-slot ${attachment ? "is-imported" : ""} ${dragOverRole === role ? "is-drag-over" : ""}`} key={role}>
+          return <article ref={(element) => { dropTargets.current[role] = element; }} className={`m44-upload-slot ${attachment ? "is-imported" : ""} ${pending ? "is-pending" : ""} ${dragOverRole === role ? "is-drag-over" : ""}`} key={role}>
             <div className="m44-upload-slot-title"><FileSpreadsheet size={20} /><h4>{title}</h4></div>
-            {attachment ? <div className="m44-uploaded-file"><div><strong>{attachment.fileName}</strong><small>{(attachment.byteLength / 1024).toLocaleString("zh-TW", { maximumFractionDigits: 1 })} KB · 來源已驗證（未保存原始檔）</small></div><div className="m44-uploaded-actions"><Button type="button" className="button-ghost" disabled={busy} onClick={() => void importFile(role)}><Upload size={14} />重新匯入</Button><Button type="button" className="icon-button danger" disabled={busy} aria-label={`移除 ${attachment.fileName}`} onClick={() => void remove(attachment.id, attachment.fileName)}><Trash2 size={14} /></Button></div></div>
+            {pending ? <div className="m44-uploaded-file"><div><strong>{pending.fileName}</strong><small>已選擇，等待另一份檔案後一併驗證與計算</small></div><div className="m44-uploaded-actions"><Button type="button" className="button-ghost" disabled={busy} onClick={() => void importFile(role)}><Upload size={14} />重新選擇</Button><Button type="button" className="icon-button danger" disabled={busy} aria-label={`取消 ${pending.fileName}`} onClick={() => clearPending(role)}><Trash2 size={14} /></Button></div></div>
+              : attachment ? <div className="m44-uploaded-file"><div><strong>{attachment.fileName}</strong><small>{(attachment.byteLength / 1024).toLocaleString("zh-TW", { maximumFractionDigits: 1 })} KB · 已計算（未保存原始檔）</small></div><div className="m44-uploaded-actions"><Button type="button" className="button-ghost" disabled={busy} onClick={() => void importFile(role)}><Upload size={14} />重新匯入</Button><Button type="button" className="icon-button danger" disabled={busy} aria-label={`移除 ${attachment.fileName}`} onClick={() => void remove(attachment.id, attachment.fileName)}><Trash2 size={14} /></Button></div></div>
               : <><p>{dragOverRole === role ? "放開以匯入此角色" : "拖放 Excel／CSV 至此，或使用按鈕選擇"}</p><Button type="button" disabled={busy} onClick={() => void importFile(role)}><Upload size={15} />匯入 Excel／CSV</Button></>}
           </article>;
         })}
@@ -177,6 +205,7 @@ function M44MeasurementCard({ group }: { group: MeasurementGroup }) {
       </div>
     </div>
     <div className="m44-result-summary-grid"><M44MeasurementField label="Voltage difference (%)" value={value("voltageDifferencePercent")} /><M44MeasurementField label="Voltage difference not exceed 5% (Pass/ Fail)" value={result?.verdict ?? "—"} tone={verdictTone} /></div>
+    {result && <p className="m44-result-meta">{result.ruleVersion === "m44-totaltime-v2" ? "TotalTime 成對有效數據" : "舊版 Time 計算結果（請重新匯入以套用 TotalTime）"}：{result.validPairCount.toLocaleString("zh-TW")} 筆 · T0：{result.t0.replace("T", " ")} · T1：{result.t1.replace("T", " ")}</p>}
   </section>;
 }
 
@@ -188,6 +217,6 @@ export function AnnexM44Results({ group, groups = [] }: TemplateEditorProps) {
   const active = groups.filter((item) => !item.voidedAt).sort((a, b) => a.sortOrder - b.sortOrder);
   return <div className="m44-results">
     <section><div className="table-title"><div><h2>ANNEX M. 4.4 表格</h2><p>依 Test Run 排序彙總；已作廢的 Test Run 不顯示。</p></div><Badge tone="muted">{active.length} 筆</Badge></div><div className="m44-table-wrap"><table className="m44-table" aria-label="ANNEX M. 4.4 表格"><M44Header /><tbody>{active.map((item) => <M44Row key={item.id} group={item} />)}</tbody></table></div></section>
-    <p className="precision-note">有效數據與公式已建立規則核心；工作表、日期、時間及電壓欄位位置尚未提供，因此目前只保存必要來源資訊，不保存原始檔或 RAW DATA，也不會產生判定。欄位規則完成後需重新匯入來源檔案。</p>
+    <p className="precision-note">CSV 依 TotalTime 與 Voltage 欄位解析，僅保存必要來源資訊、計算結果及判定；不保存原始檔或完整 RAW DATA。Excel 欄位格式尚未取得實檔驗證，若需以 Excel 計算請另提供範例檔。</p>
   </div>;
 }

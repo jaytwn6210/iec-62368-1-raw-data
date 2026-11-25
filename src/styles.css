@@ -335,6 +335,7 @@ button { cursor: pointer; }
 .m44-result-group-grid, .m44-result-summary-grid, .m44-result-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .m44-result-group { display: grid; gap: 11px; padding: 15px; background: #f8faf9; border: 1px solid var(--border); border-radius: 8px; }
 .m44-result-group h4 { margin: 0; color: var(--green); font-size: 13px; }
+.m44-result-meta { margin: -4px 0 0; color: var(--muted); font-size: 11px; }
 .m44-result-field { display: grid; align-content: start; gap: 7px; min-width: 0; }
 .m44-result-field > span { color: var(--muted); font-size: 12px; font-weight: 700; line-height: 1.45; }
 .m44-result-value { min-height: 40px; font-size: 13px; font-weight: 700; }
@@ -347,6 +348,7 @@ button { cursor: pointer; }
 .m44-upload-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 15px; }
 .m44-upload-slot { display: grid; align-content: start; gap: 12px; min-height: 128px; padding: 16px; background: #f8faf9; border: 1px solid var(--border); border-radius: 8px; transition: background-color 160ms ease, border-color 160ms ease; }
 .m44-upload-slot.is-imported { background: #e8f5ee; border-color: #87bda2; }
+.m44-upload-slot.is-pending { background: #fff8e8; border-color: #d2a84d; }
 .m44-upload-slot.is-drag-over { background: #e0f3ea; border-color: var(--green); box-shadow: 0 0 0 3px rgba(15, 107, 77, .16); }
 .m44-upload-slot-title { display: flex; align-items: center; gap: 9px; color: var(--green); }
 .m44-upload-slot-title h4 { margin: 0; font-size: 14px; }
