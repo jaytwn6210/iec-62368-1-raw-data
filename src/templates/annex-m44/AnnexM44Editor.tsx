@@ -125,7 +125,7 @@ export function AnnexM44Editor({ projectId, group, activeItemId, update }: Templ
       <label><span>Manufacturer</span><SequentialInput value={group.m44Manufacturer ?? ""} isValidForAutoAdvance={(value) => Boolean(value.trim())} onChange={(event) => replaceGroup({ ...group, m44Manufacturer: event.target.value }, "test-run.manufacturer-updated", "Annex M.4.4：更新 Manufacturer")} /></label>
       <label><span>Type</span><SequentialInput value={group.m44Type ?? ""} isValidForAutoAdvance={(value) => Boolean(value.trim())} onChange={(event) => replaceGroup({ ...group, m44Type: event.target.value }, "test-run.type-updated", "Annex M.4.4：更新 Type")} /></label>
     </SequentialInputGroup>
-    <section className="m44-current-result"><div className="table-title"><div><h2>M. 4.4 表格</h2><p>{group.m44Type?.trim() || group.name}</p></div></div><div className="m44-table-wrap"><table className="m44-table"><M44Header /><tbody><M44Row group={group} /></tbody></table></div></section>
+    <section className="m44-current-result"><div className="m44-table-wrap"><table className="m44-table" aria-label="M. 4.4 表格"><M44Header /><tbody><M44Row group={group} /></tbody></table></div></section>
     <section className="m44-attachments">
       <div className="m44-attachment-heading"><div><h3>Excel／CSV 資料匯入</h3><p>每個角色一次接受 1 個 Excel 或 CSV，也可直接拖放至指定框。程式只保存必要來源資訊，不保存原始檔或完整 RAW DATA。</p></div></div>
       <div className="m44-upload-grid">
@@ -145,7 +145,7 @@ export function AnnexM44Editor({ projectId, group, activeItemId, update }: Templ
 }
 
 function M44Header() {
-  return <thead><tr><th colSpan={2}>Battery source</th><th colSpan={4}>Open Circuit Voltage, V</th><th rowSpan={3}>Voltage difference (%)</th><th rowSpan={3}>Voltage difference not exceed 5% (Pass/ Fail)</th></tr><tr><th colSpan={2} /><th colSpan={2}>Initial</th><th colSpan={2}>Max. difference during 24 h period</th></tr><tr><th>Manufacturer</th><th>Type</th><th>Battery to be Dropped</th><th>Reference Battery</th><th>Battery to be Dropped</th><th>Reference Battery</th></tr></thead>;
+  return <thead><tr><th colSpan={2} aria-hidden="true" /><th colSpan={4}>Open Circuit Voltage, V</th><th rowSpan={3}>Voltage difference (%)</th><th rowSpan={3}>Voltage difference not exceed 5% (Pass/ Fail)</th></tr><tr><th colSpan={2}>Battery source</th><th colSpan={2}>Initial</th><th colSpan={2}>Max. difference during 24 h period</th></tr><tr><th>Manufacturer</th><th>Type</th><th>Battery to be Dropped</th><th>Reference Battery</th><th>Battery to be Dropped</th><th>Reference Battery</th></tr></thead>;
 }
 
 function M44Row({ group }: { group: MeasurementGroup }) {
@@ -157,7 +157,7 @@ function M44Row({ group }: { group: MeasurementGroup }) {
 export function AnnexM44Results({ group, groups = [] }: TemplateEditorProps) {
   const active = groups.filter((item) => !item.voidedAt).sort((a, b) => a.sortOrder - b.sortOrder);
   return <div className="m44-results">
-    <section><div className="table-title"><div><h2>ANNEX M. 4.4 表格</h2><p>依 Test Run 排序彙總；已作廢的 Test Run 不顯示。</p></div><Badge tone="muted">{active.length} 筆</Badge></div><div className="m44-table-wrap"><table className="m44-table"><M44Header /><tbody>{active.map((item) => <M44Row key={item.id} group={item} />)}</tbody></table></div></section>
+    <section><div className="table-title"><div><h2>ANNEX M. 4.4 表格</h2><p>依 Test Run 排序彙總；已作廢的 Test Run 不顯示。</p></div><Badge tone="muted">{active.length} 筆</Badge></div><div className="m44-table-wrap"><table className="m44-table" aria-label="ANNEX M. 4.4 表格"><M44Header /><tbody>{active.map((item) => <M44Row key={item.id} group={item} />)}</tbody></table></div></section>
     <p className="precision-note">有效數據與公式已建立規則核心；工作表、日期、時間及電壓欄位位置尚未提供，因此目前只保存必要來源資訊，不保存原始檔或 RAW DATA，也不會產生判定。欄位規則完成後需重新匯入來源檔案。</p>
   </div>;
 }
