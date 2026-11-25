@@ -8,7 +8,7 @@ import { chooseM44DataFile, importM44DataPair, removeM44DataSource } from "../..
 import { isTauriDesktop } from "../../data/word-export";
 import { audit, type M44Result, type MeasurementGroup } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
-import { formatM44PeakVoltage, formatM44Value } from "./calculations";
+import { formatM44PeakVoltage, formatM44Percent, formatM44Value } from "./calculations";
 
 type Feedback = { tone: "success" | "error" | "info"; message: string };
 type M44AttachmentRole = "dropped" | "reference";
@@ -178,7 +178,7 @@ function M44Header() {
 
 function M44ResultCells({ group }: { group: MeasurementGroup }) {
   const result = group.m44Result;
-  const value = (key: keyof M44Result) => result ? formatM44Value(String(result[key])) : "—";
+  const value = (key: keyof M44Result) => result ? (key === "voltageDifferencePercent" ? formatM44Percent : formatM44Value)(String(result[key])) : "—";
   return <><td>{value("initialDroppedV")}</td><td>{value("initialReferenceV")}</td><td>{(result ? formatM44PeakVoltage(result.initialDroppedV, result.maximumDifferenceDroppedV) : "—")}</td><td>{(result ? formatM44PeakVoltage(result.initialReferenceV, result.maximumDifferenceReferenceV) : "—")}</td><td>{value("voltageDifferencePercent")}</td><td className={result?.verdict === "FAIL" ? "m44-fail" : result?.verdict === "PASS" ? "m44-pass" : ""}>{result?.verdict ?? "—"}</td></>;
 }
 
@@ -188,7 +188,7 @@ function M44MeasurementField({ label, value, tone = "" }: { label: string; value
 
 function M44MeasurementCard({ group }: { group: MeasurementGroup }) {
   const result = group.m44Result;
-  const value = (key: keyof M44Result) => result ? formatM44Value(String(result[key])) : "—";
+  const value = (key: keyof M44Result) => result ? (key === "voltageDifferencePercent" ? formatM44Percent : formatM44Value)(String(result[key])) : "—";
   const verdictTone = result?.verdict === "FAIL" ? "m44-fail" : result?.verdict === "PASS" ? "m44-pass" : "";
   return <section className="m44-measurement-card" aria-label="M. 4.4 結果欄位">
     <div className="m44-result-block">

@@ -46,6 +46,14 @@ export function calculateM44Result(dropped: M44ImportedPoint[], reference: M44Im
   } };
 }
 
+export function formatM44Percent(raw: string): string {
+  const value = parseExact(raw);
+  if (!value) return raw;
+  const scaled = value.n * 1000n;
+  const ceiling = scaled / value.d + (scaled % value.d > 0n ? 1n : 0n);
+  return exact(reduce({ n: ceiling, d: 1000n }));
+}
+
 export function formatM44Value(raw: string): string {
   const value = parseExact(raw);
   if (!value) return raw;

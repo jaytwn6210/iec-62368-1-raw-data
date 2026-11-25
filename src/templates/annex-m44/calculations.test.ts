@@ -1,9 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { calculateM44Result, formatM44PeakVoltage } from "./calculations";
+import { calculateM44Result, formatM44PeakVoltage, formatM44Percent } from "./calculations";
 
 const at = (hours: number) => `${String(hours + 1).padStart(2, "0")}:00:00`;
 
 describe("Annex M.4.4 calculations", () => {
+  it("ceilings percentage display to three decimals and removes trailing zeros", () => {
+    expect(formatM44Percent("300/1247")).toBe("0.241");
+    expect(formatM44Percent("1.200")).toBe("1.2");
+    expect(formatM44Percent("1.000")).toBe("1");
+    expect(formatM44Percent("0")).toBe("0");
+    expect(formatM44Percent("0.000000001")).toBe("0.001");
+    expect(formatM44Percent("1.234")).toBe("1.234");
+    expect(formatM44Percent("1.234000001")).toBe("1.235");
+    expect(formatM44Percent("4.9999999")).toBe("5");
+    expect(formatM44Percent("—")).toBe("—");
+  });
+
   it("displays the voltage at the maximum difference and judges unrounded peak voltages", () => {
     expect(formatM44PeakVoltage("17.072", "0.428")).toBe("17.5");
     expect(formatM44PeakVoltage("17.070", "0.388")).toBe("17.458");
