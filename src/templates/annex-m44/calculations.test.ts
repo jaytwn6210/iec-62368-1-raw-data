@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { calculateM44Result, formatM44PeakVoltage, formatM44Percent } from "./calculations";
 
-const at = (hours: number) => `${String(hours + 1).padStart(2, "0")}:00:00`;
 
 describe("Annex M.4.4 calculations", () => {
   it("ceilings percentage display to three decimals and removes trailing zeros", () => {
@@ -16,84 +15,57 @@ describe("Annex M.4.4 calculations", () => {
     expect(formatM44Percent("—")).toBe("—");
   });
 
-  it("displays the voltage at the maximum difference and judges unrounded peak voltages", () => {
+
+  const at = (seconds: number) => new Date(Date.UTC(2026, 0, 1, 17, 0, seconds)).toISOString().replace(".000Z", "");
+  const series = (values: string[], offset = 0) => values.map((value, index) => ({ time: at(index + offset), value }));
+  const stable = () => series(Array(10).fill("100"));
+
+  it("finds the first jointly stable ten-pair window then includes both 24-hour endpoints", () => {
+    const left = [...series(["200", ...Array(10).fill("100")]), { time: at(20), value: "90" }, { time: at(86401), value: "110" }, { time: at(86402), value: "999" }];
+    const right = [...series(["200", ...Array(10).fill("100")]), { time: at(20), value: "100" }, { time: at(86401), value: "100" }, { time: at(86402), value: "1" }];
+    const result = calculateM44Result(left, right, "test").result!;
+    expect(result).toMatchObject({ ruleVersion: "m44-stable-time-v5", t0: at(1), t1: at(86401), validPairCount: 12, initialDroppedV: "100", maximumPairDroppedV: "90", maximumPairReferenceV: "100", maximumPairTime: at(20), voltageDifferencePercent: "10", verdict: "FAIL" });
+    expect(result).not.toHaveProperty("maximumPairTotalTime");
+  });
+
+  it("requires both batteries and all nine lookahead points to be within 1 percent inclusive", () => {
+    const left = series(["200", ...Array(10).fill("100")]);
+    const right = series(["100", "200", ...Array(10).fill("100")]);
+    expect(calculateM44Result(left, right, "test").error).toMatch(/起算點/);
+    const boundary = series(["100", ...Array(9).fill("101")]);
+    expect(calculateM44Result(boundary, boundary, "test").result?.t0).toBe(at(0));
+    expect(calculateM44Result(series(["100", ...Array(9).fill("101.00000001")]), stable(), "test").error).toMatch(/起算點/);
+  });
+
+  it("excludes unmatched points before stability detection and percentage calculations", () => {
+    const result = calculateM44Result([...stable(), { time: at(100), value: "999" }], stable(), "test").result!;
+    expect(result.validPairCount).toBe(10);
+    expect(result.voltageDifferencePercent).toBe("0");
+  });
+
+  it("uses the maximum paired absolute percentage with earliest ties and unrounded judgement", () => {
+    const evaluate = (value: string) => calculateM44Result([...stable(), { time: at(20), value }, { time: at(21), value }], [...stable(), { time: at(20), value: "100" }, { time: at(21), value: "100" }], "test").result!;
+    expect(evaluate("95")).toMatchObject({ maximumPairDroppedV: "95", maximumPairTime: at(20), voltageDifferencePercent: "5", verdict: "PASS" });
+    expect(evaluate("105.000000001").verdict).toBe("FAIL");
+    expect(evaluate("94.999999999").verdict).toBe("FAIL");
+  });
+
+  it("rejects missing, duplicate, invalid Time, insufficient pairs, and zero references after T0", () => {
+    expect(calculateM44Result(stable(), series(Array(10).fill("100"), 100), "test").error).toMatch(/不存在相同/);
+    expect(calculateM44Result([...stable(), stable()[0]], stable(), "test").error).toMatch(/重複/);
+    expect(calculateM44Result([{ time: "2026/2/30 01:00:00", value: "1" }], stable(), "test").error).toMatch(/無效/);
+    expect(calculateM44Result(stable().slice(1), stable(), "test").error).toMatch(/至少需要 10/);
+    expect(calculateM44Result(series(Array(10).fill("0")), stable(), "test").error).toMatch(/起算點/);
+    expect(calculateM44Result([...stable(), { time: at(20), value: "100" }], [...stable(), { time: at(20), value: "0" }], "test").error).toMatch(/電壓為 0/);
+  });
+
+  it("normalizes Chinese midnight/noon Time without depending on the machine timezone", () => {
+    const midnight = Array.from({ length: 10 }, (_, index) => ({ time: `2026/1/2 上午 12:00:${String(index).padStart(2, "0")}`, value: "100" }));
+    const noon = Array.from({ length: 10 }, (_, index) => ({ time: `2026/1/2 下午 12:00:${String(index).padStart(2, "0")}`, value: "100" }));
+    expect(calculateM44Result(midnight, midnight, "test").result?.t0).toBe("2026-01-02T00:00:00");
+    midnight[0].time = "2026/1/2";
+    expect(calculateM44Result(midnight, midnight, "test").result?.t0).toBe("2026-01-02T00:00:00");
+    expect(calculateM44Result(noon, noon, "test").result?.t0).toBe("2026-01-02T12:00:00");
     expect(formatM44PeakVoltage("17.072", "0.428")).toBe("17.5");
-    expect(formatM44PeakVoltage("17.070", "0.388")).toBe("17.458");
-    const reference = [{ totalTime: "00:00:01", value: "9" }, { totalTime: "24:00:00", value: "10" }];
-    const evaluate = (peak: string) => calculateM44Result([{ totalTime: "00:00:01", value: "9" }, { totalTime: "24:00:00", value: peak }], reference, "test").result;
-    expect(evaluate("10.5")).toMatchObject({ voltageDifferencePercent: "5", verdict: "PASS" });
-    expect(evaluate("10.500000001")?.verdict).toBe("FAIL");
-    expect(evaluate("9")?.verdict).toBe("FAIL");
-  });
-
-  it("uses TotalTime and includes 24:00:00 while excluding later pairs", () => {
-    const result = calculateM44Result([
-      { totalTime: at(0), value: "9" },
-      { totalTime: at(1), value: "10" },
-      { totalTime: at(23), value: "12" },
-      { totalTime: at(25), value: "99" },
-    ], [
-      { totalTime: at(1), value: "20" },
-      { totalTime: at(23), value: "22" },
-      { totalTime: at(25), value: "30" },
-    ], "2026-01-02T00:00:00.000Z");
-
-    expect(result.error).toBeUndefined();
-    expect(result.result).toMatchObject({
-      t0: at(1),
-      t1: "24:00:00",
-      validPairCount: 2,
-      initialDroppedV: "10",
-      initialReferenceV: "20",
-      maximumPairDroppedV: "10",
-      maximumPairReferenceV: "20",
-      maximumPairTotalTime: at(1),
-      voltageDifferencePercent: "50",
-      verdict: "FAIL",
-    });
-  });
-
-  it("excludes unmatched totalTimes from the valid pair count and calculations", () => {
-    const result = calculateM44Result([
-      { totalTime: at(0), value: "10" },
-      { totalTime: at(1), value: "100" },
-      { totalTime: at(2), value: "11" },
-    ], [
-      { totalTime: at(0), value: "20" },
-      { totalTime: at(2), value: "21" },
-    ], at(3));
-    expect(result.result).toMatchObject({ validPairCount: 2, maximumPairDroppedV: "10", maximumPairReferenceV: "20", maximumPairTotalTime: at(0), voltageDifferencePercent: "50", verdict: "FAIL" });
-  });
-
-  it("stops when totalTimes do not overlap or are duplicated", () => {
-    expect(calculateM44Result([{ totalTime: at(0), value: "1" }], [{ totalTime: at(1), value: "1" }], at(2)).error).toMatch(/不存在相同/);
-    expect(calculateM44Result([{ totalTime: at(0), value: "1" }, { totalTime: at(0), value: "2" }], [{ totalTime: at(0), value: "1" }], at(2)).error).toMatch(/重複/);
-  });
-
-  it("selects both voltages from the same worst pair, uses absolute numerator, and keeps earliest ties", () => {
-    const result = calculateM44Result([
-      { totalTime: "00:00:01", value: "8" },
-      { totalTime: "00:00:02", value: "20" },
-      { totalTime: "00:00:03", value: "12" },
-    ], [
-      { totalTime: "00:00:01", value: "10" },
-      { totalTime: "00:00:02", value: "20" },
-      { totalTime: "00:00:03", value: "10" },
-    ], "test");
-    expect(result.result).toMatchObject({ ruleVersion: "m44-paired-percent-v4", maximumPairDroppedV: "8", maximumPairReferenceV: "10", maximumPairTotalTime: "00:00:01", voltageDifferencePercent: "20", verdict: "FAIL" });
-    expect(result.result).not.toHaveProperty("maximumDifferenceDroppedV");
-  });
-
-  it("rejects a zero reference anywhere in the effective pairs", () => {
-    expect(calculateM44Result([{ totalTime: "00:00:01", value: "1" }, { totalTime: "00:00:02", value: "1" }], [{ totalTime: "00:00:01", value: "1" }, { totalTime: "00:00:02", value: "0" }], "test").error).toMatch(/00:00:02/);
-  });
-
-  it("stops when the voltage at the reference maximum difference is zero", () => {
-    const result = calculateM44Result([
-      { totalTime: at(0), value: "10" }, { totalTime: at(1), value: "11" },
-    ], [
-      { totalTime: at(0), value: "0" }, { totalTime: at(1), value: "-1" },
-    ], at(2));
-    expect(result.error).toMatch(/電壓為 0/);
   });
 });

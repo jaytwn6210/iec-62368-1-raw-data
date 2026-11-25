@@ -153,7 +153,7 @@ export function AnnexM44Editor({ projectId, group, activeItemId, update }: Templ
     </SequentialInputGroup>
     <M44MeasurementCard group={group} />
     <section className="m44-attachments">
-      <div className="m44-attachment-heading"><div><h3>Excel／CSV 資料匯入</h3><p>請為兩個角色各選 1 個檔案；兩份齊全後才會驗證並計算。CSV 以 TotalTime／Voltage 計算，只計入 00:00:01 至 24:00:00 內 TotalTime 相同的成對資料。</p></div></div>
+      <div className="m44-attachment-heading"><div><h3>Excel／CSV 資料匯入</h3><p>請為兩個角色各選 1 個檔案；兩份齊全後才會驗證並計算。CSV 依 Time／Voltage 配對；兩邊候選首筆與後續第 2～10 筆各自誤差皆 ≤ 1% 才作為 T0，只計入 T0 至 T0＋24 小時（含兩端）的 Time 相同資料。</p></div></div>
       <div className="m44-upload-grid">
         {(["dropped", "reference"] as const).map((role) => {
           const attachment = attachmentFor(role);
@@ -214,7 +214,7 @@ function M44MeasurementCard({ group }: { group: MeasurementGroup }) {
       </div>
     </div>
     <div className="m44-result-summary-grid"><M44MeasurementField label="Voltage difference (%)" value={value("voltageDifferencePercent")} formula /><M44MeasurementField label="Voltage difference not exceed 5% (Pass/ Fail)" value={result?.verdict ?? "—"} tone={verdictTone} /></div>
-    {result && <p className="m44-result-meta">{result.ruleVersion === "m44-paired-percent-v4" ? "TotalTime 成對有效數據" : "舊版計算結果（請重新匯入以套用逐筆配對最大百分比）"}：{result.validPairCount.toLocaleString("zh-TW")} 筆 · T0：{result.t0.replace("T", " ")} · T1：{result.t1.replace("T", " ")}{result.maximumPairTotalTime && <> · 最大值 TotalTime：{result.maximumPairTotalTime}</>}</p>}
+    {result && <p className="m44-result-meta">{result.ruleVersion === "m44-stable-time-v5" ? "Time 成對有效數據" : "舊版計算結果（請重新匯入以套用 Time 與 1% 穩定起點）"}：{result.validPairCount.toLocaleString("zh-TW")} 筆 · T0：{result.t0.replace("T", " ")} · T1：{result.t1.replace("T", " ")}{result.maximumPairTime ? <> · 最大值 Time：{result.maximumPairTime.replace("T", " ")}</> : result.maximumPairTotalTime && <> · 最大值 TotalTime：{result.maximumPairTotalTime}</>}</p>}
   </section>;
 }
 
@@ -226,6 +226,6 @@ export function AnnexM44Results({ group, groups = [] }: TemplateEditorProps) {
   const active = groups.filter((item) => !item.voidedAt).sort((a, b) => a.sortOrder - b.sortOrder);
   return <div className="m44-results">
     <section><div className="table-title"><div><h2>ANNEX M. 4.4 表格</h2><p>依 Test Run 排序彙總；已作廢的 Test Run 不顯示。</p></div><Badge tone="muted">{active.length} 筆</Badge></div><div className="m44-table-wrap"><table className="m44-table" aria-label="ANNEX M. 4.4 表格"><M44Header /><tbody>{active.map((item) => <M44Row key={item.id} group={item} />)}</tbody></table></div></section>
-    <p className="precision-note">CSV 依 TotalTime 與 Voltage 欄位解析，僅保存必要來源資訊、計算結果及判定；不保存原始檔或完整 RAW DATA。Excel 欄位格式尚未取得實檔驗證，若需以 Excel 計算請另提供範例檔。</p>
+    <p className="precision-note">CSV 依 Time 與 Voltage 欄位解析，僅保存必要來源資訊、計算結果及判定；不保存原始檔或完整 RAW DATA。Excel 欄位格式尚未取得實檔驗證，若需以 Excel 計算請另提供範例檔。</p>
   </div>;
 }

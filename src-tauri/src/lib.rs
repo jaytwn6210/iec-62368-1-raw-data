@@ -1,3 +1,4 @@
+use chrono::{NaiveDate, NaiveDateTime, Timelike};
 use encoding_rs::BIG5;
 use encoding_rs_io::DecodeReaderBytesBuilder;
 use rusqlite::{params, Connection};
@@ -43,7 +44,7 @@ struct M44ResultInfo {
     initial_reference_v: String,
     maximum_pair_dropped_v: String,
     maximum_pair_reference_v: String,
-    maximum_pair_total_time: String,
+    maximum_pair_time: String,
     voltage_difference_percent: String,
     verdict: String,
 }
@@ -881,24 +882,41 @@ fn exact_rational(value: Rational) -> String {
 }
 
 fn parse_m44_timestamp(raw: &str) -> Option<u64> {
-    let parts: Vec<_> = raw.trim().split(':').collect();
-    if parts.len() != 3
-        || parts
-            .iter()
-            .any(|part| part.is_empty() || !part.bytes().all(|b| b.is_ascii_digit()))
-    {
-        return None;
+    let value = raw.split_whitespace().collect::<Vec<_>>().join(" ");
+    let period = if value.contains(" 上午 ") {
+        Some(false)
+    } else if value.contains(" 下午 ") {
+        Some(true)
+    } else {
+        None
+    };
+    let normalized = value
+        .replace(" 上午 ", " ")
+        .replace(" 下午 ", " ")
+        .replace('T', " ")
+        .replace('-', "/");
+    let mut parsed = NaiveDateTime::parse_from_str(&normalized, "%Y/%m/%d %H:%M:%S")
+        .ok()
+        .or_else(|| {
+            NaiveDate::parse_from_str(&normalized, "%Y/%m/%d")
+                .ok()?
+                .and_hms_opt(0, 0, 0)
+        })?;
+    if let Some(pm) = period {
+        let hour = parsed.hour();
+        if hour == 0 || hour > 12 {
+            return None;
+        }
+        parsed = parsed.with_hour(hour % 12 + if pm { 12 } else { 0 })?;
     }
-    let hours = parts[0].parse::<u64>().ok()?;
-    let minutes = parts[1].parse::<u64>().ok()?;
-    let seconds = parts[2].parse::<u64>().ok()?;
-    if minutes > 59 || seconds > 59 {
-        return None;
-    }
-    hours
-        .checked_mul(3600)?
-        .checked_add(minutes * 60)?
-        .checked_add(seconds)
+    u64::try_from(parsed.and_utc().timestamp()).ok()
+}
+
+fn format_m44_time(timestamp: u64) -> String {
+    chrono::DateTime::from_timestamp(timestamp as i64, 0)
+        .expect("validated Time")
+        .format("%Y-%m-%dT%H:%M:%S")
+        .to_string()
 }
 
 fn read_m44_csv(path: &Path, label: &str) -> Result<BTreeMap<u64, Rational>, String> {
@@ -912,6 +930,7 @@ fn read_m44_csv(path: &Path, label: &str) -> Result<BTreeMap<u64, Rational>, Str
         .from_reader(decoder);
     let mut time_index = None;
     let mut voltage_index = None;
+    let mut step_index = None;
     let mut points = BTreeMap::new();
     for (row_index, record) in reader.records().enumerate() {
         let record =
@@ -919,10 +938,13 @@ fn read_m44_csv(path: &Path, label: &str) -> Result<BTreeMap<u64, Rational>, Str
         if time_index.is_none() {
             time_index = record
                 .iter()
-                .position(|value| value.trim().eq_ignore_ascii_case("TotalTime"));
+                .position(|value| value.trim().eq_ignore_ascii_case("Time"));
             voltage_index = record
                 .iter()
                 .position(|value| value.trim().eq_ignore_ascii_case("Voltage"));
+            step_index = record
+                .iter()
+                .position(|value| value.trim().eq_ignore_ascii_case("Step"));
             if time_index.is_some() && voltage_index.is_some() {
                 continue;
             }
@@ -937,26 +959,29 @@ fn read_m44_csv(path: &Path, label: &str) -> Result<BTreeMap<u64, Rational>, Str
         let value_raw = record
             .get(voltage_index.expect("header located"))
             .unwrap_or("");
-        if time_raw.is_empty() && value_raw.trim().is_empty() {
+        if (time_raw.is_empty() && value_raw.trim().is_empty())
+            || (value_raw.trim().is_empty()
+                && step_index.and_then(|i| record.get(i)).map(str::trim) == Some("0"))
+        {
             continue;
         }
         let timestamp = parse_m44_timestamp(time_raw).ok_or_else(|| {
             format!(
-                "{label} 第 {} 列的 TotalTime 格式無效：{time_raw}",
+                "{label} 第 {} 列的 Time 格式無效：{time_raw}",
                 row_index + 1
             )
         })?;
         let value = parse_m44_decimal(value_raw)
             .ok_or_else(|| format!("{label} 第 {} 列的 Voltage 數值無效。", row_index + 1))?;
         if points.insert(timestamp, value).is_some() {
-            return Err(format!("{label} 含有重複的 TotalTime：{timestamp} 秒"));
+            return Err(format!("{label} 含有重複的 Time：{timestamp} 秒"));
         }
     }
     if time_index.is_none() || voltage_index.is_none() {
-        return Err(format!("{label} 找不到 TotalTime 與 Voltage 欄位。"));
+        return Err(format!("{label} 找不到 Time 與 Voltage 欄位。"));
     }
     if points.is_empty() {
-        return Err(format!("{label} 沒有可用的 TotalTime 與 Voltage 數據。"));
+        return Err(format!("{label} 沒有可用的 Time 與 Voltage 數據。"));
     }
     Ok(points)
 }
@@ -966,12 +991,35 @@ fn calculate_m44_pair(
     reference: &BTreeMap<u64, Rational>,
     generated_at: &str,
 ) -> Result<M44ResultInfo, String> {
-    let t0 = dropped
+    let common_times: Vec<_> = dropped
         .keys()
-        .find(|timestamp| (1..=86400).contains(*timestamp) && reference.contains_key(*timestamp))
+        .filter(|time| reference.contains_key(*time))
         .copied()
-        .ok_or("兩份 CSV 在 00:00:01 至 24:00:00 內不存在相同的 TotalTime，已停止計算。")?;
-    let t1 = 86400;
+        .collect();
+    if common_times.is_empty() {
+        return Err("兩份檔案不存在相同的 Time，已停止計算。".into());
+    }
+    let t0 = common_times
+        .windows(10)
+        .find(|window| {
+            [dropped, reference].iter().all(|points| {
+                let baseline = points[&window[0]];
+                baseline.numerator != 0
+                    && window[1..].iter().all(|time| {
+                        let difference = rational_subtract(points[time], baseline);
+                        rational_compare(
+                            rational(difference.numerator.abs() * 100, difference.denominator),
+                            rational(baseline.numerator.abs(), baseline.denominator),
+                        )
+                        .is_le()
+                    })
+            })
+        })
+        .map(|window| window[0])
+        .ok_or(
+            "找不到兩邊皆符合後續第 2～10 筆誤差 ≤ 1% 的共同起算點（至少需要 10 筆配對資料）。",
+        )?;
+    let t1 = t0.checked_add(86400).ok_or("Time 範圍超出可計算上限。")?;
     let dropped_baseline = dropped[&t0];
     let reference_baseline = reference[&t0];
     let mut maximum_pair: Option<(Rational, Rational, Rational, u64)> = None;
@@ -981,7 +1029,10 @@ fn calculate_m44_pair(
             continue;
         };
         if reference_value.numerator == 0 {
-            return Err(format!("TotalTime {:02}:{:02}:{:02} 的 Reference Battery 電壓為 0，無法計算 Voltage difference (%)。", timestamp / 3600, timestamp / 60 % 60, timestamp % 60));
+            return Err(format!(
+                "Time {} 的 Reference Battery 電壓為 0，無法計算 Voltage difference (%)。",
+                format_m44_time(*timestamp)
+            ));
         }
         valid_pair_count += 1;
         let difference = rational_subtract(*dropped_value, *reference_value);
@@ -1003,21 +1054,16 @@ fn calculate_m44_pair(
         "PASS"
     };
     Ok(M44ResultInfo {
-        rule_version: "m44-paired-percent-v4".into(),
+        rule_version: "m44-stable-time-v5".into(),
         generated_at: generated_at.into(),
-        t0: format!("{:02}:{:02}:{:02}", t0 / 3600, t0 / 60 % 60, t0 % 60),
-        t1: "24:00:00".into(),
+        t0: format_m44_time(t0),
+        t1: format_m44_time(t1),
         valid_pair_count,
         initial_dropped_v: exact_rational(dropped_baseline),
         initial_reference_v: exact_rational(reference_baseline),
         maximum_pair_dropped_v: exact_rational(dropped_voltage),
         maximum_pair_reference_v: exact_rational(reference_voltage),
-        maximum_pair_total_time: format!(
-            "{:02}:{:02}:{:02}",
-            maximum_time / 3600,
-            maximum_time / 60 % 60,
-            maximum_time % 60
-        ),
+        maximum_pair_time: format_m44_time(maximum_time),
         voltage_difference_percent: exact_rational(percent),
         verdict: verdict.into(),
     })
@@ -1100,50 +1146,96 @@ mod m44_attachment_tests {
         assert_eq!(source_name, "replacement.csv");
     }
 
+    fn at(seconds: u64) -> u64 {
+        parse_m44_timestamp("2026/1/1 17:00:00").unwrap() + seconds
+    }
+    fn stable() -> BTreeMap<u64, super::Rational> {
+        (0..10)
+            .map(|second| (at(second), rational(100, 1)))
+            .collect()
+    }
+
     #[test]
-    fn reads_cp950_csv_time_and_voltage_columns_without_retaining_raw_rows() {
+    fn reads_cp950_time_ignoring_total_time_and_instrument_metadata() {
         let path = std::env::temp_dir().join(format!("m44-{}.csv", Uuid::new_v4()));
-        let source = "No,Time,Step,ActionMode,Loop,Voltage,Current,TotalTime\r\n1,unused,0,StartTime,2026/09/18 17:04:32\r\n1,invalid,1,Discharge,0,17.073,0,00:00:01\r\n2,invalid,1,Discharge,0,17.500,0,00:00:02\r\n";
-        let (encoded, _, had_errors) = BIG5.encode(source);
-        assert!(!had_errors);
+        let source = "No,Time,Step,ActionMode,Loop,Voltage,TotalTime\r\n1,00:00:01,0,StartTime,2026/9/18 17:04\r\n1,2026/9/18 下午 05:04:33,1,Discharge,0,17.073,invalid\r\n2,2026/9/19 上午 12:00:00,1,Discharge,0,17.5,invalid\r\n";
+        let (encoded, _, _) = BIG5.encode(source);
         fs::write(&path, encoded).unwrap();
-        let points = read_m44_csv(&path, "test CSV").unwrap();
-        fs::remove_file(&path).unwrap();
+        let points = read_m44_csv(&path, "test").unwrap();
+        fs::remove_file(path).unwrap();
         assert_eq!(points.len(), 2);
         assert_eq!(
-            points[&parse_m44_timestamp("00:00:01").unwrap()],
-            rational(17073, 1000)
+            points[&parse_m44_timestamp("2026/9/19 00:00:00").unwrap()],
+            rational(175, 10)
+        );
+        assert_eq!(
+            parse_m44_timestamp("2026/9/19 下午 12:00:00"),
+            parse_m44_timestamp("2026/9/19 12:00:00")
+        );
+        assert!(parse_m44_timestamp("2026/2/30 01:00:00").is_none());
+        assert_eq!(
+            parse_m44_timestamp("2026/9/19"),
+            parse_m44_timestamp("2026/9/19 00:00:00")
         );
     }
 
     #[test]
-    fn total_time_window_includes_endpoints_and_excludes_unmatched_and_outside_values() {
-        let dropped = BTreeMap::from([
-            (0, rational(99, 1)),
-            (1, rational(10, 1)),
-            (2, rational(99, 1)),
-            (86400, rational(11, 1)),
-            (86401, rational(99, 1)),
-        ]);
-        let reference = BTreeMap::from([
-            (0, rational(99, 1)),
-            (1, rational(20, 1)),
-            (86400, rational(21, 1)),
-            (86401, rational(99, 1)),
-        ]);
+    fn stable_time_window_filters_outliers_and_counts_inclusive_endpoints() {
+        let mut dropped = stable();
+        let mut reference = stable();
+        for points in [&mut dropped, &mut reference] {
+            points.insert(at(0) - 1, rational(200, 1));
+            points.insert(at(86400), rational(100, 1));
+        }
+        dropped.insert(at(20), rational(90, 1));
+        reference.insert(at(20), rational(100, 1));
+        dropped.insert(at(86401), rational(999, 1));
+        reference.insert(at(86401), rational(1, 1));
+        dropped.insert(at(30), rational(999, 1));
         let result = calculate_m44_pair(&dropped, &reference, "test").unwrap();
-        assert_eq!(result.valid_pair_count, 2);
-        assert_eq!(result.t0, "00:00:01");
-        assert_eq!(result.t1, "24:00:00");
-        assert_eq!(result.voltage_difference_percent, "50");
+        assert_eq!(result.valid_pair_count, 12);
+        assert_eq!(result.t0, "2026-01-01T17:00:00");
+        assert_eq!(result.t1, "2026-01-02T17:00:00");
+        assert_eq!(result.maximum_pair_time, "2026-01-01T17:00:20");
+        assert_eq!(result.maximum_pair_dropped_v, "90");
+        assert_eq!(result.voltage_difference_percent, "10");
         assert_eq!(result.verdict, "FAIL");
-        assert!(parse_m44_timestamp("00:60:00").is_none());
-        assert!(parse_m44_timestamp("2026/9/18").is_none());
+    }
+
+    #[test]
+    fn stability_boundary_zero_reference_and_earliest_ties() {
+        let mut dropped = stable();
+        let mut reference = stable();
+        for seconds in 1..10 {
+            dropped.insert(at(seconds), rational(101, 1));
+        }
+        assert!(calculate_m44_pair(&dropped, &reference, "test").is_ok());
+        dropped.insert(at(9), rational(10100000001, 100000000));
+        assert!(calculate_m44_pair(&dropped, &reference, "test").is_err());
+        dropped = stable();
+        for seconds in [20, 21] {
+            dropped.insert(at(seconds), rational(95, 1));
+            reference.insert(at(seconds), rational(100, 1));
+        }
+        let result = calculate_m44_pair(&dropped, &reference, "test").unwrap();
+        assert_eq!(result.maximum_pair_time, "2026-01-01T17:00:20");
+        assert_eq!(result.voltage_difference_percent, "5");
+        assert_eq!(result.verdict, "PASS");
+        reference.insert(at(21), rational(0, 1));
+        assert!(calculate_m44_pair(&dropped, &reference, "test")
+            .unwrap_err()
+            .contains("電壓為 0"));
+        assert!(calculate_m44_pair(&BTreeMap::new(), &reference, "test").is_err());
+        reference = stable();
+        reference.remove(&at(0));
+        assert!(calculate_m44_pair(&stable(), &reference, "test")
+            .unwrap_err()
+            .contains("起算點"));
     }
 
     #[test]
     #[ignore = "requires user-supplied CSV directory in M44_SAMPLE_DIR"]
-    fn validates_external_total_time_csv_pair() {
+    fn validates_external_time_csv_pair() {
         let directory = std::env::var("M44_SAMPLE_DIR").expect("M44_SAMPLE_DIR required");
         let dropped = read_m44_csv(
             &Path::new(&directory).join("Battery to be Dropped.CSV"),
@@ -1156,50 +1248,7 @@ mod m44_attachment_tests {
         )
         .unwrap();
         let result = calculate_m44_pair(&dropped, &reference, "validation").unwrap();
-        assert_eq!(result.valid_pair_count, 86400);
         println!("{}", serde_json::to_string(&result).unwrap());
-    }
-
-    #[test]
-    fn chooses_one_worst_percentage_pair_with_absolute_numerator_and_earliest_ties() {
-        let dropped = BTreeMap::from([
-            (1, rational(8, 1)),
-            (2, rational(20, 1)),
-            (3, rational(12, 1)),
-        ]);
-        let mut reference = BTreeMap::from([
-            (1, rational(10, 1)),
-            (2, rational(20, 1)),
-            (3, rational(10, 1)),
-        ]);
-        let result = calculate_m44_pair(&dropped, &reference, "test").unwrap();
-        assert_eq!(result.maximum_pair_dropped_v, "8");
-        assert_eq!(result.maximum_pair_reference_v, "10");
-        assert_eq!(result.maximum_pair_total_time, "00:00:01");
-        assert_eq!(result.voltage_difference_percent, "20");
-        let saved = serde_json::to_value(&result).unwrap();
-        assert!(saved.get("maximumDifferenceDroppedV").is_none());
-        reference.insert(3, rational(0, 1));
-        assert!(calculate_m44_pair(&dropped, &reference, "test")
-            .unwrap_err()
-            .contains("00:00:03"));
-    }
-
-    #[test]
-    fn calculates_user_supplied_m44_rules_with_exact_precision() {
-        let t0 = parse_m44_timestamp("00:00:01").unwrap();
-        let t1 = parse_m44_timestamp("00:00:02").unwrap();
-        let dropped = BTreeMap::from([(t0, rational(17073, 1000)), (t1, rational(17500, 1000))]);
-        let reference = BTreeMap::from([(t0, rational(17070, 1000)), (t1, rational(17458, 1000))]);
-        let result = calculate_m44_pair(&dropped, &reference, "2026-11-25T00:00:00Z").unwrap();
-        assert_eq!(result.valid_pair_count, 2);
-        assert_eq!(result.initial_dropped_v, "17.073");
-        assert_eq!(result.initial_reference_v, "17.07");
-        assert_eq!(result.maximum_pair_dropped_v, "17.5");
-        assert_eq!(result.maximum_pair_reference_v, "17.458");
-        assert_eq!(result.maximum_pair_total_time, "00:00:02");
-        assert_eq!(result.voltage_difference_percent, "300/1247");
-        assert_eq!(result.verdict, "PASS");
     }
 }
 

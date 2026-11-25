@@ -3,12 +3,12 @@ import type { M44Result } from "../../domain/model";
 type Rational = { n: bigint; d: bigint };
 
 export interface M44ImportedPoint {
-  totalTime: string;
+  time: string;
   value: string;
 }
 
 export type M44Calculation = { result: M44Result; error?: never } | { result?: never; error: string };
-export const M44_RULE_VERSION = "m44-paired-percent-v4";
+export const M44_RULE_VERSION = "m44-stable-time-v5";
 const DAY_SECONDS = 86400;
 
 export function calculateM44Result(dropped: M44ImportedPoint[], reference: M44ImportedPoint[], generatedAt: string): M44Calculation {
@@ -17,10 +17,15 @@ export function calculateM44Result(dropped: M44ImportedPoint[], reference: M44Im
   const right = normalize(reference, "第二份 Excel");
   if ("error" in right) return right;
 
-  const commonTimes = [...left.points.keys()].filter((time) => time >= 1 && time <= DAY_SECONDS && right.points.has(time)).sort((a, b) => a - b);
-  const t0Ms = commonTimes[0];
-  if (t0Ms === undefined) return { error: "兩份 Excel 在 00:00:01 至 24:00:00 內不存在相同的 TotalTime，已停止計算。" };
-  const t1Ms = DAY_SECONDS;
+  const commonTimes = [...left.points.keys()].filter((time) => right.points.has(time)).sort((a, b) => a - b);
+  if (!commonTimes.length) return { error: "兩份檔案不存在相同的 Time，已停止計算。" };
+  const t0Ms = commonTimes.find((time, index) => index + 9 < commonTimes.length && [left.points, right.points].every(points => {
+    const baseline = points.get(time)!;
+    return baseline.n !== 0n && commonTimes.slice(index + 1, index + 10).every(nextTime =>
+      compare(multiply(absolute(subtract(points.get(nextTime)!, baseline)), { n: 100n, d: 1n }), absolute(baseline)) <= 0);
+  }));
+  if (t0Ms === undefined) return { error: "找不到兩邊皆符合後續第 2～10 筆誤差 ≤ 1% 的共同起算點（至少需要 10 筆配對資料）。" };
+  const t1Ms = t0Ms + DAY_SECONDS;
   const validTimes = commonTimes.filter((time) => time >= t0Ms && time <= t1Ms);
   const droppedBaseline = left.points.get(t0Ms)!;
   const referenceBaseline = right.points.get(t0Ms)!;
@@ -28,7 +33,7 @@ export function calculateM44Result(dropped: M44ImportedPoint[], reference: M44Im
   for (const time of validTimes) {
     const droppedValue = left.points.get(time)!;
     const referenceValue = right.points.get(time)!;
-    if (referenceValue.n === 0n) return { error: `TotalTime ${formatTotalTime(time)} 的 Reference Battery 電壓為 0，無法計算 Voltage difference (%)。` };
+    if (referenceValue.n === 0n) return { error: `Time ${formatTime(time)} 的 Reference Battery 電壓為 0，無法計算 Voltage difference (%)。` };
     const percent = divide(multiply(absolute(subtract(droppedValue, referenceValue)), { n: 100n, d: 1n }), referenceValue);
     if (!maximumPair || compare(percent, maximumPair.percent) > 0) maximumPair = { percent, dropped: droppedValue, reference: referenceValue, time };
   }
@@ -37,14 +42,14 @@ export function calculateM44Result(dropped: M44ImportedPoint[], reference: M44Im
   return { result: {
     ruleVersion: M44_RULE_VERSION,
     generatedAt,
-    t0: formatTotalTime(t0Ms),
-    t1: formatTotalTime(t1Ms),
+    t0: formatTime(t0Ms),
+    t1: formatTime(t1Ms),
     validPairCount: validTimes.length,
     initialDroppedV: exact(droppedBaseline),
     initialReferenceV: exact(referenceBaseline),
     maximumPairDroppedV: exact(droppedVoltage),
     maximumPairReferenceV: exact(referenceVoltage),
-    maximumPairTotalTime: formatTotalTime(maximumTime),
+    maximumPairTime: formatTime(maximumTime),
     voltageDifferencePercent: exact(percent),
     verdict: compare(percent, { n: 5n, d: 1n }) > 0 ? "FAIL" : "PASS",
   } };
@@ -84,25 +89,34 @@ export function formatM44PeakVoltage(initial: string, difference?: string): stri
   return baseline && delta ? formatM44Value(exact(add(baseline, delta))) : "—";
 }
 
-function parseTotalTime(raw: string): number {
-  const match = /^(\d+):([0-5]\d):([0-5]\d)$/.exec(raw.trim());
+function parseTime(raw: string): number {
+  const value = raw.trim().replace(/\s+/g, " ");
+  const normalized = /^\d{4}[/-]\d{1,2}[/-]\d{1,2}$/.test(value) ? `${value} 00:00:00` : value;
+  const match = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})[ T]+(?:(上午|下午)\s*)?(\d{1,2}):(\d{2}):(\d{2})$/.exec(normalized);
   if (!match) return NaN;
-  const seconds = Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]);
-  return Number.isSafeInteger(seconds) ? seconds : NaN;
+  const [, year, month, day, period, hour, minute, second] = match;
+  let h = Number(hour);
+  if (period && (h < 1 || h > 12)) return NaN;
+  if (period) h = h % 12 + (period === "下午" ? 12 : 0);
+  if (h > 23 || Number(minute) > 59 || Number(second) > 59) return NaN;
+  const milliseconds = Date.UTC(Number(year), Number(month) - 1, Number(day), h, Number(minute), Number(second));
+  const date = new Date(milliseconds);
+  if (date.getUTCFullYear() !== Number(year) || date.getUTCMonth() !== Number(month) - 1 || date.getUTCDate() !== Number(day)) return NaN;
+  return milliseconds / 1000;
 }
 
-function formatTotalTime(seconds: number): string {
-  return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map(value => String(value).padStart(2, "0")).join(":");
+function formatTime(seconds: number): string {
+  return new Date(seconds * 1000).toISOString().replace(".000Z", "");
 }
 
 function normalize(points: M44ImportedPoint[], label: string): { points: Map<number, Rational> } | { error: string } {
   const result = new Map<number, Rational>();
   for (const point of points) {
-    const time = parseTotalTime(point.totalTime);
-    if (!Number.isFinite(time)) return { error: `${label}含有無效的TotalTime：${point.totalTime || "空白"}` };
-    if (result.has(time)) return { error: `${label}含有重複的TotalTime：${point.totalTime}` };
+    const time = parseTime(point.time);
+    if (!Number.isFinite(time)) return { error: `${label}含有無效的 Time：${point.time || "空白"}` };
+    if (result.has(time)) return { error: `${label}含有重複的 Time：${point.time}` };
     const value = parseDecimal(point.value);
-    if (!value) return { error: `${label}在 ${point.totalTime} 的數值無效。` };
+    if (!value) return { error: `${label}在 ${point.time} 的數值無效。` };
     result.set(time, value);
   }
   return { points: result };
