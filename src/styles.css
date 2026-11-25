@@ -363,10 +363,11 @@ button { cursor: pointer; }
 .m44-feedback-success { color: var(--green); }
 .m44-feedback-info { color: var(--muted); }
 .m44-table-wrap { overflow-x: auto; }
-.m44-table { width: 100%; min-width: 980px; border-collapse: collapse; background: #fff; }
-.m44-table th, .m44-table td { min-width: 105px; padding: 9px 8px; text-align: center; vertical-align: middle; border: 1px solid #8d9490; font-size: 11px; }
-.m44-table th { background: #d9d9d9; font-weight: 700; }
-.m44-table td { height: 34px; }
+.m44-table { width: 715.266667px; min-width: 715.266667px; max-width: 715.266667px; table-layout: fixed; border-collapse: collapse; background: #fff; color: #000; font-family: Arial, sans-serif; }
+.m44-table th, .m44-table td { min-width: 0; padding: 1.933333px 1.433333px; text-align: center; vertical-align: middle; border: 1px solid #000; font-size: 10pt; line-height: 1.15; font-weight: 400; overflow-wrap: anywhere; }
+.m44-table th { background: #d9d9d9; font-weight: 400; }
+.m44-table thead tr:last-child th, .m44-table td:nth-child(-n+2) { vertical-align: top; }
+.m44-table td { height: 20px; }
 .m44-table .m44-fail { color: #8b1111; background: #f4b8b8; font-weight: 800; }
 .m44-table .m44-pass { color: #175c35; font-weight: 800; }
 @media (max-width: 850px) { .m44-meta-grid, .m44-upload-grid, .m44-result-group-grid, .m44-result-summary-grid { grid-template-columns: 1fr; } .m44-attachment-heading { align-items: stretch; flex-direction: column; } }

@@ -46,8 +46,11 @@ describe("Annex M.4.4 result tables", () => {
     expect(screen.getByText("ANNEX M. 4.4 表格")).toBeTruthy();
     const summaryTable = screen.getByRole("table", { name: "ANNEX M. 4.4 表格" });
     const headerRows = summaryTable.querySelectorAll<HTMLTableRowElement>("thead tr");
-    expect(headerRows[0].cells[0].textContent).toBe("");
-    expect(headerRows[1].cells[0].textContent).toBe("Battery source");
+    expect(headerRows[0].cells[0].textContent).toBe("Battery source");
+    expect(headerRows[0].cells[0].rowSpan).toBe(2);
+    expect(headerRows[0].cells[0].colSpan).toBe(2);
+    expect(headerRows[1].cells[0].textContent).toBe("Initial");
+    expect([...summaryTable.querySelectorAll("col")].map(col => parseFloat(col.style.width))).toEqual([1872, 2410, 992, 992, 993, 992, 1239, 1239].map(width => width / 15));
     expect(screen.queryByText("M. 4.4 表格", { exact: true })).toBeNull();
     expect(screen.getAllByText("Maker A")).toHaveLength(1);
     expect(screen.getByText("Maker B")).toBeTruthy();

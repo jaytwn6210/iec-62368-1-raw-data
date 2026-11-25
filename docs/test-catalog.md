@@ -48,3 +48,5 @@
 來源清單內標記為待確認的資料，必須由使用者補充或確認後才能改成正式規則。
 
 M.4.4 顯示修正（m44-peak-voltage-v3）：Max. difference during 24 h period 兩欄顯示各自最大差值時的電壓（Initial 加最大有號差值），不顯示差值本身。Voltage difference 改用這兩個電壓計算 `ABS((Dropped voltage - Reference voltage) / Reference voltage × 100)`，完整精度值大於 5 為 FAIL，否則 PASS。參考電壓為 0 時停止計算。既有快照保存的 Initial 與最大差值可精確還原顯示電壓；舊版百分比及判定保留並提示重新匯入兩檔，成功後才取代。差值欄位仍保留原意與精度，未保存 RAW DATA。
+
+M.4.4 結果頁依使用者提供的 ANNEX 表格版型，固定八欄比例為 `1872:2410:992:992:993:992:1239:1239`（OOXML twips），表格採原始實體寬度，不隨容器拉伸，窄視窗提供水平捲動。Battery source 合併前兩列表頭；字型 Arial 10 pt、灰底表頭與黑色框線依原附件呈現。Test Run 列數及排序、資料關聯、計算與判定保持不變；資料頁保留 Card UI。
