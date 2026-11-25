@@ -10,21 +10,25 @@ describe("Annex M.4.4 editor", () => {
     const group = {
       id: "run-1", name: "Test Run 1", m44Manufacturer: "Maker A", m44Type: "Type A", sortOrder: 0, rows: [],
       m44Attachments: [{ id: "file-1", role: "dropped" as const, fileName: "drop.xlsx", byteLength: 1024, sha256: "abc", importedAt: "2026-11-24T00:00:00.000Z" }],
+      m44Result: { ruleVersion: "m44-user-supplied-v1", generatedAt: "2026-11-24T00:00:00.000Z", t0: "2026-11-23T00:00:00.000Z", t1: "2026-11-24T00:00:00.000Z", validPairCount: 2, initialDroppedV: "10", initialReferenceV: "11", maximumDifferenceDroppedV: "1", maximumDifferenceReferenceV: "2", voltageDifferencePercent: "50", verdict: "FAIL" as const },
     };
     const view = render(<AnnexM44Editor projectId="project-1" group={group} activeItemId="family-m4-drop" selectedEditions={["2"]} update={vi.fn()} />);
     expect(screen.queryByRole("textbox", { name: "Model" })).toBeNull();
     expect(screen.getByRole("textbox", { name: "Type" })).toBeTruthy();
     expect(screen.getByText("Battery to be Dropped 匯入口")).toBeTruthy();
     expect(screen.getByText("Reference Battery 匯入口")).toBeTruthy();
-    const currentTable = screen.getByRole("table", { name: "M. 4.4 表格" });
+    const currentCard = screen.getByRole("region", { name: "M. 4.4 結果欄位" });
     const importTitle = screen.getByText("Excel／CSV 資料匯入");
-    expect(currentTable.compareDocumentPosition(importTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(currentCard.compareDocumentPosition(importTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByText("M. 4.4 表格", { exact: true })).toBeNull();
-    expect(currentTable.textContent).not.toContain("Battery source");
-    expect(currentTable.textContent).not.toContain("Manufacturer");
-    expect(currentTable.textContent).not.toContain("Type");
-    expect(currentTable.textContent).toContain("Open Circuit Voltage, V");
-    expect(currentTable.querySelectorAll("tbody td")).toHaveLength(6);
+    expect(screen.queryByRole("table", { name: "M. 4.4 表格" })).toBeNull();
+    expect(currentCard.textContent).toContain("Open Circuit Voltage, V");
+    expect(currentCard.textContent).toContain("Initial");
+    expect(currentCard.textContent).toContain("Max. difference during 24 h period");
+    expect(currentCard.querySelectorAll(".m44-result-field")).toHaveLength(6);
+    const outputs = [...currentCard.querySelectorAll("output")];
+    expect(outputs.map((output) => output.textContent)).toEqual(["10", "11", "1", "2", "50", "FAIL"]);
+    expect(outputs[5].classList.contains("m44-fail")).toBe(true);
     expect(screen.getAllByRole("button", { name: "匯入 Excel／CSV" })).toHaveLength(1);
     expect(screen.getByText(/拖放 Excel／CSV 至此/)).toBeTruthy();
     expect(screen.getAllByText(/未保存原始檔/).length).toBeGreaterThan(0);

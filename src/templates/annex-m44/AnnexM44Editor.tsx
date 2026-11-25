@@ -125,7 +125,7 @@ export function AnnexM44Editor({ projectId, group, activeItemId, update }: Templ
       <label><span>Manufacturer</span><SequentialInput value={group.m44Manufacturer ?? ""} isValidForAutoAdvance={(value) => Boolean(value.trim())} onChange={(event) => replaceGroup({ ...group, m44Manufacturer: event.target.value }, "test-run.manufacturer-updated", "Annex M.4.4：更新 Manufacturer")} /></label>
       <label><span>Type</span><SequentialInput value={group.m44Type ?? ""} isValidForAutoAdvance={(value) => Boolean(value.trim())} onChange={(event) => replaceGroup({ ...group, m44Type: event.target.value }, "test-run.type-updated", "Annex M.4.4：更新 Type")} /></label>
     </SequentialInputGroup>
-    <section className="m44-current-result"><div className="m44-table-wrap"><table className="m44-table" aria-label="M. 4.4 表格"><M44MeasurementHeader /><tbody><M44MeasurementRow group={group} /></tbody></table></div></section>
+    <M44MeasurementCard group={group} />
     <section className="m44-attachments">
       <div className="m44-attachment-heading"><div><h3>Excel／CSV 資料匯入</h3><p>每個角色一次接受 1 個 Excel 或 CSV，也可直接拖放至指定框。程式只保存必要來源資訊，不保存原始檔或完整 RAW DATA。</p></div></div>
       <div className="m44-upload-grid">
@@ -148,18 +148,36 @@ function M44Header() {
   return <thead><tr><th colSpan={2} aria-hidden="true" /><th colSpan={4}>Open Circuit Voltage, V</th><th rowSpan={3}>Voltage difference (%)</th><th rowSpan={3}>Voltage difference not exceed 5% (Pass/ Fail)</th></tr><tr><th colSpan={2}>Battery source</th><th colSpan={2}>Initial</th><th colSpan={2}>Max. difference during 24 h period</th></tr><tr><th>Manufacturer</th><th>Type</th><th>Battery to be Dropped</th><th>Reference Battery</th><th>Battery to be Dropped</th><th>Reference Battery</th></tr></thead>;
 }
 
-function M44MeasurementHeader() {
-  return <thead><tr><th colSpan={4}>Open Circuit Voltage, V</th><th rowSpan={3}>Voltage difference (%)</th><th rowSpan={3}>Voltage difference not exceed 5% (Pass/ Fail)</th></tr><tr><th colSpan={2}>Initial</th><th colSpan={2}>Max. difference during 24 h period</th></tr><tr><th>Battery to be Dropped</th><th>Reference Battery</th><th>Battery to be Dropped</th><th>Reference Battery</th></tr></thead>;
-}
-
 function M44ResultCells({ group }: { group: MeasurementGroup }) {
   const result = group.m44Result;
   const value = (key: keyof M44Result) => result ? formatM44Value(String(result[key])) : "—";
   return <><td>{value("initialDroppedV")}</td><td>{value("initialReferenceV")}</td><td>{value("maximumDifferenceDroppedV")}</td><td>{value("maximumDifferenceReferenceV")}</td><td>{value("voltageDifferencePercent")}</td><td className={result?.verdict === "FAIL" ? "m44-fail" : result?.verdict === "PASS" ? "m44-pass" : ""}>{result?.verdict ?? "—"}</td></>;
 }
 
-function M44MeasurementRow({ group }: { group: MeasurementGroup }) {
-  return <tr aria-label={group.name}><M44ResultCells group={group} /></tr>;
+function M44MeasurementField({ label, value, tone = "" }: { label: string; value: string; tone?: string }) {
+  return <div className="m44-result-field"><span>{label}</span><output className={`calculated-cell m44-result-value ${tone}`.trim()}>{value}</output></div>;
+}
+
+function M44MeasurementCard({ group }: { group: MeasurementGroup }) {
+  const result = group.m44Result;
+  const value = (key: keyof M44Result) => result ? formatM44Value(String(result[key])) : "—";
+  const verdictTone = result?.verdict === "FAIL" ? "m44-fail" : result?.verdict === "PASS" ? "m44-pass" : "";
+  return <section className="m44-measurement-card" aria-label="M. 4.4 結果欄位">
+    <div className="m44-result-block">
+      <h3>Open Circuit Voltage, V</h3>
+      <div className="m44-result-group-grid">
+        <section className="m44-result-group" aria-labelledby={`m44-initial-${group.id}`}>
+          <h4 id={`m44-initial-${group.id}`}>Initial</h4>
+          <div className="m44-result-field-grid"><M44MeasurementField label="Battery to be Dropped" value={value("initialDroppedV")} /><M44MeasurementField label="Reference Battery" value={value("initialReferenceV")} /></div>
+        </section>
+        <section className="m44-result-group" aria-labelledby={`m44-maximum-${group.id}`}>
+          <h4 id={`m44-maximum-${group.id}`}>Max. difference during 24 h period</h4>
+          <div className="m44-result-field-grid"><M44MeasurementField label="Battery to be Dropped" value={value("maximumDifferenceDroppedV")} /><M44MeasurementField label="Reference Battery" value={value("maximumDifferenceReferenceV")} /></div>
+        </section>
+      </div>
+    </div>
+    <div className="m44-result-summary-grid"><M44MeasurementField label="Voltage difference (%)" value={value("voltageDifferencePercent")} /><M44MeasurementField label="Voltage difference not exceed 5% (Pass/ Fail)" value={result?.verdict ?? "—"} tone={verdictTone} /></div>
+  </section>;
 }
 
 function M44Row({ group }: { group: MeasurementGroup }) {
