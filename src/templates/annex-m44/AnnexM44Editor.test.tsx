@@ -20,9 +20,11 @@ describe("Annex M.4.4 editor", () => {
     const importTitle = screen.getByText("Excel／CSV 資料匯入");
     expect(currentTable.compareDocumentPosition(importTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByText("M. 4.4 表格", { exact: true })).toBeNull();
-    const headerRows = currentTable.querySelectorAll<HTMLTableRowElement>("thead tr");
-    expect(headerRows[0].cells[0].textContent).toBe("");
-    expect(headerRows[1].cells[0].textContent).toBe("Battery source");
+    expect(currentTable.textContent).not.toContain("Battery source");
+    expect(currentTable.textContent).not.toContain("Manufacturer");
+    expect(currentTable.textContent).not.toContain("Type");
+    expect(currentTable.textContent).toContain("Open Circuit Voltage, V");
+    expect(currentTable.querySelectorAll("tbody td")).toHaveLength(6);
     expect(screen.getAllByRole("button", { name: "匯入 Excel／CSV" })).toHaveLength(1);
     expect(screen.getByText(/拖放 Excel／CSV 至此/)).toBeTruthy();
     expect(screen.getAllByText(/未保存原始檔/).length).toBeGreaterThan(0);
