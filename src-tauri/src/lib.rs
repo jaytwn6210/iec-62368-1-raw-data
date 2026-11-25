@@ -41,8 +41,9 @@ struct M44ResultInfo {
     valid_pair_count: usize,
     initial_dropped_v: String,
     initial_reference_v: String,
-    maximum_difference_dropped_v: String,
-    maximum_difference_reference_v: String,
+    maximum_pair_dropped_v: String,
+    maximum_pair_reference_v: String,
+    maximum_pair_total_time: String,
     voltage_difference_percent: String,
     verdict: String,
 }
@@ -973,56 +974,50 @@ fn calculate_m44_pair(
     let t1 = 86400;
     let dropped_baseline = dropped[&t0];
     let reference_baseline = reference[&t0];
-    let mut dropped_maximum = rational(0, 1);
-    let mut reference_maximum = rational(0, 1);
+    let mut maximum_pair: Option<(Rational, Rational, Rational, u64)> = None;
     let mut valid_pair_count = 0_usize;
     for (timestamp, dropped_value) in dropped.range(t0..=t1) {
         let Some(reference_value) = reference.get(timestamp) else {
             continue;
         };
+        if reference_value.numerator == 0 {
+            return Err(format!("TotalTime {:02}:{:02}:{:02} 的 Reference Battery 電壓為 0，無法計算 Voltage difference (%)。", timestamp / 3600, timestamp / 60 % 60, timestamp % 60));
+        }
         valid_pair_count += 1;
-        let dropped_difference = rational_subtract(*dropped_value, dropped_baseline);
-        let reference_difference = rational_subtract(*reference_value, reference_baseline);
-        if rational_compare(dropped_difference, dropped_maximum).is_gt() {
-            dropped_maximum = dropped_difference;
-        }
-        if rational_compare(reference_difference, reference_maximum).is_gt() {
-            reference_maximum = reference_difference;
-        }
-    }
-    let dropped_peak = rational_subtract(
-        dropped_baseline,
-        rational(-dropped_maximum.numerator, dropped_maximum.denominator),
-    );
-    let reference_peak = rational_subtract(
-        reference_baseline,
-        rational(-reference_maximum.numerator, reference_maximum.denominator),
-    );
-    if reference_peak.numerator == 0 {
-        return Err(
-            "Reference Battery 最大差值時的電壓為 0，無法計算 Voltage difference (%)。".into(),
+        let difference = rational_subtract(*dropped_value, *reference_value);
+        let percent = rational_divide(
+            rational(difference.numerator.abs() * 100, difference.denominator),
+            *reference_value,
         );
+        if maximum_pair.as_ref().map_or(true, |(maximum, _, _, _)| {
+            rational_compare(percent, *maximum).is_gt()
+        }) {
+            maximum_pair = Some((percent, *dropped_value, *reference_value, *timestamp));
+        }
     }
-    let percent = rational_divide(
-        rational_subtract(dropped_peak, reference_peak),
-        reference_peak,
-    );
-    let percent = rational(percent.numerator.abs() * 100, percent.denominator);
+    let (percent, dropped_voltage, reference_voltage, maximum_time) =
+        maximum_pair.ok_or("有效範圍內沒有成對資料。")?;
     let verdict = if rational_compare(percent, rational(5, 1)).is_gt() {
         "FAIL"
     } else {
         "PASS"
     };
     Ok(M44ResultInfo {
-        rule_version: "m44-peak-voltage-v3".into(),
+        rule_version: "m44-paired-percent-v4".into(),
         generated_at: generated_at.into(),
         t0: format!("{:02}:{:02}:{:02}", t0 / 3600, t0 / 60 % 60, t0 % 60),
         t1: "24:00:00".into(),
         valid_pair_count,
         initial_dropped_v: exact_rational(dropped_baseline),
         initial_reference_v: exact_rational(reference_baseline),
-        maximum_difference_dropped_v: exact_rational(dropped_maximum),
-        maximum_difference_reference_v: exact_rational(reference_maximum),
+        maximum_pair_dropped_v: exact_rational(dropped_voltage),
+        maximum_pair_reference_v: exact_rational(reference_voltage),
+        maximum_pair_total_time: format!(
+            "{:02}:{:02}:{:02}",
+            maximum_time / 3600,
+            maximum_time / 60 % 60,
+            maximum_time % 60
+        ),
         voltage_difference_percent: exact_rational(percent),
         verdict: verdict.into(),
     })
@@ -1140,7 +1135,7 @@ mod m44_attachment_tests {
         assert_eq!(result.valid_pair_count, 2);
         assert_eq!(result.t0, "00:00:01");
         assert_eq!(result.t1, "24:00:00");
-        assert_eq!(result.voltage_difference_percent, "1000/21");
+        assert_eq!(result.voltage_difference_percent, "50");
         assert_eq!(result.verdict, "FAIL");
         assert!(parse_m44_timestamp("00:60:00").is_none());
         assert!(parse_m44_timestamp("2026/9/18").is_none());
@@ -1166,6 +1161,31 @@ mod m44_attachment_tests {
     }
 
     #[test]
+    fn chooses_one_worst_percentage_pair_with_absolute_numerator_and_earliest_ties() {
+        let dropped = BTreeMap::from([
+            (1, rational(8, 1)),
+            (2, rational(20, 1)),
+            (3, rational(12, 1)),
+        ]);
+        let mut reference = BTreeMap::from([
+            (1, rational(10, 1)),
+            (2, rational(20, 1)),
+            (3, rational(10, 1)),
+        ]);
+        let result = calculate_m44_pair(&dropped, &reference, "test").unwrap();
+        assert_eq!(result.maximum_pair_dropped_v, "8");
+        assert_eq!(result.maximum_pair_reference_v, "10");
+        assert_eq!(result.maximum_pair_total_time, "00:00:01");
+        assert_eq!(result.voltage_difference_percent, "20");
+        let saved = serde_json::to_value(&result).unwrap();
+        assert!(saved.get("maximumDifferenceDroppedV").is_none());
+        reference.insert(3, rational(0, 1));
+        assert!(calculate_m44_pair(&dropped, &reference, "test")
+            .unwrap_err()
+            .contains("00:00:03"));
+    }
+
+    #[test]
     fn calculates_user_supplied_m44_rules_with_exact_precision() {
         let t0 = parse_m44_timestamp("00:00:01").unwrap();
         let t1 = parse_m44_timestamp("00:00:02").unwrap();
@@ -1175,8 +1195,9 @@ mod m44_attachment_tests {
         assert_eq!(result.valid_pair_count, 2);
         assert_eq!(result.initial_dropped_v, "17.073");
         assert_eq!(result.initial_reference_v, "17.07");
-        assert_eq!(result.maximum_difference_dropped_v, "0.427");
-        assert_eq!(result.maximum_difference_reference_v, "0.388");
+        assert_eq!(result.maximum_pair_dropped_v, "17.5");
+        assert_eq!(result.maximum_pair_reference_v, "17.458");
+        assert_eq!(result.maximum_pair_total_time, "00:00:02");
         assert_eq!(result.voltage_difference_percent, "300/1247");
         assert_eq!(result.verdict, "PASS");
     }

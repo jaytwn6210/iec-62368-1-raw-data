@@ -45,9 +45,10 @@ describe("Annex M.4.4 calculations", () => {
       validPairCount: 2,
       initialDroppedV: "10",
       initialReferenceV: "20",
-      maximumDifferenceDroppedV: "2",
-      maximumDifferenceReferenceV: "2",
-      voltageDifferencePercent: "500/11",
+      maximumPairDroppedV: "10",
+      maximumPairReferenceV: "20",
+      maximumPairTotalTime: at(1),
+      voltageDifferencePercent: "50",
       verdict: "FAIL",
     });
   });
@@ -61,12 +62,30 @@ describe("Annex M.4.4 calculations", () => {
       { totalTime: at(0), value: "20" },
       { totalTime: at(2), value: "21" },
     ], at(3));
-    expect(result.result).toMatchObject({ validPairCount: 2, maximumDifferenceDroppedV: "1", maximumDifferenceReferenceV: "1", voltageDifferencePercent: "1000/21", verdict: "FAIL" });
+    expect(result.result).toMatchObject({ validPairCount: 2, maximumPairDroppedV: "10", maximumPairReferenceV: "20", maximumPairTotalTime: at(0), voltageDifferencePercent: "50", verdict: "FAIL" });
   });
 
   it("stops when totalTimes do not overlap or are duplicated", () => {
     expect(calculateM44Result([{ totalTime: at(0), value: "1" }], [{ totalTime: at(1), value: "1" }], at(2)).error).toMatch(/不存在相同/);
     expect(calculateM44Result([{ totalTime: at(0), value: "1" }, { totalTime: at(0), value: "2" }], [{ totalTime: at(0), value: "1" }], at(2)).error).toMatch(/重複/);
+  });
+
+  it("selects both voltages from the same worst pair, uses absolute numerator, and keeps earliest ties", () => {
+    const result = calculateM44Result([
+      { totalTime: "00:00:01", value: "8" },
+      { totalTime: "00:00:02", value: "20" },
+      { totalTime: "00:00:03", value: "12" },
+    ], [
+      { totalTime: "00:00:01", value: "10" },
+      { totalTime: "00:00:02", value: "20" },
+      { totalTime: "00:00:03", value: "10" },
+    ], "test");
+    expect(result.result).toMatchObject({ ruleVersion: "m44-paired-percent-v4", maximumPairDroppedV: "8", maximumPairReferenceV: "10", maximumPairTotalTime: "00:00:01", voltageDifferencePercent: "20", verdict: "FAIL" });
+    expect(result.result).not.toHaveProperty("maximumDifferenceDroppedV");
+  });
+
+  it("rejects a zero reference anywhere in the effective pairs", () => {
+    expect(calculateM44Result([{ totalTime: "00:00:01", value: "1" }, { totalTime: "00:00:02", value: "1" }], [{ totalTime: "00:00:01", value: "1" }, { totalTime: "00:00:02", value: "0" }], "test").error).toMatch(/00:00:02/);
   });
 
   it("stops when the voltage at the reference maximum difference is zero", () => {

@@ -363,6 +363,11 @@ button { cursor: pointer; }
 .m44-feedback-success { color: var(--green); }
 .m44-feedback-info { color: var(--muted); }
 .m44-table-wrap { overflow-x: auto; }
+.m44-formula { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; color: var(--text); font-size: 13px; }
+.m44-formula-fraction { display: inline-flex; flex-direction: column; align-items: stretch; text-align: center; }
+.m44-formula-fraction > span:first-child { border-bottom: 1px solid currentColor; padding: 0 4px 3px; }
+.m44-formula-fraction > span:last-child { padding-top: 3px; }
+.m44-formula sub { font-size: .75em; }
 .m44-table { width: 715.266667px; min-width: 715.266667px; max-width: 715.266667px; table-layout: fixed; border-collapse: collapse; background: #fff; color: #000; font-family: Arial, sans-serif; }
 .m44-table th, .m44-table td { min-width: 0; padding: 1.933333px 1.433333px; text-align: center; vertical-align: middle; border: 1px solid #000; font-size: 10pt; line-height: 1.15; font-weight: 400; overflow-wrap: anywhere; }
 .m44-table th { background: #d9d9d9; font-weight: 400; }

@@ -6,6 +6,19 @@ import { AnnexM44Editor, AnnexM44Results } from "./AnnexM44Editor";
 afterEach(cleanup);
 
 describe("Annex M.4.4 editor", () => {
+  it("shows both voltages from the maximum percentage pair and renders the formula as text", () => {
+    const group = { id: "new-run", name: "Test Run 1", sortOrder: 0, rows: [], m44Result: {
+      ruleVersion: "m44-paired-percent-v4", generatedAt: "test", t0: "00:00:01", t1: "24:00:00", validPairCount: 2,
+      initialDroppedV: "10", initialReferenceV: "10", maximumPairDroppedV: "10.50000001", maximumPairReferenceV: "10", maximumPairTotalTime: "00:00:02", voltageDifferencePercent: "5.0000001", verdict: "FAIL" as const,
+    } };
+    render(<AnnexM44Editor projectId="project-1" group={group} activeItemId="family-m4-drop" selectedEditions={["2"]} update={vi.fn()} />);
+    const card = screen.getByRole("region", { name: "M. 4.4 結果欄位" });
+    expect([...card.querySelectorAll("output")].map(output => output.textContent)).toEqual(["10", "10", "10.50000001", "10", "5.001", "FAIL"]);
+    expect(screen.getByLabelText("Voltage Difference (%) = |V dropped − V reference| / V reference × 100%").textContent).toContain("reference");
+    expect(card.querySelector("img")).toBeNull();
+    expect(card.textContent).toContain("最大值 TotalTime：00:00:02");
+  });
+
   it("shows Type without Model and provides one role-specific Excel entry per slot", () => {
     const group = {
       id: "run-1", name: "Test Run 1", m44Manufacturer: "Maker A", m44Type: "Type A", sortOrder: 0, rows: [],

@@ -8,7 +8,7 @@ export interface M44ImportedPoint {
 }
 
 export type M44Calculation = { result: M44Result; error?: never } | { result?: never; error: string };
-export const M44_RULE_VERSION = "m44-peak-voltage-v3";
+export const M44_RULE_VERSION = "m44-paired-percent-v4";
 const DAY_SECONDS = 86400;
 
 export function calculateM44Result(dropped: M44ImportedPoint[], reference: M44ImportedPoint[], generatedAt: string): M44Calculation {
@@ -24,12 +24,15 @@ export function calculateM44Result(dropped: M44ImportedPoint[], reference: M44Im
   const validTimes = commonTimes.filter((time) => time >= t0Ms && time <= t1Ms);
   const droppedBaseline = left.points.get(t0Ms)!;
   const referenceBaseline = right.points.get(t0Ms)!;
-  const droppedMaximum = maximum(validTimes.map((time) => subtract(left.points.get(time)!, droppedBaseline)));
-  const referenceMaximum = maximum(validTimes.map((time) => subtract(right.points.get(time)!, referenceBaseline)));
-  const droppedPeak = add(droppedBaseline, droppedMaximum);
-  const referencePeak = add(referenceBaseline, referenceMaximum);
-  if (referencePeak.n === 0n) return { error: "Reference Battery 最大差值時的電壓為 0，無法計算 Voltage difference (%)。" };
-  const percent = absolute(divide(multiply(subtract(droppedPeak, referencePeak), { n: 100n, d: 1n }), referencePeak));
+  let maximumPair: { percent: Rational; dropped: Rational; reference: Rational; time: number } | undefined;
+  for (const time of validTimes) {
+    const droppedValue = left.points.get(time)!;
+    const referenceValue = right.points.get(time)!;
+    if (referenceValue.n === 0n) return { error: `TotalTime ${formatTotalTime(time)} 的 Reference Battery 電壓為 0，無法計算 Voltage difference (%)。` };
+    const percent = divide(multiply(absolute(subtract(droppedValue, referenceValue)), { n: 100n, d: 1n }), referenceValue);
+    if (!maximumPair || compare(percent, maximumPair.percent) > 0) maximumPair = { percent, dropped: droppedValue, reference: referenceValue, time };
+  }
+  const { percent, dropped: droppedVoltage, reference: referenceVoltage, time: maximumTime } = maximumPair!;
 
   return { result: {
     ruleVersion: M44_RULE_VERSION,
@@ -39,8 +42,9 @@ export function calculateM44Result(dropped: M44ImportedPoint[], reference: M44Im
     validPairCount: validTimes.length,
     initialDroppedV: exact(droppedBaseline),
     initialReferenceV: exact(referenceBaseline),
-    maximumDifferenceDroppedV: exact(droppedMaximum),
-    maximumDifferenceReferenceV: exact(referenceMaximum),
+    maximumPairDroppedV: exact(droppedVoltage),
+    maximumPairReferenceV: exact(referenceVoltage),
+    maximumPairTotalTime: formatTotalTime(maximumTime),
     voltageDifferencePercent: exact(percent),
     verdict: compare(percent, { n: 5n, d: 1n }) > 0 ? "FAIL" : "PASS",
   } };
@@ -73,7 +77,8 @@ export function formatM44Value(raw: string): string {
 }
 
 // Initial + max(value - Initial) recovers the voltage at the maximum signed difference.
-export function formatM44PeakVoltage(initial: string, difference: string): string {
+export function formatM44PeakVoltage(initial: string, difference?: string): string {
+  if (difference === undefined) return "—";
   const baseline = parseExact(initial);
   const delta = parseExact(difference);
   return baseline && delta ? formatM44Value(exact(add(baseline, delta))) : "—";
@@ -123,7 +128,6 @@ const multiply = (a: Rational, b: Rational) => reduce({ n: a.n * b.n, d: a.d * b
 const divide = (a: Rational, b: Rational) => reduce({ n: a.n * b.d, d: a.d * b.n });
 const absolute = (value: Rational) => ({ n: value.n < 0n ? -value.n : value.n, d: value.d });
 const compare = (a: Rational, b: Rational) => a.n * b.d < b.n * a.d ? -1 : a.n * b.d > b.n * a.d ? 1 : 0;
-const maximum = (values: Rational[]) => values.reduce((current, value) => compare(value, current) > 0 ? value : current);
 
 function reduce(value: Rational): Rational {
   let a = value.n < 0n ? -value.n : value.n;

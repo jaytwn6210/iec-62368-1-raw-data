@@ -3,6 +3,18 @@ import { deserializeProject, serializeProject } from "./project-store";
 import { duplicateMeasurementGroup, newProject, uid } from "../domain/model";
 
 describe("project snapshot reopen", () => {
+  it("reopens M44 worst-pair results independently of source files without storing raw series", () => {
+    const project = newProject();
+    const result = { ruleVersion: "m44-paired-percent-v4", generatedAt: "test", t0: "00:00:01", t1: "24:00:00", validPairCount: 100000,
+      initialDroppedV: "10", initialReferenceV: "10", maximumPairDroppedV: "10.50000001", maximumPairReferenceV: "10", maximumPairTotalTime: "01:00:00", voltageDifferencePercent: "5.0000001", verdict: "FAIL" as const };
+    project.groupsByTestItem["family-m4-drop"] = [{ id: uid(), name: "Test Run 1", sortOrder: 0, rows: [], m44Result: result }];
+    const snapshot = serializeProject(project);
+    const reopened = deserializeProject(snapshot).groupsByTestItem["family-m4-drop"][0];
+    expect(reopened.m44Result).toEqual(result);
+    expect(reopened.rows).toEqual([]);
+    expect(snapshot.length).toBeLessThan(10000);
+  });
+
   it("preserves editions, selected item, raw value, void metadata and audit events", () => {
     const project = newProject();
     project.selectedEditions = ["2", "3", "4"];

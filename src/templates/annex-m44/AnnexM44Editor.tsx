@@ -182,11 +182,17 @@ function M44Header() {
 function M44ResultCells({ group }: { group: MeasurementGroup }) {
   const result = group.m44Result;
   const value = (key: keyof M44Result) => result ? (key === "voltageDifferencePercent" ? formatM44Percent : formatM44Value)(String(result[key])) : "—";
-  return <><td>{value("initialDroppedV")}</td><td>{value("initialReferenceV")}</td><td>{(result ? formatM44PeakVoltage(result.initialDroppedV, result.maximumDifferenceDroppedV) : "—")}</td><td>{(result ? formatM44PeakVoltage(result.initialReferenceV, result.maximumDifferenceReferenceV) : "—")}</td><td>{value("voltageDifferencePercent")}</td><td className={result?.verdict === "FAIL" ? "m44-fail" : result?.verdict === "PASS" ? "m44-pass" : ""}>{result?.verdict ?? "—"}</td></>;
+  return <><td>{value("initialDroppedV")}</td><td>{value("initialReferenceV")}</td><td>{(result ? (result.maximumPairDroppedV !== undefined ? formatM44Value(result.maximumPairDroppedV) : formatM44PeakVoltage(result.initialDroppedV, result.maximumDifferenceDroppedV)) : "—")}</td><td>{(result ? (result.maximumPairReferenceV !== undefined ? formatM44Value(result.maximumPairReferenceV) : formatM44PeakVoltage(result.initialReferenceV, result.maximumDifferenceReferenceV)) : "—")}</td><td>{value("voltageDifferencePercent")}</td><td className={result?.verdict === "FAIL" ? "m44-fail" : result?.verdict === "PASS" ? "m44-pass" : ""}>{result?.verdict ?? "—"}</td></>;
 }
 
-function M44MeasurementField({ label, value, tone = "" }: { label: string; value: string; tone?: string }) {
-  return <div className="m44-result-field"><span>{label}</span><output className={`calculated-cell m44-result-value ${tone}`.trim()}>{value}</output></div>;
+function M44VoltageFormula() {
+  return <div className="m44-formula" aria-label="Voltage Difference (%) = |V dropped − V reference| / V reference × 100%">
+    <span>=</span><span className="m44-formula-fraction"><span>|V<sub>dropped</sub> − V<sub>reference</sub>|</span><span>V<sub>reference</sub></span></span><span>× 100%</span>
+  </div>;
+}
+
+function M44MeasurementField({ label, value, tone = "", formula = false }: { label: string; value: string; tone?: string; formula?: boolean }) {
+  return <div className="m44-result-field"><span>{label}</span><output className={`calculated-cell m44-result-value ${tone}`.trim()}>{value}</output>{formula && <M44VoltageFormula />}</div>;
 }
 
 function M44MeasurementCard({ group }: { group: MeasurementGroup }) {
@@ -203,12 +209,12 @@ function M44MeasurementCard({ group }: { group: MeasurementGroup }) {
         </section>
         <section className="m44-result-group" aria-labelledby={`m44-maximum-${group.id}`}>
           <h4 id={`m44-maximum-${group.id}`}>Max. difference during 24 h period</h4>
-          <div className="m44-result-field-grid"><M44MeasurementField label="Battery to be Dropped" value={(result ? formatM44PeakVoltage(result.initialDroppedV, result.maximumDifferenceDroppedV) : "—")} /><M44MeasurementField label="Reference Battery" value={(result ? formatM44PeakVoltage(result.initialReferenceV, result.maximumDifferenceReferenceV) : "—")} /></div>
+          <div className="m44-result-field-grid"><M44MeasurementField label="Battery to be Dropped" value={(result ? (result.maximumPairDroppedV !== undefined ? formatM44Value(result.maximumPairDroppedV) : formatM44PeakVoltage(result.initialDroppedV, result.maximumDifferenceDroppedV)) : "—")} /><M44MeasurementField label="Reference Battery" value={(result ? (result.maximumPairReferenceV !== undefined ? formatM44Value(result.maximumPairReferenceV) : formatM44PeakVoltage(result.initialReferenceV, result.maximumDifferenceReferenceV)) : "—")} /></div>
         </section>
       </div>
     </div>
-    <div className="m44-result-summary-grid"><M44MeasurementField label="Voltage difference (%)" value={value("voltageDifferencePercent")} /><M44MeasurementField label="Voltage difference not exceed 5% (Pass/ Fail)" value={result?.verdict ?? "—"} tone={verdictTone} /></div>
-    {result && <p className="m44-result-meta">{result.ruleVersion === "m44-peak-voltage-v3" ? "TotalTime 成對有效數據" : "舊版計算結果（請重新匯入以套用電壓百分比公式）"}：{result.validPairCount.toLocaleString("zh-TW")} 筆 · T0：{result.t0.replace("T", " ")} · T1：{result.t1.replace("T", " ")}</p>}
+    <div className="m44-result-summary-grid"><M44MeasurementField label="Voltage difference (%)" value={value("voltageDifferencePercent")} formula /><M44MeasurementField label="Voltage difference not exceed 5% (Pass/ Fail)" value={result?.verdict ?? "—"} tone={verdictTone} /></div>
+    {result && <p className="m44-result-meta">{result.ruleVersion === "m44-paired-percent-v4" ? "TotalTime 成對有效數據" : "舊版計算結果（請重新匯入以套用逐筆配對最大百分比）"}：{result.validPairCount.toLocaleString("zh-TW")} 筆 · T0：{result.t0.replace("T", " ")} · T1：{result.t1.replace("T", " ")}{result.maximumPairTotalTime && <> · 最大值 TotalTime：{result.maximumPairTotalTime}</>}</p>}
   </section>;
 }
 

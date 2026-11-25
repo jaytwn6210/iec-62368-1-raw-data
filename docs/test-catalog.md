@@ -47,6 +47,6 @@
 
 來源清單內標記為待確認的資料，必須由使用者補充或確認後才能改成正式規則。
 
-M.4.4 顯示修正（m44-peak-voltage-v3）：Max. difference during 24 h period 兩欄顯示各自最大差值時的電壓（Initial 加最大有號差值），不顯示差值本身。Voltage difference 改用這兩個電壓計算 `ABS((Dropped voltage - Reference voltage) / Reference voltage × 100)`，完整精度值大於 5 為 FAIL，否則 PASS。參考電壓為 0 時停止計算。既有快照保存的 Initial 與最大差值可精確還原顯示電壓；舊版百分比及判定保留並提示重新匯入兩檔，成功後才取代。差值欄位仍保留原意與精度，未保存 RAW DATA。
+M.4.4 最新計算規則為 `m44-paired-percent-v4`，取代先前獨立最大差值／最高電壓公式。在 `00:00:01 ≤ TotalTime ≤ 24:00:00` 內，僅使用兩檔 TotalTime 相同的有效配對；每筆計算 `ABS(Dropped voltage - Reference voltage) / Reference voltage × 100`，最終取完整精度最大值。Initial 仍取最早有效配對的兩個電壓；Max. difference during 24 h period 兩欄顯示最大百分比當筆、同一 TotalTime 的兩個電壓。最大值相同時取最早一筆；有效配對中任一 Reference 為 0 時整次匯入失敗，保留原有結果。大於 5 為 FAIL，否則 PASS。結果只保存 Initial、最大配對兩電壓及 TotalTime、有效筆數、範圍、完整精度百分比、判定與版本；不保存原始檔或完整 RAW DATA。舊結果原封保留並提示重新匯入，成功後才取代；舊 maximumDifference 欄位僅供相容讀取，新結果不產生。資料頁以 HTML 文字、下標及分式顯示公式，不使用圖片。百分比在資料頁及彙總頁向上進位至小數第 3 位，移除尾端 0；保存與判定仍使用完整精度。
 
 M.4.4 結果頁依使用者提供的 ANNEX 表格版型，固定八欄比例為 `1872:2410:992:992:993:992:1239:1239`（OOXML twips），表格採原始實體寬度，不隨容器拉伸，窄視窗提供水平捲動。Battery source 合併前兩列表頭；字型 Arial 10 pt、灰底表頭與黑色框線依原附件呈現。Test Run 列數及排序、資料關聯、計算與判定保持不變；資料頁保留 Card UI。

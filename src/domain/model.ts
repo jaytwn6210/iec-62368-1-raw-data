@@ -160,8 +160,11 @@ export interface M44Result {
   validPairCount: number;
   initialDroppedV: string;
   initialReferenceV: string;
-  maximumDifferenceDroppedV: string;
-  maximumDifferenceReferenceV: string;
+  maximumDifferenceDroppedV?: string;
+  maximumDifferenceReferenceV?: string;
+  maximumPairDroppedV?: string;
+  maximumPairReferenceV?: string;
+  maximumPairTotalTime?: string;
   voltageDifferencePercent: string;
   verdict: "PASS" | "FAIL";
 }
