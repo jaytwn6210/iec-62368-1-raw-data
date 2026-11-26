@@ -19,13 +19,15 @@
     .side-item { display: block; width: 100%; padding: 12px 10px; text-align: left; border: 1px solid #cce1d4; border-radius: 7px; background: #edf7f0; color: #166447; text-decoration: none; font-weight: 700; }
     .side-item span, .side-item small { display: block; }
     .side-item small { overflow-wrap: anywhere; margin-top: 5px; font-weight: 400; font-size: 11px; }
+    .run-list { display: grid; gap: 8px; }
+    .add-run { width: 100%; margin-top: 12px; padding: 10px; border: 1px solid #17664c; border-radius: 7px; background: #fff; color: #17664c; cursor: pointer; font-weight: 700; }
     main { max-width: 1240px; width: 100%; margin: 0 auto; padding: 30px; }
     .breadcrumb { color: #78877b; font-size: 12px; }
     h1 { margin: 8px 0 18px; font-size: 27px; }
     .tabs { display: flex; gap: 7px; border-bottom: 1px solid #d4dfd7; margin-bottom: 22px; }
     .tabs a, .tabs span { padding: 11px 16px; color: #748176; font-size: 13px; text-decoration: none; }
     .tabs .active { color: #17664c; border-bottom: 3px solid #17664c; font-weight: 700; }
-    .card { padding: 20px; border: 1px solid #d9e4dc; border-radius: 9px; background: #fff; }
+    .card { margin-bottom: 18px; padding: 20px; border: 1px solid #d9e4dc; border-radius: 9px; background: #fff; }
     .card h2 { margin: 0 0 5px; font-size: 18px; }
     .card > p { margin: 0 0 18px; color: #78877b; font-size: 12px; }
     .table-scroll { overflow-x: auto; padding: 1px; }
@@ -45,16 +47,16 @@
 <body>
   <div class="topbar"><span class="mark">◇</span><div><strong>IEC 62368-1 測試資料</strong><small>Y.4.3 版面預覽</small></div><span class="edition">E3 / E4</span></div>
   <div class="layout">
-    <aside><div class="side-title">TEST RUN</div><a class="side-item" href="y43-test-data.html"><span>Test Run 1</span><small>Y.4.3 Tensile strength and elongation tests</small></a></aside>
+    <aside><div class="side-title">TEST RUN</div><div class="run-list" id="run-list"><a class="side-item" href="#result-run-1"><span>Test Run 1</span><small>Y.4.3 Tensile strength and elongation tests</small></a></div><button class="add-run" id="add-run" type="button">＋ 新增 Test Run（預覽）</button></aside>
     <main>
       <div class="breadcrumb">測試項目 › Annex Y</div>
       <h1>Y.4.3 Tensile strength and elongation tests</h1>
       <div class="tabs"><a href="y43-test-data.html">測試資料</a><span class="active">計算結果</span><span>各版本判定</span><span>修改歷程</span></div>
-      <section class="card">
+      <div id="result-tables"><section class="card" id="result-run-1">
         <h2>Test Run 1</h2>
         <p>計算結果表格</p>
         <div class="table-scroll">
-          <table class="annex-y-table" aria-label="Y.4.3 計算結果">
+          <table class="annex-y-table" aria-label="Y.4.3 計算結果 Test Run 1">
             <colgroup><col><col><col><col><col><col><col><col></colgroup>
             <tbody>
               <tr class="first-header">
@@ -86,8 +88,30 @@
           </table>
         </div>
         <p class="note">本預覽保留附件的空白結果格。Variation 欄位的公式與判定條件尚未提供，因此未填入數值。</p>
-      </section>
+      </section></div>
     </main>
   </div>
+  <script>
+    const resultTables = document.getElementById("result-tables");
+    const runList = document.getElementById("run-list");
+    const emptyResultTable = resultTables.firstElementChild.cloneNode(true);
+    let runCount = 1;
+    document.getElementById("add-run").addEventListener("click", () => {
+      runCount += 1;
+      const name = `Test Run ${runCount}`;
+      const card = emptyResultTable.cloneNode(true);
+      card.id = `result-run-${runCount}`;
+      card.querySelector("h2").textContent = name;
+      card.querySelector("table").setAttribute("aria-label", `Y.4.3 計算結果 ${name}`);
+      resultTables.append(card);
+      const link = document.createElement("a");
+      link.className = "side-item";
+      link.href = `#${card.id}`;
+      const label = document.createElement("span"); label.textContent = name;
+      const detail = document.createElement("small"); detail.textContent = "Y.4.3 Tensile strength and elongation tests";
+      link.append(label, detail);
+      runList.append(link);
+    });
+  </script>
 </body>
 </html>
