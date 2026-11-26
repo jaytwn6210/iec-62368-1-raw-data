@@ -24,7 +24,7 @@
     .breadcrumb { color: #78877b; font-size: 12px; }
     h1 { margin: 8px 0 18px; font-size: 27px; }
     .tabs { display: flex; gap: 7px; border-bottom: 1px solid #d4dfd7; margin-bottom: 22px; }
-    .tabs span { padding: 11px 16px; color: #748176; font-size: 13px; }
+    .tabs span, .tabs a { padding: 11px 16px; color: #748176; font-size: 13px; text-decoration: none; }
     .tabs .active { color: #17664c; border-bottom: 3px solid #17664c; font-weight: 700; }
     .heading { margin: 0 0 18px; }
     .heading h2 { margin: 0; font-size: 18px; }
@@ -66,7 +66,7 @@
     <main>
       <div class="breadcrumb">測試項目 › Annex Y</div>
       <h1>Y.4.3 Tensile strength and elongation tests</h1>
-      <div class="tabs"><span class="active">測試資料</span><span>計算結果</span><span>各版本判定</span><span>修改歷程</span></div>
+      <div class="tabs"><span class="active">測試資料</span><a href="y43-results.html">計算結果</a><span>各版本判定</span><span>修改歷程</span></div>
       <div class="heading"><h2 id="run-heading">Test Run 1</h2><p>請輸入樣品編號；PDF 表格編號 1～3 依序對應三個唯讀量測欄位。</p></div>
       <section class="card meta"><label><span>Manufacturer / Model</span><input id="manufacturer-model" type="text" data-auto autocomplete="off" placeholder="請輸入 Manufacturer / Model"><small class="field-note">輸入後同步作為 Test Run 名稱。</small></label></section>
       <div class="groups" id="groups"></div>
