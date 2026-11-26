@@ -41,6 +41,7 @@
     .group { min-width: 0; }
     .group-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
     .group-head h3 { line-height: 1.45; }
+    .source-note { margin: -8px 0 14px; color: #77887b; font-size: 11px; }
     .phase { flex: none; padding: 4px 7px; border-radius: 5px; background: #e9f5ed; color: #267454; font-size: 11px; }
     .measure-grid { display: grid; grid-template-columns: minmax(88px, .8fr) minmax(170px, 1.8fr); gap: 10px 14px; }
     .measure-grid label { min-width: 0; }
@@ -66,22 +67,22 @@
       <div class="breadcrumb">測試項目 › Annex Y</div>
       <h1>Y.4.3 Tensile strength and elongation tests</h1>
       <div class="tabs"><span class="active">測試資料</span><span>計算結果</span><span>各版本判定</span><span>修改歷程</span></div>
-      <div class="heading"><h2 id="run-heading">Test Run 1</h2><p>請輸入樣品編號；量測值預留給 PDF 匯入。</p></div>
+      <div class="heading"><h2 id="run-heading">Test Run 1</h2><p>請輸入樣品編號；PDF 表格編號 1～3 依序對應三個唯讀量測欄位。</p></div>
       <section class="card meta"><label><span>Manufacturer / Model</span><input id="manufacturer-model" type="text" data-auto autocomplete="off" placeholder="請輸入 Manufacturer / Model"><small class="field-note">輸入後同步作為 Test Run 名稱。</small></label></section>
       <div class="groups" id="groups"></div>
       <section class="card"><h3>PDF 資料匯入</h3><div class="import-grid">
-        <div class="dropbox"><strong>Before aged</strong><p>供 tensile strength 與 elongation before aged 共用</p><button type="button" data-pick="before">選擇 PDF</button><input type="file" accept="application/pdf,.pdf" data-file="before" hidden><small data-file-name="before">尚未選擇檔案</small></div>
-        <div class="dropbox"><strong>After aged</strong><p>供 tensile strength 與 elongation after aged 共用</p><button type="button" data-pick="after">選擇 PDF</button><input type="file" accept="application/pdf,.pdf" data-file="after" hidden><small data-file-name="after">尚未選擇檔案</small></div>
+        <div class="dropbox"><strong>Before aged</strong><p>最大荷重點應力 MPa → tensile strength；最大荷重點位移 mm → elongation</p><button type="button" data-pick="before">選擇 PDF</button><input type="file" accept="application/pdf,.pdf" data-file="before" hidden><small data-file-name="before">尚未選擇檔案</small></div>
+        <div class="dropbox"><strong>After aged</strong><p>最大荷重點應力 MPa → tensile strength；最大荷重點位移 mm → elongation</p><button type="button" data-pick="after">選擇 PDF</button><input type="file" accept="application/pdf,.pdf" data-file="after" hidden><small data-file-name="after">尚未選擇檔案</small></div>
       </div></section>
-      <p class="notice">預覽只顯示 PDF 檔名，不讀取或保存檔案。量測值的 PDF 對應位置與擷取規則待提供後實作；平均值會以三筆完整精度量測值計算。</p>
+      <p class="notice">預覽只顯示 PDF 檔名，不讀取或保存檔案。正式匯入須辨識影像 PDF 表格的編號 1～3，略過「平均值」列；平均值由三筆完整精度量測值重新計算。</p>
     </main>
   </div>
   <script>
     const definitions = [
-      { title: "Measured tensile strength before aged (MPa)", average: "Average tensile strength before aged (MPa)", phase: "Before aged" },
-      { title: "Measured elongation before aged (mm)", average: "Average elongation before aged (mm)", phase: "Before aged" },
-      { title: "Measured tensile strength after aged (MPa)", average: "Average tensile strength after aged (MPa)", phase: "After aged" },
-      { title: "Measured elongation after aged (mm)", average: "Average elongation after aged (mm)", phase: "After aged" }
+      { title: "Measured tensile strength before aged (MPa)", average: "Average tensile strength before aged (MPa)", phase: "Before aged", source: "最大荷重點應力 MPa" },
+      { title: "Measured elongation before aged (mm)", average: "Average elongation before aged (mm)", phase: "Before aged", source: "最大荷重點位移 mm" },
+      { title: "Measured tensile strength after aged (MPa)", average: "Average tensile strength after aged (MPa)", phase: "After aged", source: "最大荷重點應力 MPa" },
+      { title: "Measured elongation after aged (mm)", average: "Average elongation after aged (mm)", phase: "After aged", source: "最大荷重點位移 mm" }
     ];
     const groups = document.getElementById("groups");
     for (const definition of definitions) {
@@ -90,6 +91,7 @@
       const title = document.createElement("h3"); title.textContent = definition.title;
       const phase = document.createElement("span"); phase.className = "phase"; phase.textContent = definition.phase;
       head.append(title, phase); card.append(head);
+      const sourceNote = document.createElement("p"); sourceNote.className = "source-note"; sourceNote.textContent = `PDF 來源欄位：${definition.source}（編號 1～3）`; card.append(sourceNote);
       const grid = document.createElement("div"); grid.className = "measure-grid";
       for (const labelText of ["Sample No.", definition.title]) {
         const label = document.createElement("span"); label.className = "column-label"; label.textContent = labelText; grid.append(label);
