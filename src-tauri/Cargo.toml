@@ -25,3 +25,4 @@ chrono = "0.4"
 csv = "1"
 encoding_rs = "0.8"
 encoding_rs_io = "0.1"
+windows = { version = "0.62.2", features = ["Data_Pdf", "Foundation", "Foundation_Collections", "Globalization", "Graphics_Imaging", "Media_Ocr", "Storage", "Storage_Streams"] }

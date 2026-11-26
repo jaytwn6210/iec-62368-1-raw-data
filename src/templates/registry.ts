@@ -12,6 +12,7 @@ import { ClearanceEditor } from "./clearance/ClearanceEditor";
 import { createInitialClearanceRows } from "./clearance/table-data";
 import { AtxFormulaEditor, AtxFormulaResults } from "./atx-formula/AtxFormulaEditor";
 import { AnnexM44Editor, AnnexM44Results } from "./annex-m44/AnnexM44Editor";
+import { Y43Editor, Y43Results } from "./y43/Y43Editor";
 
 // 各章節可在獨立目錄完成後，僅於此處註冊到共用工作區。
 export const TEMPLATE_REGISTRY: Record<string, TestTemplateModule> = {
@@ -73,6 +74,12 @@ export const TEMPLATE_REGISTRY: Record<string, TestTemplateModule> = {
     familyId: "family-m4-drop",
     editor: AnnexM44Editor,
     resultEditor: AnnexM44Results,
+    createInitialRows: () => [],
+  },
+  "family-y43-tensile-elongation": {
+    familyId: "family-y43-tensile-elongation",
+    editor: Y43Editor,
+    resultEditor: Y43Results,
     createInitialRows: () => [],
   },
 };

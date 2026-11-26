@@ -25,6 +25,7 @@ describe("provided test item catalog", () => {
       "family-transformer-construction",
       "family-insulation-requirements-5-4",
       "family-atx-formula",
+      "family-y43-tensile-elongation",
     ]);
   });
 

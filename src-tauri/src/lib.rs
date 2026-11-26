@@ -17,6 +17,8 @@ use tauri::{Manager, State};
 use uuid::Uuid;
 use zip::{write::SimpleFileOptions, ZipArchive, ZipWriter};
 
+pub mod y43;
+
 struct AppState {
     autosave_path: Mutex<Option<PathBuf>>,
 }
@@ -1930,7 +1932,8 @@ pub fn run() {
             write_word_document,
             import_m44_data_attachment,
             import_m44_data_pair,
-            remove_m44_data_source
+            remove_m44_data_source,
+            y43::import_y43_pdf
         ])
         .run(tauri::generate_context!())
         .expect("failed to run IEC 62368-1 application");
