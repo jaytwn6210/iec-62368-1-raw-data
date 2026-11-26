@@ -55,6 +55,37 @@
     .dropbox button { padding: 8px 12px; border: 0; border-radius: 6px; background: #17664c; color: white; cursor: pointer; }
     .dropbox small { min-height: 15px; color: #667e6c; overflow-wrap: anywhere; }
     .notice { margin: 0; color: #6c7b70; font-size: 12px; line-height: 1.5; }
+    /* Match the compact desktop data editor: before on the left, after on the right. */
+    main { padding: 14px 24px; }
+    h1 { margin: 4px 0 8px; font-size: 23px; }
+    .tabs { margin-bottom: 9px; }
+    .tabs span, .tabs a { padding: 8px 13px; }
+    .heading { margin-bottom: 8px; }
+    .heading h2 { font-size: 16px; }
+    .heading p { margin-top: 2px; }
+    .card { margin-bottom: 9px; padding: 9px 11px; }
+    .meta label { display: flex; align-items: center; gap: 11px; max-width: 650px; }
+    .meta label > span { flex: none; margin: 0; }
+    .meta input { min-height: 29px; padding: 4px 8px; }
+    .field-note { margin: 0; }
+    .groups { gap: 9px 13px; }
+    .group-head h3 { margin: 0 0 5px; font-size: 14px; line-height: 1.2; }
+    .phase { padding: 2px 5px; font-size: 10px; }
+    .source-note { display: none; }
+    .measure-grid { grid-template-columns: minmax(105px, .9fr) minmax(150px, 1.4fr); gap: 4px 7px; }
+    .measure-grid .column-label { min-height: 26px; font-size: 11px; line-height: 1.15; }
+    .measure-grid input { min-height: 29px; padding: 4px 8px; }
+    .measure-grid input.sample-input.is-empty { border-color: #d4b86b; background: #fff3c9; }
+    .measure-grid input.sample-input.is-filled { background: #fff; }
+    .average { display: flex; align-items: center; gap: 8px; margin-top: 7px; padding-top: 6px; font-size: 12px; }
+    .average output { display: inline; width: auto; min-height: 0; padding: 0; border: 0; background: transparent; font-weight: 700; }
+    .import-grid { gap: 12px; }
+    .dropbox { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; align-content: center; justify-items: stretch; gap: 8px; min-height: 54px; padding: 7px 10px; }
+    .dropbox p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dropbox button { padding: 6px 9px; white-space: nowrap; }
+    .dropbox small { grid-column: 1 / -1; min-height: 0; }
+    .notice { font-size: 11px; }
+    @media (max-height: 800px) and (min-width: 1001px) { .groups { max-height: calc(100vh - 365px); overflow-y: auto; } }
     @media (max-width: 1000px) { .groups { grid-template-columns: 1fr; } }
     @media (max-width: 700px) { .layout { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid #d9e4dc; padding: 12px; } .side-title { display: none; } main { padding: 18px 12px; } .import-grid { grid-template-columns: 1fr; } }
   </style>
@@ -80,8 +111,8 @@
   <script>
     const definitions = [
       { title: "Measured tensile strength before aged (MPa)", average: "Average tensile strength before aged (MPa)", phase: "Before aged", source: "最大荷重點應力 MPa" },
-      { title: "Measured elongation before aged (mm)", average: "Average elongation before aged (mm)", phase: "Before aged", source: "最大荷重點位移 mm" },
       { title: "Measured tensile strength after aged (MPa)", average: "Average tensile strength after aged (MPa)", phase: "After aged", source: "最大荷重點應力 MPa" },
+      { title: "Measured elongation before aged (mm)", average: "Average elongation before aged (mm)", phase: "Before aged", source: "最大荷重點位移 mm" },
       { title: "Measured elongation after aged (mm)", average: "Average elongation after aged (mm)", phase: "After aged", source: "最大荷重點位移 mm" }
     ];
     const groups = document.getElementById("groups");
@@ -98,7 +129,7 @@
       }
       for (let index = 1; index <= 3; index++) {
         const sample = document.createElement("label");
-        const sampleInput = document.createElement("input"); sampleInput.type = "text"; sampleInput.setAttribute("aria-label", `${definition.title} Sample No. ${index}`); sampleInput.placeholder = `Sample ${index}`; sampleInput.dataset.auto = ""; sample.append(sampleInput);
+        const sampleInput = document.createElement("input"); sampleInput.type = "text"; sampleInput.className = "sample-input is-empty"; sampleInput.setAttribute("aria-label", `${definition.title} Sample No. ${index}`); sampleInput.placeholder = `Sample ${index}`; sampleInput.dataset.auto = ""; sampleInput.addEventListener("input", () => { sampleInput.classList.toggle("is-empty", !sampleInput.value.trim()); sampleInput.classList.toggle("is-filled", Boolean(sampleInput.value.trim())); }); sample.append(sampleInput);
         const measured = document.createElement("label");
         const measuredInput = document.createElement("input"); measuredInput.type = "text"; measuredInput.setAttribute("aria-label", `${definition.title} ${index}`); measuredInput.placeholder = "PDF 匯入後顯示"; measuredInput.readOnly = true; measured.append(measuredInput);
         grid.append(sample, measured);
