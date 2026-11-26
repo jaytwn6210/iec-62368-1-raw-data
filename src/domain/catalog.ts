@@ -108,7 +108,7 @@ export const TEST_CATALOG: TestItemDefinition[] = [
   {
     id: "family-y43-tensile-elongation", code: "Y.4.3", name: "Tensile strength and elongation tests", chapter: "Annex Y.4.3",
     editions: ["3", "4"], sharingMode: "edition_specific", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
-    revisions: (["3", "4"] as Edition[]).map((edition) => ({ edition, clause: "Y.4.3", displayName: "Tensile strength and elongation tests", notes: "PDF 量測欄位與結果表格已提供；variation 公式與判定限制待提供" })),
+    revisions: (["3", "4"] as Edition[]).map((edition) => ({ edition, clause: "Y.4.3", displayName: "Tensile strength and elongation tests", notes: "PDF 量測與 variation 公式及門檻已提供；報告匯出位置待提供" })),
   },
 ];
 

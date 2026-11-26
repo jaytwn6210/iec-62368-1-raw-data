@@ -28,8 +28,25 @@ describe("Y.4.3 result table", () => {
     const table = screen.getByRole("table", { name: "Y.4.3 計算結果" });
     expect(table.querySelectorAll("tbody")).toHaveLength(2);
     expect(table.querySelectorAll("tbody tr")).toHaveLength(16);
-    expect(within(table).getAllByText("6.400")).toHaveLength(4);
-    expect(within(table).getAllByText("392.248")).toHaveLength(2);
-    expect(within(table).getAllByText("370.072")).toHaveLength(2);
+    expect(within(table).getAllByText("6.40")).toHaveLength(4);
+    expect(within(table).getAllByText("6.74")).toHaveLength(2);
+    expect(within(table).getAllByText("393")).toHaveLength(2);
+    expect(within(table).getAllByText("371")).toHaveLength(2);
+    expect(within(table).getAllByLabelText("109% PASS")).toHaveLength(2);
+    expect(within(table).getAllByLabelText("94% PASS")).toHaveLength(2);
+  });
+
+  it("shows prominent FAIL cells below the two limits", () => {
+    const group = makeGroup("Low result", 0);
+    group.y43Before!.tensileStrengthMpa = ["10.000", "10.000", "10.000"];
+    group.y43After!.tensileStrengthMpa = ["7.400", "7.400", "7.400"];
+    group.y43Before!.elongationMm = ["100.000", "100.000", "100.000"];
+    group.y43After!.elongationMm = ["59.000", "59.000", "59.000"];
+    render(<Y43Results group={group} groups={[group]} activeItemId="family-y43-tensile-elongation" selectedEditions={["3"]} update={vi.fn()} />);
+    for (const label of ["74% FAIL", "59% FAIL"]) {
+      const cell = screen.getByLabelText(label);
+      expect(cell.className).toContain("y43-variation-fail");
+      expect(within(cell).getByText("FAIL")).toBeTruthy();
+    }
   });
 });

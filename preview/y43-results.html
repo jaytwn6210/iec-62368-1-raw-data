@@ -41,6 +41,11 @@
     .annex-y-table .data-row { height: 24px; }
     .annex-y-table .merged-value { vertical-align: top; }
     .note { margin: 14px 0 0; color: #6c7b70; font-size: 12px; line-height: 1.5; }
+    .result-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .example-button { padding: 7px 10px; border: 1px solid #a9cbb3; border-radius: 6px; background: #eef7f0; color: #17664c; cursor: pointer; font-size: 12px; white-space: nowrap; }
+    .example-actions { display: flex; gap: 7px; }
+    .annex-y-table td.variation-fail { background: #fbd5d5; color: #991b1b; font-weight: 700; vertical-align: middle; }
+    .variation-fail strong { display: block; margin-top: 4px; font-size: 12px; }
     @media (max-width: 700px) { .layout { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid #d9e4dc; padding: 12px; } .side-title { display: none; } main { padding: 18px 12px; } }
   </style>
 </head>
@@ -53,7 +58,7 @@
       <h1>Y.4.3 Tensile strength and elongation tests</h1>
       <div class="tabs"><a href="y43-test-data.html">測試資料</a><span class="active">計算結果</span><span>各版本判定</span><span>修改歷程</span></div>
       <section class="card">
-        <h2>計算結果表格</h2>
+        <div class="result-heading"><h2>計算結果表格</h2><div class="example-actions"><button class="example-button" id="show-example" type="button" aria-pressed="false">顯示附件數值範例</button><button class="example-button" id="show-fail" type="button" aria-pressed="false">顯示 FAIL 範例</button></div></div>
         <p>每個 Test Run 的資料接續在同一張表格下方。</p>
         <div class="table-scroll">
           <table class="annex-y-table" id="result-table" aria-label="Y.4.3 計算結果">
@@ -87,7 +92,7 @@
             </tbody>
           </table>
         </div>
-        <p class="note">本預覽保留附件的空白結果格。Variation 欄位的公式與判定條件尚未提供，因此未填入數值。</p>
+        <p class="note">Variation = After 平均值 ÷ Before 平均值 × 100，顯示整數並捨去小數；應力低於 75%、延伸量低於 60% 時顯示紅底 FAIL。HTML 按鈕僅示範已提供附件與門檻情境，不保存資料。</p>
       </section>
     </main>
   </div>
@@ -95,6 +100,48 @@
     const resultTable = document.getElementById("result-table");
     const runList = document.getElementById("run-list");
     const emptyRunRows = resultTable.tBodies[0].cloneNode(true);
+    const examples = {
+      attachment: { beforeTensile: ["6.40", "6.40", "6.74"], beforeTensileAverage: "6.52", afterTensile: ["7.27", "7.00", "7.14"], afterTensileAverage: "7.14", beforeElongation: ["391", "385", "401"], beforeElongationAverage: "393", afterElongation: ["373", "369", "370"], afterElongationAverage: "371" },
+      fail: { beforeTensile: ["10.00", "10.00", "10.00"], beforeTensileAverage: "10.00", afterTensile: ["7.40", "7.40", "7.40"], afterTensileAverage: "7.40", beforeElongation: ["100", "100", "100"], beforeElongationAverage: "100", afterElongation: ["59", "59", "59"], afterElongationAverage: "59" }
+    };
+    const parseDecimal = value => { const [whole, fraction = ""] = value.split("."); const denominator = 10n ** BigInt(fraction.length); return { numerator: BigInt(whole) * denominator + BigInt(fraction || "0"), denominator }; };
+    function renderVariation(rows, row, cellIndex, before, after, limit) {
+      const cell = rows[row].cells[cellIndex];
+      cell.classList.remove("variation-fail");
+      cell.textContent = "";
+      if (!before || !after) return;
+      const b = parseDecimal(before), a = parseDecimal(after);
+      const numerator = a.numerator * b.denominator * 100n;
+      const denominator = a.denominator * b.numerator;
+      if (!denominator) return;
+      const percent = (numerator / denominator).toString();
+      cell.textContent = percent;
+      if (numerator < BigInt(limit) * denominator) {
+        cell.classList.add("variation-fail");
+        const label = document.createElement("strong"); label.textContent = "FAIL"; cell.append(label);
+      }
+    }
+    let exampleMode = "";
+    function renderExample(mode) {
+      exampleMode = mode;
+      document.getElementById("show-example").setAttribute("aria-pressed", String(mode === "attachment"));
+      document.getElementById("show-fail").setAttribute("aria-pressed", String(mode === "fail"));
+      const data = examples[mode];
+      const rows = resultTable.tBodies[0].rows;
+      const put = (row, cell, value) => { rows[row].cells[cell].textContent = value || ""; };
+      for (let index = 0; index < 3; index++) {
+        put(index + 1, index ? 1 : 2, data?.beforeTensile[index]);
+        put(index + 1, index ? 3 : 5, data?.afterTensile[index]);
+        put(index + 5, 1, data?.beforeElongation[index]);
+        put(index + 5, index ? 3 : 4, data?.afterElongation[index]);
+      }
+      put(1, 3, data?.beforeTensileAverage); put(1, 6, data?.afterTensileAverage);
+      put(5, 2, data?.beforeElongationAverage); put(5, 5, data?.afterElongationAverage);
+      renderVariation(rows, 1, 7, data?.beforeTensileAverage, data?.afterTensileAverage, 75);
+      renderVariation(rows, 5, 6, data?.beforeElongationAverage, data?.afterElongationAverage, 60);
+    }
+    document.getElementById("show-example").addEventListener("click", () => renderExample(exampleMode === "attachment" ? "" : "attachment"));
+    document.getElementById("show-fail").addEventListener("click", () => renderExample(exampleMode === "fail" ? "" : "fail"));
     let runCount = 1;
     document.getElementById("add-run").addEventListener("click", () => {
       runCount += 1;

@@ -16,9 +16,9 @@
 .y43-row { display: contents; }
 .y43-row .y43-sample-input.is-empty { border-color: #d4b86b; background: #fff3c9; }
 .y43-row .y43-sample-input.is-filled { background: #fff; }
-.y43-row output { min-height: 29px; padding: 5px 8px; border: 1px solid #e0e7e1; border-radius: 5px; background: #f2f5f2; font-variant-numeric: tabular-nums; }
+.y43-row output { min-height: 29px; padding: 5px 8px; border: 1px solid #e0e7e1; border-radius: 5px; background: #f2f5f2; font-size: 14px; font-variant-numeric: tabular-nums; }
 .y43-average { margin-top: 7px; padding-top: 6px; border-top: 1px solid #e1e8e2; font-size: 12px; }
-.y43-average output { margin-left: 8px; font-weight: 700; }
+.y43-average output { margin-left: 8px; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .y43-import h3 { margin-bottom: 7px; }
 .y43-import-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .y43-import-grid article { display: grid; grid-template-columns: minmax(115px, auto) minmax(0, 1fr) auto; align-items: center; gap: 9px; min-height: 57px; padding: 7px 10px; border: 1px dashed #aec9b5; border-radius: 7px; background: #f8fbf8; }
@@ -36,6 +36,8 @@
 .y43-table .y43-first-header { height: 86px; }
 .y43-table .y43-second-header { height: 72px; }
 .y43-table tbody tr:not(.y43-first-header):not(.y43-second-header) { height: 24px; }
+.y43-table .y43-variation-fail { background: #fbd5d5; color: #991b1b; font-weight: 700; vertical-align: middle; }
+.y43-variation-fail strong { display: block; margin-top: 4px; font-size: 12px; }
 @media (max-height: 820px) and (min-width: 801px) {
   .y43-editor { height: calc(100vh - 238px); min-height: 400px; grid-template-rows: auto minmax(0, 1fr) auto; }
   .y43-fields { min-height: 0; overflow-y: auto; align-content: start; }

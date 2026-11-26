@@ -63,6 +63,8 @@
     .heading { margin-bottom: 8px; }
     .heading h2 { font-size: 16px; }
     .heading p { margin-top: 2px; }
+    .heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .example-button { flex: none; padding: 6px 9px; border: 1px solid #a9cbb3; border-radius: 6px; background: #eef7f0; color: #17664c; cursor: pointer; font-size: 12px; }
     .card { margin-bottom: 9px; padding: 9px 11px; }
     .meta label { display: flex; align-items: center; gap: 11px; max-width: 650px; }
     .meta label > span { flex: none; margin: 0; }
@@ -78,7 +80,7 @@
     .measure-grid input.sample-input.is-empty { border-color: #d4b86b; background: #fff3c9; }
     .measure-grid input.sample-input.is-filled { background: #fff; }
     .average { display: flex; align-items: center; gap: 8px; margin-top: 7px; padding-top: 6px; font-size: 12px; }
-    .average output { display: inline; width: auto; min-height: 0; padding: 0; border: 0; background: transparent; font-weight: 700; }
+    .average output { display: inline; width: auto; min-height: 0; padding: 0; border: 0; background: transparent; font-size: 14px; font-weight: 700; }
     .import-grid { gap: 12px; }
     .dropbox { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; align-content: center; justify-items: stretch; gap: 8px; min-height: 54px; padding: 7px 10px; }
     .dropbox p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -98,24 +100,25 @@
       <div class="breadcrumb">測試項目 › Annex Y</div>
       <h1>Y.4.3 Tensile strength and elongation tests</h1>
       <div class="tabs"><span class="active">測試資料</span><a href="y43-results.html">計算結果</a><span>各版本判定</span><span>修改歷程</span></div>
-      <div class="heading"><h2 id="run-heading">Test Run 1</h2><p>請輸入樣品編號；PDF 表格編號 1～3 依序對應三個唯讀量測欄位。</p></div>
+      <div class="heading"><div><h2 id="run-heading">Test Run 1</h2><p>請輸入樣品編號；PDF 表格編號 1～3 依序對應三個唯讀量測欄位。</p></div><button class="example-button" id="show-example" type="button" aria-pressed="false">顯示附件數值範例</button></div>
       <section class="card meta"><label><span>Manufacturer / Model</span><input id="manufacturer-model" type="text" data-auto autocomplete="off" placeholder="請輸入 Manufacturer / Model"><small class="field-note">輸入後同步作為 Test Run 名稱。</small></label></section>
       <div class="groups" id="groups"></div>
       <section class="card"><h3>PDF 資料匯入</h3><div class="import-grid">
         <div class="dropbox"><strong>Before aged</strong><p>最大荷重點應力 MPa → tensile strength；最大荷重點位移 mm → elongation</p><button type="button" data-pick="before">選擇 PDF</button><input type="file" accept="application/pdf,.pdf" data-file="before" hidden><small data-file-name="before">尚未選擇檔案</small></div>
         <div class="dropbox"><strong>After aged</strong><p>最大荷重點應力 MPa → tensile strength；最大荷重點位移 mm → elongation</p><button type="button" data-pick="after">選擇 PDF</button><input type="file" accept="application/pdf,.pdf" data-file="after" hidden><small data-file-name="after">尚未選擇檔案</small></div>
       </div></section>
-      <p class="notice">預覽只顯示 PDF 檔名，不讀取或保存檔案。正式匯入須辨識影像 PDF 表格的編號 1～3，略過「平均值」列；平均值由三筆完整精度量測值重新計算。</p>
+      <p class="notice">HTML 預覽只顯示 PDF 檔名，不讀取或保存檔案。「附件數值範例」僅示範已提供的兩份 PDF：應力三筆先無條件進位至小數第 2 位，延伸量三筆先進位至整數；平均值由三筆已處理值計算，再依相同位數無條件進位。</p>
     </main>
   </div>
   <script>
     const definitions = [
-      { title: "Measured tensile strength before aged (MPa)", average: "Average tensile strength before aged (MPa)", phase: "Before aged", source: "最大荷重點應力 MPa" },
-      { title: "Measured tensile strength after aged (MPa)", average: "Average tensile strength after aged (MPa)", phase: "After aged", source: "最大荷重點應力 MPa" },
-      { title: "Measured elongation before aged (mm)", average: "Average elongation before aged (mm)", phase: "Before aged", source: "最大荷重點位移 mm" },
-      { title: "Measured elongation after aged (mm)", average: "Average elongation after aged (mm)", phase: "After aged", source: "最大荷重點位移 mm" }
+      { title: "Measured tensile strength before aged (MPa)", average: "Average tensile strength before aged (MPa)", phase: "Before aged", source: "最大荷重點應力 MPa", places: 2, example: ["6.400", "6.400", "6.733"] },
+      { title: "Measured tensile strength after aged (MPa)", average: "Average tensile strength after aged (MPa)", phase: "After aged", source: "最大荷重點應力 MPa", places: 2, example: ["7.267", "7.000", "7.133"] },
+      { title: "Measured elongation before aged (mm)", average: "Average elongation before aged (mm)", phase: "Before aged", source: "最大荷重點位移 mm", places: 0, example: ["390.985", "384.775", "400.983"] },
+      { title: "Measured elongation after aged (mm)", average: "Average elongation after aged (mm)", phase: "After aged", source: "最大荷重點位移 mm", places: 0, example: ["372.423", "368.159", "369.635"] }
     ];
     const groups = document.getElementById("groups");
+    const exampleViews = [];
     for (const definition of definitions) {
       const card = document.createElement("section"); card.className = "card group";
       const head = document.createElement("div"); head.className = "group-head";
@@ -124,6 +127,7 @@
       head.append(title, phase); card.append(head);
       const sourceNote = document.createElement("p"); sourceNote.className = "source-note"; sourceNote.textContent = `PDF 來源欄位：${definition.source}（編號 1～3）`; card.append(sourceNote);
       const grid = document.createElement("div"); grid.className = "measure-grid";
+      const measuredFields = [];
       for (const labelText of ["Sample No.", definition.title]) {
         const label = document.createElement("span"); label.className = "column-label"; label.textContent = labelText; grid.append(label);
       }
@@ -131,7 +135,7 @@
         const sample = document.createElement("label");
         const sampleInput = document.createElement("input"); sampleInput.type = "text"; sampleInput.className = "sample-input is-empty"; sampleInput.setAttribute("aria-label", `${definition.title} Sample No. ${index}`); sampleInput.placeholder = `Sample ${index}`; sampleInput.dataset.auto = ""; sampleInput.addEventListener("input", () => { sampleInput.classList.toggle("is-empty", !sampleInput.value.trim()); sampleInput.classList.toggle("is-filled", Boolean(sampleInput.value.trim())); }); sample.append(sampleInput);
         const measured = document.createElement("label");
-        const measuredInput = document.createElement("input"); measuredInput.type = "text"; measuredInput.setAttribute("aria-label", `${definition.title} ${index}`); measuredInput.placeholder = "PDF 匯入後顯示"; measuredInput.readOnly = true; measured.append(measuredInput);
+        const measuredInput = document.createElement("input"); measuredInput.type = "text"; measuredInput.setAttribute("aria-label", `${definition.title} ${index}`); measuredInput.placeholder = "PDF 匯入後顯示"; measuredInput.readOnly = true; measuredFields.push(measuredInput); measured.append(measuredInput);
         grid.append(sample, measured);
       }
       card.append(grid);
@@ -139,7 +143,36 @@
       const averageLabel = document.createElement("span"); averageLabel.textContent = definition.average;
       const output = document.createElement("output"); output.textContent = "—"; output.setAttribute("aria-label", definition.average);
       average.append(averageLabel, output); card.append(average); groups.append(card);
+      exampleViews.push({ definition, measuredFields, output });
     }
+
+    function ceilingDisplay(numerator, denominator, places) {
+      const scale = 10n ** BigInt(places);
+      const roundedUp = (numerator * scale + denominator - 1n) / denominator;
+      return places ? `${roundedUp / scale}.${String(roundedUp % scale).padStart(places, "0")}` : roundedUp.toString();
+    }
+    function decimalFraction(value) {
+      const [whole, fraction = ""] = value.split(".");
+      const scale = 10n ** BigInt(fraction.length);
+      return [BigInt(whole) * scale + BigInt(fraction || "0"), scale];
+    }
+    function processedAverage(values, places) {
+      const processed = values.map(value => { const [n, d] = decimalFraction(value); return ceilingDisplay(n, d, places); });
+      const scale = 10n ** BigInt(places);
+      const sum = processed.reduce((total, value) => total + decimalFraction(value)[0] * (scale / decimalFraction(value)[1]), 0n);
+      return { processed, average: ceilingDisplay(sum, 3n * scale, places) };
+    }
+    const exampleButton = document.getElementById("show-example");
+    exampleButton.addEventListener("click", () => {
+      const show = exampleButton.getAttribute("aria-pressed") !== "true";
+      exampleButton.setAttribute("aria-pressed", String(show));
+      exampleButton.textContent = show ? "隱藏附件數值範例" : "顯示附件數值範例";
+      for (const { definition, measuredFields, output } of exampleViews) {
+        const result = show ? processedAverage(definition.example, definition.places) : null;
+        measuredFields.forEach((field, index) => { field.value = result?.processed[index] ?? ""; field.title = show ? `原始擷取值：${definition.example[index]}` : ""; });
+        output.textContent = result?.average ?? "—";
+      }
+    });
 
     const manufacturer = document.getElementById("manufacturer-model");
     manufacturer.addEventListener("input", () => {
