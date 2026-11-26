@@ -153,7 +153,7 @@ export function AnnexM44Editor({ projectId, group, activeItemId, update }: Templ
     </SequentialInputGroup>
     <M44MeasurementCard group={group} />
     <section className="m44-attachments">
-      <div className="m44-attachment-heading"><div><h3>Excel／CSV 資料匯入</h3><p>請為兩個角色各選 1 個檔案；兩份齊全後才會驗證並計算。CSV 依 Time／Voltage 配對；兩邊候選首筆與後續第 2～10 筆各自誤差皆 ≤ 1% 才作為 T0，只計入 T0 至 T0＋24 小時（含兩端）的 Time 相同資料。</p></div></div>
+      <div className="m44-attachment-heading"><div><h3>Excel／CSV 資料匯入</h3><p>請為兩個角色各選 1 個檔案；兩份齊全後才會驗證並計算。各檔先以原始資料檢查候選首筆與後續第 2～10 筆誤差皆 ≤ 1%，再從兩檔合格候選中找最早 Time 相同者作為 T0；只計入 T0 至 T0＋24 小時（含兩端）的配對資料。</p></div></div>
       <div className="m44-upload-grid">
         {(["dropped", "reference"] as const).map((role) => {
           const attachment = attachmentFor(role);
@@ -214,7 +214,7 @@ function M44MeasurementCard({ group }: { group: MeasurementGroup }) {
       </div>
     </div>
     <div className="m44-result-summary-grid"><M44MeasurementField label="Voltage difference (%)" value={value("voltageDifferencePercent")} formula /><M44MeasurementField label="Voltage difference not exceed 5% (Pass/ Fail)" value={result?.verdict ?? "—"} tone={verdictTone} /></div>
-    {result && <p className="m44-result-meta">{result.ruleVersion === "m44-stable-time-v5" ? "Time 成對有效數據" : "舊版計算結果（請重新匯入以套用 Time 與 1% 穩定起點）"}：{result.validPairCount.toLocaleString("zh-TW")} 筆 · T0：{result.t0.replace("T", " ")} · T1：{result.t1.replace("T", " ")}{result.maximumPairTime ? <> · 最大值 Time：{result.maximumPairTime.replace("T", " ")}</> : result.maximumPairTotalTime && <> · 最大值 TotalTime：{result.maximumPairTotalTime}</>}</p>}
+    {result && <p className="m44-result-meta">{result.ruleVersion === "m44-stable-before-pair-v6" ? "Time 成對有效數據" : "舊版計算結果（請重新匯入以套用先穩定、再配對的起點規則）"}：{result.validPairCount.toLocaleString("zh-TW")} 筆 · T0：{result.t0.replace("T", " ")} · T1：{result.t1.replace("T", " ")}{result.maximumPairTime ? <> · 最大值 Time：{result.maximumPairTime.replace("T", " ")}</> : result.maximumPairTotalTime && <> · 最大值 TotalTime：{result.maximumPairTotalTime}</>}</p>}
   </section>;
 }
 

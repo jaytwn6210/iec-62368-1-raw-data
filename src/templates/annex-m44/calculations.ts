@@ -9,7 +9,7 @@ export interface M44ImportedPoint {
 }
 
 export type M44Calculation = { result: M44Result; error?: never } | { result?: never; error: string };
-export const M44_RULE_VERSION = "m44-stable-time-v5";
+export const M44_RULE_VERSION = "m44-stable-before-pair-v6";
 const DAY_SECONDS = 86400;
 
 export function calculateM44Result(dropped: M44ImportedPoint[], reference: M44ImportedPoint[], generatedAt: string): M44Calculation {
@@ -18,14 +18,12 @@ export function calculateM44Result(dropped: M44ImportedPoint[], reference: M44Im
   const right = normalize(reference, "第二份 Excel");
   if ("error" in right) return right;
 
+  const leftCandidates = stableCandidates(left.points);
+  const rightCandidates = stableCandidates(right.points);
   const commonTimes = [...left.points.keys()].filter((time) => right.points.has(time)).sort((a, b) => a - b);
   if (!commonTimes.length) return { error: "兩份檔案不存在相同的 Time，已停止計算。" };
-  const t0Ms = commonTimes.find((time, index) => index + 9 < commonTimes.length && [left.points, right.points].every(points => {
-    const baseline = points.get(time)!;
-    return baseline.n !== 0n && commonTimes.slice(index + 1, index + 10).every(nextTime =>
-      compare(multiply(absolute(subtract(points.get(nextTime)!, baseline)), { n: 100n, d: 1n }), absolute(baseline)) <= 0);
-  }));
-  if (t0Ms === undefined) return { error: "找不到兩邊皆符合後續第 2～10 筆誤差 ≤ 1% 的共同起算點（至少需要 10 筆配對資料）。" };
+  const t0Ms = commonTimes.find(time => leftCandidates.has(time) && rightCandidates.has(time));
+  if (t0Ms === undefined) return { error: "找不到兩檔穩定候選筆中 Time 相同的共同起算點（每檔至少需要 10 筆原始資料）。" };
   const t1Ms = t0Ms + DAY_SECONDS;
   const validTimes = commonTimes.filter((time) => time >= t0Ms && time <= t1Ms);
   const droppedBaseline = left.points.get(t0Ms)!;
@@ -58,6 +56,17 @@ export function calculateM44Result(dropped: M44ImportedPoint[], reference: M44Im
     voltageDifferencePercent: exact(percent),
     verdict: compare(percent, { n: 5n, d: 1n }) > 0 ? "FAIL" : "PASS",
   } };
+}
+
+function stableCandidates(points: Map<number, Rational>): Set<number> {
+  const times = [...points.keys()].sort((a, b) => a - b);
+  const candidates = new Set<number>();
+  for (let index = 0; index + 9 < times.length; index++) {
+    const baseline = points.get(times[index])!;
+    if (baseline.n !== 0n && times.slice(index + 1, index + 10).every(time =>
+      compare(multiply(absolute(subtract(points.get(time)!, baseline)), { n: 100n, d: 1n }), absolute(baseline)) <= 0)) candidates.add(times[index]);
+  }
+  return candidates;
 }
 
 export function formatM44Percent(raw: string): string {

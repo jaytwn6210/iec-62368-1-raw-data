@@ -8,7 +8,7 @@ afterEach(cleanup);
 describe("Annex M.4.4 editor", () => {
   it("shows both voltages from the maximum percentage pair and renders the formula as text", () => {
     const group = { id: "new-run", name: "Test Run 1", sortOrder: 0, rows: [], m44Result: {
-      ruleVersion: "m44-stable-time-v5", generatedAt: "test", t0: "00:00:01", t1: "24:00:00", validPairCount: 2,
+      ruleVersion: "m44-stable-before-pair-v6", generatedAt: "test", t0: "00:00:01", t1: "24:00:00", validPairCount: 2,
       initialDroppedV: "10", initialReferenceV: "10", maximumPairDroppedV: "10.50000001", maximumPairReferenceV: "10", maximumPairTime: "2026-01-01T00:00:02", voltageDifferencePercent: "5.0000001", verdict: "FAIL" as const,
       initialDroppedSourceRow: 16, initialReferenceSourceRow: 14, maximumPairDroppedSourceRow: 123, maximumPairReferenceSourceRow: 121,
     } };

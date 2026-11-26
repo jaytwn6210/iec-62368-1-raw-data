@@ -1099,6 +1099,26 @@ fn read_m44_csv(path: &Path, label: &str) -> Result<M44SourceSeries, String> {
     })
 }
 
+fn m44_stable_candidates(points: &BTreeMap<u64, Rational>) -> std::collections::BTreeSet<u64> {
+    let ordered: Vec<_> = points.iter().collect();
+    ordered
+        .windows(10)
+        .filter(|window| {
+            let baseline = *window[0].1;
+            baseline.numerator != 0
+                && window[1..].iter().all(|(_, value)| {
+                    let difference = rational_subtract(**value, baseline);
+                    rational_compare(
+                        rational(difference.numerator.abs() * 100, difference.denominator),
+                        rational(baseline.numerator.abs(), baseline.denominator),
+                    )
+                    .is_le()
+                })
+        })
+        .map(|window| *window[0].0)
+        .collect()
+}
+
 fn calculate_m44_pair(
     dropped: &BTreeMap<u64, Rational>,
     reference: &BTreeMap<u64, Rational>,
@@ -1112,26 +1132,12 @@ fn calculate_m44_pair(
     if common_times.is_empty() {
         return Err("兩份檔案不存在相同的 Time，已停止計算。".into());
     }
+    let dropped_candidates = m44_stable_candidates(dropped);
+    let reference_candidates = m44_stable_candidates(reference);
     let t0 = common_times
-        .windows(10)
-        .find(|window| {
-            [dropped, reference].iter().all(|points| {
-                let baseline = points[&window[0]];
-                baseline.numerator != 0
-                    && window[1..].iter().all(|time| {
-                        let difference = rational_subtract(points[time], baseline);
-                        rational_compare(
-                            rational(difference.numerator.abs() * 100, difference.denominator),
-                            rational(baseline.numerator.abs(), baseline.denominator),
-                        )
-                        .is_le()
-                    })
-            })
-        })
-        .map(|window| window[0])
-        .ok_or(
-            "找不到兩邊皆符合後續第 2～10 筆誤差 ≤ 1% 的共同起算點（至少需要 10 筆配對資料）。",
-        )?;
+        .into_iter()
+        .find(|time| dropped_candidates.contains(time) && reference_candidates.contains(time))
+        .ok_or("找不到兩檔穩定候選筆中 Time 相同的共同起算點（每檔至少需要 10 筆原始資料）。")?;
     let t1 = t0.checked_add(86400).ok_or("Time 範圍超出可計算上限。")?;
     let dropped_baseline = dropped[&t0];
     let reference_baseline = reference[&t0];
@@ -1167,7 +1173,7 @@ fn calculate_m44_pair(
         "PASS"
     };
     Ok(M44ResultInfo {
-        rule_version: "m44-stable-time-v5".into(),
+        rule_version: "m44-stable-before-pair-v6".into(),
         generated_at: generated_at.into(),
         t0: format_m44_time(t0),
         t1: format_m44_time(t1),
@@ -1321,6 +1327,31 @@ mod m44_attachment_tests {
         assert_eq!(result.initial_reference_source_row, Some(3));
         assert_eq!(result.maximum_pair_dropped_source_row, Some(15));
         assert_eq!(result.maximum_pair_reference_source_row, Some(13));
+    }
+
+    #[test]
+    fn raw_stability_precedes_pairing_for_both_batteries() {
+        let mut outlier: BTreeMap<_, _> = (0..20)
+            .map(|second| (at(second), rational(100, 1)))
+            .collect();
+        outlier.insert(at(1), rational(999, 1));
+        let missing: BTreeMap<_, _> = (0..20)
+            .filter(|second| *second != 1)
+            .map(|second| (at(second), rational(100, 1)))
+            .collect();
+        for (dropped, reference) in [(&outlier, &missing), (&missing, &outlier)] {
+            assert_eq!(
+                calculate_m44_pair(dropped, reference, "test").unwrap().t0,
+                "2026-01-01T17:00:02"
+            );
+        }
+        let mut sparse: BTreeMap<_, _> = (100..109)
+            .map(|second| (at(second), rational(100, 1)))
+            .collect();
+        sparse.insert(at(0), rational(100, 1));
+        let result = calculate_m44_pair(&stable(), &sparse, "test").unwrap();
+        assert_eq!(result.valid_pair_count, 1);
+        assert_eq!(result.t0, "2026-01-01T17:00:00");
     }
 
     #[test]

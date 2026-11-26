@@ -24,7 +24,7 @@ describe("Annex M.4.4 calculations", () => {
     const left = [...series(["200", ...Array(10).fill("100")]), { time: at(20), value: "90" }, { time: at(86401), value: "110" }, { time: at(86402), value: "999" }];
     const right = [...series(["200", ...Array(10).fill("100")]), { time: at(20), value: "100" }, { time: at(86401), value: "100" }, { time: at(86402), value: "1" }];
     const result = calculateM44Result(left, right, "test").result!;
-    expect(result).toMatchObject({ ruleVersion: "m44-stable-time-v5", t0: at(1), t1: at(86401), validPairCount: 12, initialDroppedV: "100", maximumPairDroppedV: "90", maximumPairReferenceV: "100", maximumPairTime: at(20), voltageDifferencePercent: "10", verdict: "FAIL" });
+    expect(result).toMatchObject({ ruleVersion: "m44-stable-before-pair-v6", t0: at(1), t1: at(86401), validPairCount: 12, initialDroppedV: "100", maximumPairDroppedV: "90", maximumPairReferenceV: "100", maximumPairTime: at(20), voltageDifferencePercent: "10", verdict: "FAIL" });
     expect(result).not.toHaveProperty("maximumPairTotalTime");
   });
 
@@ -47,10 +47,23 @@ describe("Annex M.4.4 calculations", () => {
     expect(calculateM44Result([{ ...left[0], sourceRow: 0 }], right, "test").error).toMatch(/來源行號/);
   });
 
-  it("excludes unmatched points before stability detection and percentage calculations", () => {
+  it("excludes unmatched points from percentage calculations", () => {
     const result = calculateM44Result([...stable(), { time: at(100), value: "999" }], stable(), "test").result!;
     expect(result.validPairCount).toBe(10);
     expect(result.voltageDifferencePercent).toBe("0");
+  });
+
+  it("keeps unmatched outliers in each file's own nine-point stability window", () => {
+    const raw = series(Array(20).fill("100"));
+    const withOutlier = raw.map((point, index) => ({ ...point, value: index === 1 ? "999" : point.value }));
+    const missing = raw.filter((_, index) => index !== 1);
+    expect(calculateM44Result(withOutlier, missing, "test").result?.t0).toBe(at(2));
+    expect(calculateM44Result(missing, withOutlier, "test").result?.t0).toBe(at(2));
+  });
+
+  it("allows fewer than ten common pairs when each raw file independently has ten stable points", () => {
+    const right = [{ time: at(0), value: "100" }, ...series(Array(9).fill("100"), 100)];
+    expect(calculateM44Result(stable(), right, "test").result).toMatchObject({ t0: at(0), initialDroppedV: "100", initialReferenceV: "100", validPairCount: 1, voltageDifferencePercent: "0" });
   });
 
   it("uses the maximum paired absolute percentage with earliest ties and unrounded judgement", () => {
