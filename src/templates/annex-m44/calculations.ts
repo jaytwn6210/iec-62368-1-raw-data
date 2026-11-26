@@ -9,7 +9,7 @@ export interface M44ImportedPoint {
 }
 
 export type M44Calculation = { result: M44Result; error?: never } | { result?: never; error: string };
-export const M44_RULE_VERSION = "m44-stable-before-pair-v6";
+export const M44_RULE_VERSION = "m44-stable-before-pair-0p1-v7";
 const DAY_SECONDS = 86400;
 
 export function calculateM44Result(dropped: M44ImportedPoint[], reference: M44ImportedPoint[], generatedAt: string): M44Calculation {
@@ -64,7 +64,7 @@ function stableCandidates(points: Map<number, Rational>): Set<number> {
   for (let index = 0; index + 9 < times.length; index++) {
     const baseline = points.get(times[index])!;
     if (baseline.n !== 0n && times.slice(index + 1, index + 10).every(time =>
-      compare(multiply(absolute(subtract(points.get(time)!, baseline)), { n: 100n, d: 1n }), absolute(baseline)) <= 0)) candidates.add(times[index]);
+      compare(multiply(absolute(subtract(points.get(time)!, baseline)), { n: 1000n, d: 1n }), absolute(baseline)) <= 0)) candidates.add(times[index]);
   }
   return candidates;
 }

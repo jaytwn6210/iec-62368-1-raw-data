@@ -5,7 +5,7 @@ import { duplicateMeasurementGroup, newProject, uid } from "../domain/model";
 describe("project snapshot reopen", () => {
   it("reopens M44 worst-pair results independently of source files without storing raw series", () => {
     const project = newProject();
-    const result = { ruleVersion: "m44-stable-before-pair-v6", generatedAt: "test", t0: "00:00:01", t1: "24:00:00", validPairCount: 100000,
+    const result = { ruleVersion: "m44-stable-before-pair-0p1-v7", generatedAt: "test", t0: "00:00:01", t1: "24:00:00", validPairCount: 100000,
       initialDroppedV: "10", initialReferenceV: "10", maximumPairDroppedV: "10.50000001", maximumPairReferenceV: "10", maximumPairTime: "2026-01-01T01:00:00", voltageDifferencePercent: "5.0000001", verdict: "FAIL" as const,
       initialDroppedSourceRow: 20, initialReferenceSourceRow: 50, maximumPairDroppedSourceRow: 123, maximumPairReferenceSourceRow: 456 };
     project.groupsByTestItem["family-m4-drop"] = [{ id: uid(), name: "Test Run 1", sortOrder: 0, rows: [], m44Result: result }];

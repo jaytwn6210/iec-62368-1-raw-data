@@ -1109,7 +1109,7 @@ fn m44_stable_candidates(points: &BTreeMap<u64, Rational>) -> std::collections::
                 && window[1..].iter().all(|(_, value)| {
                     let difference = rational_subtract(**value, baseline);
                     rational_compare(
-                        rational(difference.numerator.abs() * 100, difference.denominator),
+                        rational(difference.numerator.abs() * 1000, difference.denominator),
                         rational(baseline.numerator.abs(), baseline.denominator),
                     )
                     .is_le()
@@ -1173,7 +1173,7 @@ fn calculate_m44_pair(
         "PASS"
     };
     Ok(M44ResultInfo {
-        rule_version: "m44-stable-before-pair-v6".into(),
+        rule_version: "m44-stable-before-pair-0p1-v7".into(),
         generated_at: generated_at.into(),
         t0: format_m44_time(t0),
         t1: format_m44_time(t1),
@@ -1330,6 +1330,23 @@ mod m44_attachment_tests {
     }
 
     #[test]
+    fn initial_spike_is_excluded_at_point_one_percent_for_either_battery() {
+        let mut spike: BTreeMap<_, _> = (0..11)
+            .map(|second| (at(second), rational(17099, 1000)))
+            .collect();
+        spike.insert(at(0), rational(17174, 1000));
+        let other: BTreeMap<_, _> = (0..11)
+            .map(|second| (at(second), rational(16969, 1000)))
+            .collect();
+        for (dropped, reference) in [(&spike, &other), (&other, &spike)] {
+            assert_eq!(
+                calculate_m44_pair(dropped, reference, "test").unwrap().t0,
+                "2026-01-01T17:00:01"
+            );
+        }
+    }
+
+    #[test]
     fn raw_stability_precedes_pairing_for_both_batteries() {
         let mut outlier: BTreeMap<_, _> = (0..20)
             .map(|second| (at(second), rational(100, 1)))
@@ -1382,10 +1399,10 @@ mod m44_attachment_tests {
         let mut dropped = stable();
         let mut reference = stable();
         for seconds in 1..10 {
-            dropped.insert(at(seconds), rational(101, 1));
+            dropped.insert(at(seconds), rational(1001, 10));
         }
         assert!(calculate_m44_pair(&dropped, &reference, "test").is_ok());
-        dropped.insert(at(9), rational(10100000001, 100000000));
+        dropped.insert(at(9), rational(10010000001, 100000000));
         assert!(calculate_m44_pair(&dropped, &reference, "test").is_err());
         dropped = stable();
         for seconds in [20, 21] {
@@ -1413,12 +1430,18 @@ mod m44_attachment_tests {
     fn validates_external_time_csv_pair() {
         let directory = std::env::var("M44_SAMPLE_DIR").expect("M44_SAMPLE_DIR required");
         let dropped = read_m44_csv(
-            &Path::new(&directory).join("Battery to be Dropped.CSV"),
+            &Path::new(&directory).join(
+                std::env::var("M44_DROPPED_NAME")
+                    .unwrap_or_else(|_| "Battery to be Dropped.CSV".into()),
+            ),
             "Dropped",
         )
         .unwrap();
         let reference = read_m44_csv(
-            &Path::new(&directory).join("Reference Battery.CSV"),
+            &Path::new(&directory).join(
+                std::env::var("M44_REFERENCE_NAME")
+                    .unwrap_or_else(|_| "Reference Battery.CSV".into()),
+            ),
             "Reference",
         )
         .unwrap();

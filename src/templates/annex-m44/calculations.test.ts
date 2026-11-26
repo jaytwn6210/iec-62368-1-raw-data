@@ -24,17 +24,17 @@ describe("Annex M.4.4 calculations", () => {
     const left = [...series(["200", ...Array(10).fill("100")]), { time: at(20), value: "90" }, { time: at(86401), value: "110" }, { time: at(86402), value: "999" }];
     const right = [...series(["200", ...Array(10).fill("100")]), { time: at(20), value: "100" }, { time: at(86401), value: "100" }, { time: at(86402), value: "1" }];
     const result = calculateM44Result(left, right, "test").result!;
-    expect(result).toMatchObject({ ruleVersion: "m44-stable-before-pair-v6", t0: at(1), t1: at(86401), validPairCount: 12, initialDroppedV: "100", maximumPairDroppedV: "90", maximumPairReferenceV: "100", maximumPairTime: at(20), voltageDifferencePercent: "10", verdict: "FAIL" });
+    expect(result).toMatchObject({ ruleVersion: "m44-stable-before-pair-0p1-v7", t0: at(1), t1: at(86401), validPairCount: 12, initialDroppedV: "100", maximumPairDroppedV: "90", maximumPairReferenceV: "100", maximumPairTime: at(20), voltageDifferencePercent: "10", verdict: "FAIL" });
     expect(result).not.toHaveProperty("maximumPairTotalTime");
   });
 
-  it("requires both batteries and all nine lookahead points to be within 1 percent inclusive", () => {
+  it("requires both batteries and all nine lookahead points to be within 0.1 percent inclusive", () => {
     const left = series(["200", ...Array(10).fill("100")]);
     const right = series(["100", "200", ...Array(10).fill("100")]);
     expect(calculateM44Result(left, right, "test").error).toMatch(/起算點/);
-    const boundary = series(["100", ...Array(9).fill("101")]);
+    const boundary = series(["100", ...Array(9).fill("100.1")]);
     expect(calculateM44Result(boundary, boundary, "test").result?.t0).toBe(at(0));
-    expect(calculateM44Result(series(["100", ...Array(9).fill("101.00000001")]), stable(), "test").error).toMatch(/起算點/);
+    expect(calculateM44Result(series(["100", ...Array(9).fill("100.10000001")]), stable(), "test").error).toMatch(/起算點/);
   });
 
   it("preserves each file's original row numbers despite sorting and pairing", () => {
@@ -59,6 +59,13 @@ describe("Annex M.4.4 calculations", () => {
     const missing = raw.filter((_, index) => index !== 1);
     expect(calculateM44Result(withOutlier, missing, "test").result?.t0).toBe(at(2));
     expect(calculateM44Result(missing, withOutlier, "test").result?.t0).toBe(at(2));
+  });
+
+  it("excludes the 17.174 spike under 0.1 percent on either Initial battery", () => {
+    const spike = series(["17.174", ...Array(10).fill("17.099")]);
+    const other = series(Array(11).fill("16.969"));
+    expect(calculateM44Result(spike, other, "test").result).toMatchObject({ t0: at(1), initialDroppedV: "17.099", initialReferenceV: "16.969" });
+    expect(calculateM44Result(other, spike, "test").result).toMatchObject({ t0: at(1), initialDroppedV: "16.969", initialReferenceV: "17.099" });
   });
 
   it("allows fewer than ten common pairs when each raw file independently has ten stable points", () => {
