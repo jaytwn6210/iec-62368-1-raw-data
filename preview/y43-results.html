@@ -52,13 +52,13 @@
       <div class="breadcrumb">測試項目 › Annex Y</div>
       <h1>Y.4.3 Tensile strength and elongation tests</h1>
       <div class="tabs"><a href="y43-test-data.html">測試資料</a><span class="active">計算結果</span><span>各版本判定</span><span>修改歷程</span></div>
-      <div id="result-tables"><section class="card" id="result-run-1">
-        <h2>Test Run 1</h2>
-        <p>計算結果表格</p>
+      <section class="card">
+        <h2>計算結果表格</h2>
+        <p>每個 Test Run 的資料接續在同一張表格下方。</p>
         <div class="table-scroll">
-          <table class="annex-y-table" aria-label="Y.4.3 計算結果 Test Run 1">
+          <table class="annex-y-table" id="result-table" aria-label="Y.4.3 計算結果">
             <colgroup><col><col><col><col><col><col><col><col></colgroup>
-            <tbody>
+            <tbody id="result-run-1" aria-label="Test Run 1">
               <tr class="first-header">
                 <th scope="col">Manufacturer<br>/ Model</th>
                 <th scope="col">Sample No.</th>
@@ -88,25 +88,24 @@
           </table>
         </div>
         <p class="note">本預覽保留附件的空白結果格。Variation 欄位的公式與判定條件尚未提供，因此未填入數值。</p>
-      </section></div>
+      </section>
     </main>
   </div>
   <script>
-    const resultTables = document.getElementById("result-tables");
+    const resultTable = document.getElementById("result-table");
     const runList = document.getElementById("run-list");
-    const emptyResultTable = resultTables.firstElementChild.cloneNode(true);
+    const emptyRunRows = resultTable.tBodies[0].cloneNode(true);
     let runCount = 1;
     document.getElementById("add-run").addEventListener("click", () => {
       runCount += 1;
       const name = `Test Run ${runCount}`;
-      const card = emptyResultTable.cloneNode(true);
-      card.id = `result-run-${runCount}`;
-      card.querySelector("h2").textContent = name;
-      card.querySelector("table").setAttribute("aria-label", `Y.4.3 計算結果 ${name}`);
-      resultTables.append(card);
+      const runRows = emptyRunRows.cloneNode(true);
+      runRows.id = `result-run-${runCount}`;
+      runRows.setAttribute("aria-label", name);
+      resultTable.append(runRows);
       const link = document.createElement("a");
       link.className = "side-item";
-      link.href = `#${card.id}`;
+      link.href = `#${runRows.id}`;
       const label = document.createElement("span"); label.textContent = name;
       const detail = document.createElement("small"); detail.textContent = "Y.4.3 Tensile strength and elongation tests";
       link.append(label, detail);
