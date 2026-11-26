@@ -1,0 +1,52 @@
+# 2–4 版測試項目錄
+
+本目錄依 `測試項目.xlsx` 的「工作表1」A3:D39 建立。每個測試概念使用固定的 family ID，並在 family 下保存 E2、E3、E4 各自的條款、顯示名稱、表格版本與待確認事項。
+
+## 實作狀態
+
+- `4.7 Direct plug-in equipment-moment test` 已具備完整 TEST RUN 表格、即時計算、PASS／FAIL 與 Word 欄位映射。
+- 兩個 `4.7 UL` 測項已具備相同 TEST RUN 操作、Model、固定 Plug pin 分組及卡尺量測示意圖；依 `B-A` 自動計算位移。Blade securement 保留 2.4 mm 判定，Input contacts 不顯示限制值及判定欄。Word mapping 待提供。
+- `6.2.2 Power source circuit classification` 的單一 TEST RUN 可新增多組獨立量測表格；第一組具備 Source，新增組直接從 Description 開始。每組均具備 6 列預設 Volts／Load、動態新增列與 VA 自動計算。VA 保存完整精度並以無條件進位顯示至小數第二位。計算結果頁依使用者提供的範例呈現 E2 與 E3／E4 輸出表格；依每組最大 VA 帶入 E2 與 E3／E4 欄位，並以使用者提供的門檻示範 PS1／PS2／PS3 判定；正式規則與 Word mapping 待提供。
+- `Annex Q.1 Limited power source` 選取時建立預設 Test Run 1，沿用 6.2.2 的量測輸入版面，資料頁欄名為 Output Circuit／Components，數值量測欄保留 1000 ms 延遲自動跳欄。資料頁 VA 與結果頁 E2、E3／E4 的 S Meas. 顯示均採共用十進位精確有效數格式，原始值及完整精度 VA 保留；其他欄位沿用現有顯示規則。結果頁依使用者提供的 Q.1 二版、三四版圖片，分別呈現 E2 與 E3／E4 欄位；每組 Output Circuit 在各版結果表顯示一列。Output Circuit／Components 或 Condition 對應表格來源欄位；Uoc、Isc Meas.、S Meas. 分別取該組 Volts、Load、VA 的最大有效值。E3／E4 的 Time 為 5／60 秒選單，未選及舊快照的其他值以提示色顯示，選定後恢復白底；舊值保留顯示供改選。E2 與 E3／E4 的 S Limit 預設顯示 100，Isc Limit 預設顯示 8，仍可個別修改。Uoc 大於 60 V，或 Isc／S 的 Meas. 大於目前 Limit 時，對應量測欄標紅；任一可見列標紅時，僅在所屬版本的表格標題顯示 demo Fail 提示，修改數值或 Limit、隱藏失敗列後即時更新。30 V < Uoc ≤ 60 V 時，在該列 Isc Limit 旁顯示 150/Uoc 計算提醒，不自動覆蓋使用者輸入值。刪除只隱藏所選版本的結果列並保留量測資料；新增會先恢復隱藏列，若無隱藏列則新增一組 Output Circuit。這些規則為使用者提供的示範條件，不作正式合規判定；Word mapping 待提供。
+- `8.5.1 Mechanical energy source classifications (Plastic Fan)` 已依使用者附件建立 Manufacturer／Model 與量測表格。資料頁預設兩列並在表格下置中顯示風扇軸心至扇葉邊緣的半徑測量示意圖；Operating Condition 為自由輸入文字，不依內容改變背景色。資料頁採便於輸入的欄位樣式，刪除欄沿用 4.7 外觀；結果頁按附件原表格的欄位、灰底、邊框與列高呈現，多組 Test Run 僅重複 Manufacturer／Model 表頭，不顯示額外的 Test Run 標題列；第三列起空白佔位列不列入結果，有輸入的追加列仍列入。測試資料頁的 N 顯示原始輸入，結果頁的 N 達千以上沿用三位有效數的 k／M 縮寫；兩頁的 K 與分式結果小於 1 時向上進位至小數第二位，1 至 999 時向上進位至三位有效數，達千以上時以千進位縮寫呈現。原始輸入與完整精度結果均保留。K 依新附件改為 `(6 × 10⁻⁷ × mr²N²) / 1000`。第二列起最左欄由空白開始輸入時，空白的 m／r 自上一列帶入且不覆寫已有數值；Operating Condition 為 N（不分大小寫）且第一分式完整精度值 ≤ 1 時，第二分式顯示 `--`；其他條件有計算值時顯示數值。提供增刪列及附件指定算式的示範計算。兩個分式可計算時，不論 Operating Condition 是否填寫，依第一式 ≤ 1、第一式 > 1 且第二式 ≤ 1、第二式 > 1 分別判 MS1、MS2、MS3。分類僅為 demo／不可用於合規判定；正式逐版規則與 Word mapping 待提供。
+- `Minimum Clearances/Creepage distance` 已依附件建立八欄、28 列的測試資料表格。各欄保存原始文字；支援從 Word 複製單欄或多欄表格，從選取的儲存格貼入，超出現有列數時自動增加行。可手動增加行；計算、判定及 Word 匯出映射待提供。
+- `ATX Formula` 選取時預設建立 Test Run 1，固定 3.3 Vdc、5 Vdc、12 V、−12 Vdc、5 Vsb 五路及 3.3 Vdc／5 Vdc 共用瓦數條件。七個輸入完整且有效後才產生 A／B／C 結果與參考值；Condition C 以 5 Vsb、−12 Vdc、3.3 Vdc 順序補足 12 V 不足的總功率。計算電流向上進位至小數第 2 位，再以顯示電流計算瓦數。結果電流可手動覆寫並重算總瓦數及參考值；結果儲存格可圈選複製至 Word 表格。這是 demo 配置計算，正式條款與合規規則待提供。
+- `Annex M.4.4 Drop test of equipment containing a secondary lithium battery` 選取時建立 Test Run 1。每組 Test Run 具備獨立 Manufacturer、Type，並以 Type 同步 Test Run 清單名稱。測試資料頁以一致的 Card UI 顯示 Manufacturer／Type 與六個計算結果欄位；Open Circuit Voltage 依 Initial、Max. difference during 24 h period 分組，Voltage difference 與 Pass／Fail 另列摘要。Battery to be Dropped 與 Reference Battery 各有一個單檔 Excel／CSV 匯入口，支援按鈕選檔與桌面拖放。兩份檔案均選妥後才一次驗證、計算並取代舊結果；失敗時保留既有有效資料。已依使用者提供的 CP950 儀器 CSV 實檔，以欄名辨識 `Time` 與 `Voltage`，略過前置儀器資訊列。來源以角色與 SHA-256 去重，只保存必要追溯資訊、計算結果與判定，不保存原始檔或完整 RAW DATA；複製 Test Run 時不帶來源資訊。計算結果頁以八欄表顯示全部未作廢 Test Run 彙總。各檔先從原始資料選出首筆與該檔後續 9 筆誤差皆 ≤ 0.1% 的合格候選，再取兩檔候選 Time 相同的最早者為共同 T0，只計入 T0 至 T0＋24 小時的有效配對資料。Excel 欄位格式尚無實檔可驗證；Word mapping 待提供。
+- 其餘測項已納入版本選擇、測項選擇、左側清單與獨立 TEST RUN 流程。
+- 其餘未取得測項欄位、公式、限制值與 Word 寫入位置的項目，編輯區顯示「模板待設計」，只呈現適用版本及來源備註，不建立推測性的計算或判定。
+
+## 已建立的 family
+
+| 測試項目 | 適用版本 | 版本差異 |
+| --- | --- | --- |
+| Direct plug-in equipment-moment test | E2／E3／E4 | 共用；已實作 |
+| Direct plug-in blade securement test (UL ONLY) | E2／E3／E4 | Plug pin、A／B、位移與 2.4 mm 判定已實作 |
+| Direct plug-in security of input contacts (UL ONLY) | E2／E3／E4 | Plug pin、A／B 與位移計算已實作；不顯示限制值及判定 |
+| Temperature measurements | E2／E3／E4 | E2 與 E3 有一處公式差異；E3／E4 表格相同 |
+| Power source circuit classification | E2／E3／E4 | 測試方法相同；E2 輸出格式獨立，E3／E4 輸出格式相同 |
+| Mechanical energy source classifications (Plastic Fan) | E2／E3／E4 | 暫以共用版面及 demo 算式實作；正式逐版差異待審核 |
+| Mounting means for rack mounted equipment | E2／E3／E4 | E2 表格不同；E3／E4 相同 |
+| Input test | E2／E3／E4 | 共用 |
+| Tubing and fittings compatibility test | E2／E3／E4 | 條款、名稱與表格版本不同 |
+| Tubing and fittings compatibility test (For modular LFC) | E4 | 僅 E4 適用 |
+| Criteria for telephone ringing signals - Method A Europe | E2／E3／E4 | 共用 |
+| Drop test of equipment containing a secondary lithium battery | E2／E3／E4 | 共用；Test Run、Excel 附件及結果表格已建立，Excel 欄位對應待提供 |
+| Limited power source | E2／E3／E4 | 共用量測資料；E2 與 E3／E4 使用不同輸出表格，規則待提供 |
+| Input test (驗算) | E2／E3／E4 | 共用 |
+| Transformer Construction | E2／E3／E4 | 已套用八欄量測表格、28 列及 Word 貼上；來源未提供條款，待確認 |
+| Minimum Clearances/Creepage distance | E2／E3／E4 | 八欄量測表格與 Word 貼上已建立；對應 5.4.2.2／5.4.2.4／5.4.3，章節欄位待確認 |
+| ATX Formula | E2／E3／E4 | 固定五路輸出與 A／B／C 示範計算已建立；來源未提供條款，待確認 |
+
+## 後續新增單一測項模板
+
+1. 在 `src/templates/<test-item>/` 建立該測項的資料型別、編輯器、計算與測試。
+2. 僅完成操作與格式時將 `templateStatus` 改為 `layout_ready`；公式、判定與必要整合都完成後才改為 `implemented`。
+3. 在 `src/templates/registry.ts` 將待設計編輯器替換成正式模板。
+4. 在 Word mapping registry 新增該測項獨立 mapping；不得修改共用 DOCX 寫入核心。
+5. 驗證 E2／E3／E4 的適用範圍、共享方式、公式精度、判定界線與專案重新開啟後的資料保存。
+
+來源清單內標記為待確認的資料，必須由使用者補充或確認後才能改成正式規則。
+
+M.4.4 最新規則為 `m44-stable-before-pair-0p1-v7`，兩個 Initial 的穩定誤差上限統一改為 0.1%，其他規則不變。每檔先按原始 Time 排序，分別檢查每個候選筆及該檔原始後續第 2～10 筆（不可先排除未配對筆）。各自以候選電壓 V1 為基準，後續第 2～10 筆的 `ABS(Vi - V1) / ABS(V1) × 100 ≤ 0.1%` 九筆全部符合者先列為該檔穩定候選；再比對兩檔候選的 Time，取最早共同候選作為唯一 T0，兩個 Initial 同步取該時刻的各自電壓。候選基準為 0 無法通過穩定檢查；任一原始檔不足 10 筆、無合格窗口或兩檔合格候選無共同 Time 時停止匯入並保留舊結果。有效範圍為 `T0 ≤ Time ≤ T0 + 24 小時`，包含兩端；有效筆數是一組 Time 相同的配對計 1 筆，未配對及區間外資料皆排除。有效範圍內每筆計算 `ABS(Dropped voltage - Reference voltage) / Reference voltage × 100`，取最大值並保存當筆兩電壓與 maximumPairTime，並列者取最早一筆；Reference 為 0 時整次失敗。Initial 取 T0 的兩電壓。僅保存必要聚合結果、起訖日期時間、有效筆數、最大配對兩電壓及 Time、完整精度百分比、判定與版本，不保存 RAW DATA。舊 maximumPairTotalTime 與其他舊結果仍可讀取並提示重新匯入，成功後才取代；新結果不產生 TotalTime 結果欄位。超過 5 為 FAIL，否則 PASS；百分比顯示向上進位三位小數且去除尾端 0，判定與保存均用完整精度。HTML 以文字分式顯示公式。Time 以儀器原始本地日期時間精確配對，不進行使用者電腦時區換算，支援中文上午／下午與 24 小時格式；儀器 CSV 只有日期的午夜列正規化為該日 00:00:00（已與相鄰 23:59:59／00:00:01 實檔資料核對）。
+
+M.4.4 結果頁依使用者提供的 ANNEX 表格版型，固定八欄比例為 `1872:2410:992:992:993:992:1239:1239`（OOXML twips），表格採原始實體寬度，不隨容器拉伸，窄視窗提供水平捲動。Battery source 合併前兩列表頭；字型 Arial 10 pt、灰底表頭與黑色框線依原附件呈現。Test Run 列數及排序、資料關聯、計算與判定保持不變；資料頁保留 Card UI。

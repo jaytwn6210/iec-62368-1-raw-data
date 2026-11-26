@@ -1,12 +1,17 @@
+use chrono::{NaiveDate, NaiveDateTime, Timelike};
+use encoding_rs::BIG5;
+use encoding_rs_io::DecodeReaderBytesBuilder;
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 use std::{
+    collections::BTreeMap,
     fs::{self, File, OpenOptions},
     io::{Read, Write},
     path::{Path, PathBuf},
     sync::Mutex,
-    time::UNIX_EPOCH,
+    time::{Duration, UNIX_EPOCH},
 };
 use tauri::{Manager, State};
 use uuid::Uuid;
@@ -14,6 +19,55 @@ use zip::{write::SimpleFileOptions, ZipArchive, ZipWriter};
 
 struct AppState {
     autosave_path: Mutex<Option<PathBuf>>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct M44AttachmentInfo {
+    id: String,
+    role: String,
+    file_name: String,
+    byte_length: u64,
+    sha256: String,
+    imported_at: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct M44ResultInfo {
+    rule_version: String,
+    generated_at: String,
+    t0: String,
+    t1: String,
+    valid_pair_count: usize,
+    initial_dropped_v: String,
+    initial_reference_v: String,
+    maximum_pair_dropped_v: String,
+    maximum_pair_reference_v: String,
+    maximum_pair_time: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    initial_dropped_source_row: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    initial_reference_source_row: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    maximum_pair_dropped_source_row: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    maximum_pair_reference_source_row: Option<u64>,
+    voltage_difference_percent: String,
+    verdict: String,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct M44PairImportInfo {
+    attachments: Vec<M44AttachmentInfo>,
+    result: M44ResultInfo,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Rational {
+    numerator: i128,
+    denominator: i128,
 }
 
 #[derive(Debug, Serialize)]
@@ -669,7 +723,970 @@ fn open_database(path: &Path) -> Result<Connection, String> {
     connection
         .execute_batch(include_str!("../migrations/0001_initial.sql"))
         .map_err(|e| e.to_string())?;
+    connection
+        .execute_batch(include_str!("../migrations/0002_m44_attachments.sql"))
+        .map_err(|e| e.to_string())?;
+    let has_m44_roles: bool = connection
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE version=3)",
+            [],
+            |row| row.get(0),
+        )
+        .map_err(|e| e.to_string())?;
+    if !has_m44_roles {
+        connection
+            .execute_batch(include_str!("../migrations/0003_m44_attachment_roles.sql"))
+            .map_err(|e| e.to_string())?;
+    }
+    let has_m44_metadata_sources: bool = connection
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE version=4)",
+            [],
+            |row| row.get(0),
+        )
+        .map_err(|e| e.to_string())?;
+    if !has_m44_metadata_sources {
+        connection
+            .execute_batch(include_str!("../migrations/0004_m44_import_sources.sql"))
+            .map_err(|e| e.to_string())?;
+    }
     Ok(connection)
+}
+
+fn m44_data_mime_type(path: &Path) -> Option<&'static str> {
+    match path.extension()?.to_str()?.to_ascii_lowercase().as_str() {
+        "xlsx" => Some("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+        "xlsm" => Some("application/vnd.ms-excel.sheet.macroEnabled.12"),
+        "xls" => Some("application/vnd.ms-excel"),
+        "csv" => Some("text/csv"),
+        _ => None,
+    }
+}
+
+fn hash_m44_source(path: &Path, file_name: &str) -> Result<(String, u64), String> {
+    let mut file = File::open(path).map_err(|error| format!("無法讀取 {file_name}：{error}"))?;
+    let byte_length = file
+        .metadata()
+        .map_err(|error| format!("無法取得 {file_name} 的檔案大小：{error}"))?
+        .len();
+    let mut hasher = Sha256::new();
+    let mut buffer = [0_u8; 64 * 1024];
+    loop {
+        let read = file
+            .read(&mut buffer)
+            .map_err(|error| format!("無法讀取 {file_name}：{error}"))?;
+        if read == 0 {
+            break;
+        }
+        hasher.update(&buffer[..read]);
+    }
+    Ok((format!("{:x}", hasher.finalize()), byte_length))
+}
+
+fn gcd_i128(mut left: i128, mut right: i128) -> i128 {
+    left = left.abs();
+    right = right.abs();
+    while right != 0 {
+        (left, right) = (right, left % right);
+    }
+    left.max(1)
+}
+
+fn rational(numerator: i128, denominator: i128) -> Rational {
+    let divisor = gcd_i128(numerator, denominator);
+    let sign = if denominator < 0 { -1 } else { 1 };
+    Rational {
+        numerator: numerator / divisor * sign,
+        denominator: denominator.abs() / divisor,
+    }
+}
+
+fn parse_m44_decimal(raw: &str) -> Option<Rational> {
+    let value = raw.trim();
+    if value.is_empty() {
+        return None;
+    }
+    let (negative, unsigned) = match value.as_bytes().first() {
+        Some(b'-') => (true, &value[1..]),
+        Some(b'+') => (false, &value[1..]),
+        _ => (false, value),
+    };
+    let mut parts = unsigned.split('.');
+    let integer = parts.next()?;
+    let fraction = parts.next().unwrap_or("");
+    if parts.next().is_some()
+        || (integer.is_empty() && fraction.is_empty())
+        || !integer.bytes().all(|byte| byte.is_ascii_digit())
+        || !fraction.bytes().all(|byte| byte.is_ascii_digit())
+    {
+        return None;
+    }
+    let scale = 10_i128.checked_pow(fraction.len() as u32)?;
+    let digits = format!(
+        "{}{}",
+        if integer.is_empty() { "0" } else { integer },
+        fraction
+    );
+    let mut numerator = digits.parse::<i128>().ok()?;
+    if negative {
+        numerator = -numerator;
+    }
+    Some(rational(numerator, scale))
+}
+
+fn rational_subtract(left: Rational, right: Rational) -> Rational {
+    rational(
+        left.numerator * right.denominator - right.numerator * left.denominator,
+        left.denominator * right.denominator,
+    )
+}
+
+fn rational_divide(left: Rational, right: Rational) -> Rational {
+    rational(
+        left.numerator * right.denominator,
+        left.denominator * right.numerator,
+    )
+}
+
+fn rational_compare(left: Rational, right: Rational) -> std::cmp::Ordering {
+    (left.numerator * right.denominator).cmp(&(right.numerator * left.denominator))
+}
+
+fn exact_rational(value: Rational) -> String {
+    let mut denominator = value.denominator;
+    let mut twos = 0_u32;
+    let mut fives = 0_u32;
+    while denominator % 2 == 0 {
+        denominator /= 2;
+        twos += 1;
+    }
+    while denominator % 5 == 0 {
+        denominator /= 5;
+        fives += 1;
+    }
+    if denominator != 1 {
+        return format!("{}/{}", value.numerator, value.denominator);
+    }
+    let places = twos.max(fives);
+    let scaled = value.numerator * (10_i128.pow(places) / value.denominator);
+    if places == 0 {
+        return scaled.to_string();
+    }
+    let negative = scaled < 0;
+    let digits = scaled.abs().to_string().chars().collect::<String>();
+    let padded = format!("{:0>width$}", digits, width = places as usize + 1);
+    let split = padded.len() - places as usize;
+    let fraction = padded[split..].trim_end_matches('0');
+    format!(
+        "{}{}{}",
+        if negative { "-" } else { "" },
+        &padded[..split],
+        if fraction.is_empty() {
+            String::new()
+        } else {
+            format!(".{fraction}")
+        }
+    )
+}
+
+fn parse_m44_timestamp(raw: &str) -> Option<u64> {
+    let value = raw.split_whitespace().collect::<Vec<_>>().join(" ");
+    let period = if value.contains(" 上午 ") {
+        Some(false)
+    } else if value.contains(" 下午 ") {
+        Some(true)
+    } else {
+        None
+    };
+    let normalized = value
+        .replace(" 上午 ", " ")
+        .replace(" 下午 ", " ")
+        .replace('T', " ")
+        .replace('-', "/");
+    let mut parsed = NaiveDateTime::parse_from_str(&normalized, "%Y/%m/%d %H:%M:%S")
+        .ok()
+        .or_else(|| {
+            NaiveDate::parse_from_str(&normalized, "%Y/%m/%d")
+                .ok()?
+                .and_hms_opt(0, 0, 0)
+        })?;
+    if let Some(pm) = period {
+        let hour = parsed.hour();
+        if hour == 0 || hour > 12 {
+            return None;
+        }
+        parsed = parsed.with_hour(hour % 12 + if pm { 12 } else { 0 })?;
+    }
+    u64::try_from(parsed.and_utc().timestamp()).ok()
+}
+
+fn format_m44_time(timestamp: u64) -> String {
+    chrono::DateTime::from_timestamp(timestamp as i64, 0)
+        .expect("validated Time")
+        .format("%Y-%m-%dT%H:%M:%S")
+        .to_string()
+}
+
+struct M44SourceSeries {
+    points: BTreeMap<u64, Rational>,
+    source_rows: BTreeMap<u64, u64>,
+}
+
+impl std::ops::Deref for M44SourceSeries {
+    type Target = BTreeMap<u64, Rational>;
+    fn deref(&self) -> &Self::Target {
+        &self.points
+    }
+}
+
+fn attach_m44_source_rows(
+    result: &mut M44ResultInfo,
+    dropped: &M44SourceSeries,
+    reference: &M44SourceSeries,
+) -> Result<(), String> {
+    let initial = parse_m44_timestamp(&result.t0).ok_or("起算時間格式無效。")?;
+    let maximum = parse_m44_timestamp(&result.maximum_pair_time).ok_or("最大值時間格式無效。")?;
+    result.initial_dropped_source_row = Some(
+        *dropped
+            .source_rows
+            .get(&initial)
+            .ok_or("找不到 Dropped 起算來源行號。")?,
+    );
+    result.initial_reference_source_row = Some(
+        *reference
+            .source_rows
+            .get(&initial)
+            .ok_or("找不到 Reference 起算來源行號。")?,
+    );
+    result.maximum_pair_dropped_source_row = Some(
+        *dropped
+            .source_rows
+            .get(&maximum)
+            .ok_or("找不到 Dropped 最大值來源行號。")?,
+    );
+    result.maximum_pair_reference_source_row = Some(
+        *reference
+            .source_rows
+            .get(&maximum)
+            .ok_or("找不到 Reference 最大值來源行號。")?,
+    );
+    Ok(())
+}
+
+// Only byte positions and line numbers are retained temporarily, never line content.
+struct M44LineReader<R> {
+    inner: R,
+    first_content: std::rc::Rc<std::cell::RefCell<Vec<(u64, u64)>>>,
+    offset: u64,
+    line: u64,
+    at_start: bool,
+    previous_cr: bool,
+}
+
+impl<R: Read> Read for M44LineReader<R> {
+    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+        let length = self.inner.read(buffer)?;
+        for byte in &buffer[..length] {
+            if *byte == b'\r' {
+                self.line += 1;
+                self.at_start = true;
+                self.previous_cr = true;
+            } else if *byte == b'\n' {
+                if !self.previous_cr {
+                    self.line += 1;
+                }
+                self.at_start = true;
+                self.previous_cr = false;
+            } else {
+                self.previous_cr = false;
+                if self.at_start && !byte.is_ascii_whitespace() {
+                    self.first_content
+                        .borrow_mut()
+                        .push((self.offset, self.line));
+                    self.at_start = false;
+                }
+            }
+            self.offset += 1;
+        }
+        Ok(length)
+    }
+}
+
+fn read_m44_csv(path: &Path, label: &str) -> Result<M44SourceSeries, String> {
+    let file = File::open(path).map_err(|error| format!("無法讀取 {label}：{error}"))?;
+    let decoder = DecodeReaderBytesBuilder::new()
+        .encoding(Some(BIG5))
+        .build(file);
+    let first_content = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let tracked = M44LineReader {
+        inner: decoder,
+        first_content: first_content.clone(),
+        offset: 0,
+        line: 1,
+        at_start: true,
+        previous_cr: false,
+    };
+    let mut reader = csv::ReaderBuilder::new()
+        .has_headers(false)
+        .flexible(true)
+        .from_reader(tracked);
+    let mut time_index = None;
+    let mut voltage_index = None;
+    let mut step_index = None;
+    let mut points = BTreeMap::new();
+    let mut source_rows = BTreeMap::new();
+    for (row_index, record) in reader.records().enumerate() {
+        let record =
+            record.map_err(|error| format!("{label} 第 {} 列無法解析：{error}", row_index + 1))?;
+        if time_index.is_none() {
+            time_index = record
+                .iter()
+                .position(|value| value.trim().eq_ignore_ascii_case("Time"));
+            voltage_index = record
+                .iter()
+                .position(|value| value.trim().eq_ignore_ascii_case("Voltage"));
+            step_index = record
+                .iter()
+                .position(|value| value.trim().eq_ignore_ascii_case("Step"));
+            if time_index.is_some() && voltage_index.is_some() {
+                continue;
+            }
+            time_index = None;
+            voltage_index = None;
+            continue;
+        }
+        let time_raw = record
+            .get(time_index.expect("header located"))
+            .unwrap_or("")
+            .trim();
+        let value_raw = record
+            .get(voltage_index.expect("header located"))
+            .unwrap_or("");
+        if (time_raw.is_empty() && value_raw.trim().is_empty())
+            || (value_raw.trim().is_empty()
+                && step_index.and_then(|i| record.get(i)).map(str::trim) == Some("0"))
+        {
+            continue;
+        }
+        let timestamp = parse_m44_timestamp(time_raw).ok_or_else(|| {
+            format!(
+                "{label} 第 {} 列的 Time 格式無效：{time_raw}",
+                row_index + 1
+            )
+        })?;
+        let value = parse_m44_decimal(value_raw)
+            .ok_or_else(|| format!("{label} 第 {} 列的 Voltage 數值無效。", row_index + 1))?;
+        if points.insert(timestamp, value).is_some() {
+            return Err(format!("{label} 含有重複的 Time：{timestamp} 秒"));
+        }
+        let record_offset = record.position().ok_or("CSV 來源位置無效。")?.byte();
+        let positions = first_content.borrow();
+        let physical_line = positions
+            .get(positions.partition_point(|(offset, _)| *offset < record_offset))
+            .ok_or("CSV 來源行號無效。")?
+            .1;
+        source_rows.insert(timestamp, physical_line);
+    }
+    if time_index.is_none() || voltage_index.is_none() {
+        return Err(format!("{label} 找不到 Time 與 Voltage 欄位。"));
+    }
+    if points.is_empty() {
+        return Err(format!("{label} 沒有可用的 Time 與 Voltage 數據。"));
+    }
+    Ok(M44SourceSeries {
+        points,
+        source_rows,
+    })
+}
+
+fn m44_stable_candidates(points: &BTreeMap<u64, Rational>) -> std::collections::BTreeSet<u64> {
+    let ordered: Vec<_> = points.iter().collect();
+    ordered
+        .windows(10)
+        .filter(|window| {
+            let baseline = *window[0].1;
+            baseline.numerator != 0
+                && window[1..].iter().all(|(_, value)| {
+                    let difference = rational_subtract(**value, baseline);
+                    rational_compare(
+                        rational(difference.numerator.abs() * 1000, difference.denominator),
+                        rational(baseline.numerator.abs(), baseline.denominator),
+                    )
+                    .is_le()
+                })
+        })
+        .map(|window| *window[0].0)
+        .collect()
+}
+
+fn calculate_m44_pair(
+    dropped: &BTreeMap<u64, Rational>,
+    reference: &BTreeMap<u64, Rational>,
+    generated_at: &str,
+) -> Result<M44ResultInfo, String> {
+    let common_times: Vec<_> = dropped
+        .keys()
+        .filter(|time| reference.contains_key(*time))
+        .copied()
+        .collect();
+    if common_times.is_empty() {
+        return Err("兩份檔案不存在相同的 Time，已停止計算。".into());
+    }
+    let dropped_candidates = m44_stable_candidates(dropped);
+    let reference_candidates = m44_stable_candidates(reference);
+    let t0 = common_times
+        .into_iter()
+        .find(|time| dropped_candidates.contains(time) && reference_candidates.contains(time))
+        .ok_or("找不到兩檔穩定候選筆中 Time 相同的共同起算點（每檔至少需要 10 筆原始資料）。")?;
+    let t1 = t0.checked_add(86400).ok_or("Time 範圍超出可計算上限。")?;
+    let dropped_baseline = dropped[&t0];
+    let reference_baseline = reference[&t0];
+    let mut maximum_pair: Option<(Rational, Rational, Rational, u64)> = None;
+    let mut valid_pair_count = 0_usize;
+    for (timestamp, dropped_value) in dropped.range(t0..=t1) {
+        let Some(reference_value) = reference.get(timestamp) else {
+            continue;
+        };
+        if reference_value.numerator == 0 {
+            return Err(format!(
+                "Time {} 的 Reference Battery 電壓為 0，無法計算 Voltage difference (%)。",
+                format_m44_time(*timestamp)
+            ));
+        }
+        valid_pair_count += 1;
+        let difference = rational_subtract(*dropped_value, *reference_value);
+        let percent = rational_divide(
+            rational(difference.numerator.abs() * 100, difference.denominator),
+            *reference_value,
+        );
+        if maximum_pair.as_ref().map_or(true, |(maximum, _, _, _)| {
+            rational_compare(percent, *maximum).is_gt()
+        }) {
+            maximum_pair = Some((percent, *dropped_value, *reference_value, *timestamp));
+        }
+    }
+    let (percent, dropped_voltage, reference_voltage, maximum_time) =
+        maximum_pair.ok_or("有效範圍內沒有成對資料。")?;
+    let verdict = if rational_compare(percent, rational(5, 1)).is_gt() {
+        "FAIL"
+    } else {
+        "PASS"
+    };
+    Ok(M44ResultInfo {
+        rule_version: "m44-stable-before-pair-0p1-v7".into(),
+        generated_at: generated_at.into(),
+        t0: format_m44_time(t0),
+        t1: format_m44_time(t1),
+        valid_pair_count,
+        initial_dropped_v: exact_rational(dropped_baseline),
+        initial_reference_v: exact_rational(reference_baseline),
+        maximum_pair_dropped_v: exact_rational(dropped_voltage),
+        maximum_pair_reference_v: exact_rational(reference_voltage),
+        maximum_pair_time: format_m44_time(maximum_time),
+        initial_dropped_source_row: None,
+        initial_reference_source_row: None,
+        maximum_pair_dropped_source_row: None,
+        maximum_pair_reference_source_row: None,
+        voltage_difference_percent: exact_rational(percent),
+        verdict: verdict.into(),
+    })
+}
+
+#[cfg(test)]
+mod m44_attachment_tests {
+    use super::{
+        calculate_m44_pair, m44_data_mime_type, parse_m44_timestamp, rational, read_m44_csv,
+    };
+    use encoding_rs::BIG5;
+    use rusqlite::Connection;
+    use std::{collections::BTreeMap, fs, path::Path};
+    use uuid::Uuid;
+
+    #[test]
+    fn accepts_excel_and_csv_but_rejects_other_files() {
+        assert_eq!(
+            m44_data_mime_type(Path::new("drop.xlsx")),
+            Some("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        );
+        assert_eq!(
+            m44_data_mime_type(Path::new("reference.CSV")),
+            Some("text/csv")
+        );
+        assert_eq!(m44_data_mime_type(Path::new("report.pdf")), None);
+    }
+
+    #[test]
+    fn stores_only_fixed_source_metadata_for_new_imports() {
+        let connection = Connection::open_in_memory().unwrap();
+        connection
+            .execute_batch(include_str!("../migrations/0001_initial.sql"))
+            .unwrap();
+        connection
+            .execute_batch(include_str!("../migrations/0002_m44_attachments.sql"))
+            .unwrap();
+        connection
+            .execute_batch(include_str!("../migrations/0003_m44_attachment_roles.sql"))
+            .unwrap();
+        connection
+            .execute_batch(include_str!("../migrations/0004_m44_import_sources.sql"))
+            .unwrap();
+        connection.execute(
+            "INSERT INTO m44_import_sources (id, project_id, test_run_id, source_role, source_sha256, original_name, byte_length, mime_type, imported_at)
+             VALUES ('source-1', 'project-1', 'run-1', 'dropped', 'abc', 'drop.csv', 999999999, 'text/csv', '2026-11-24T00:00:00Z')",
+            [],
+        ).unwrap();
+        connection.execute(
+            "INSERT INTO m44_import_sources (id, project_id, test_run_id, source_role, source_sha256, original_name, byte_length, mime_type, imported_at)
+             VALUES ('source-2', 'project-1', 'run-1', 'dropped', 'def', 'replacement.csv', 12, 'text/csv', '2026-11-24T01:00:00Z')
+             ON CONFLICT(test_run_id, source_role) DO UPDATE SET id=excluded.id, source_sha256=excluded.source_sha256, original_name=excluded.original_name, byte_length=excluded.byte_length, imported_at=excluded.imported_at",
+            [],
+        ).unwrap();
+        let columns = connection
+            .prepare("PRAGMA table_info(m44_import_sources)")
+            .unwrap()
+            .query_map([], |row| row.get::<_, String>(1))
+            .unwrap()
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap();
+        assert!(!columns
+            .iter()
+            .any(|column| column == "content" || column == "raw_data"));
+        let blob_count: i64 = connection
+            .query_row("SELECT COUNT(*) FROM content_blobs", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(blob_count, 0);
+        let source_count: i64 = connection
+            .query_row("SELECT COUNT(*) FROM m44_import_sources", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert_eq!(source_count, 1);
+        let source_name: String = connection
+            .query_row("SELECT original_name FROM m44_import_sources", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert_eq!(source_name, "replacement.csv");
+    }
+
+    fn at(seconds: u64) -> u64 {
+        parse_m44_timestamp("2026/1/1 17:00:00").unwrap() + seconds
+    }
+    fn stable() -> BTreeMap<u64, super::Rational> {
+        (0..10)
+            .map(|second| (at(second), rational(100, 1)))
+            .collect()
+    }
+
+    #[test]
+    fn reads_cp950_time_ignoring_total_time_and_instrument_metadata() {
+        let path = std::env::temp_dir().join(format!("m44-{}.csv", Uuid::new_v4()));
+        let source = "No,Time,Step,ActionMode,Loop,Voltage,TotalTime\r\n1,00:00:01,0,StartTime,2026/9/18 17:04\r\n1,2026/9/18 下午 05:04:33,1,Discharge,0,17.073,invalid\r\n2,2026/9/19 上午 12:00:00,1,Discharge,0,17.5,invalid\r\n";
+        let (encoded, _, _) = BIG5.encode(source);
+        fs::write(&path, encoded).unwrap();
+        let points = read_m44_csv(&path, "test").unwrap();
+        fs::remove_file(path).unwrap();
+        assert_eq!(points.len(), 2);
+        assert_eq!(
+            points[&parse_m44_timestamp("2026/9/19 00:00:00").unwrap()],
+            rational(175, 10)
+        );
+        assert_eq!(
+            parse_m44_timestamp("2026/9/19 下午 12:00:00"),
+            parse_m44_timestamp("2026/9/19 12:00:00")
+        );
+        assert!(parse_m44_timestamp("2026/2/30 01:00:00").is_none());
+        assert_eq!(
+            parse_m44_timestamp("2026/9/19"),
+            parse_m44_timestamp("2026/9/19 00:00:00")
+        );
+    }
+
+    #[test]
+    fn source_rows_include_header_metadata_blank_and_multiline_records() {
+        let left_path = std::env::temp_dir().join(format!("m44-left-{}.csv", Uuid::new_v4()));
+        let right_path = std::env::temp_dir().join(format!("m44-right-{}.csv", Uuid::new_v4()));
+        let mut left = String::from("Time,Step,Voltage,Note\nunused,0,,\"meta\ncontinued\"\n\n");
+        let mut right = String::from("Time,Step,Voltage,Note\nunused,0,,meta\n");
+        for second in 0..10 {
+            let row = format!("2026/1/1 17:00:{second:02},1,100,\n");
+            left.push_str(&row);
+            right.push_str(&row);
+        }
+        left.push_str("2026/1/1 17:00:20,1,90,\n");
+        right.push_str("2026/1/1 17:00:20,1,100,\n");
+        fs::write(&left_path, left).unwrap();
+        fs::write(&right_path, right).unwrap();
+        let dropped = read_m44_csv(&left_path, "Dropped").unwrap();
+        let reference = read_m44_csv(&right_path, "Reference").unwrap();
+        fs::remove_file(left_path).unwrap();
+        fs::remove_file(right_path).unwrap();
+        let mut result = calculate_m44_pair(&dropped, &reference, "test").unwrap();
+        super::attach_m44_source_rows(&mut result, &dropped, &reference).unwrap();
+        assert_eq!(result.initial_dropped_source_row, Some(5));
+        assert_eq!(result.initial_reference_source_row, Some(3));
+        assert_eq!(result.maximum_pair_dropped_source_row, Some(15));
+        assert_eq!(result.maximum_pair_reference_source_row, Some(13));
+    }
+
+    #[test]
+    fn initial_spike_is_excluded_at_point_one_percent_for_either_battery() {
+        let mut spike: BTreeMap<_, _> = (0..11)
+            .map(|second| (at(second), rational(17099, 1000)))
+            .collect();
+        spike.insert(at(0), rational(17174, 1000));
+        let other: BTreeMap<_, _> = (0..11)
+            .map(|second| (at(second), rational(16969, 1000)))
+            .collect();
+        for (dropped, reference) in [(&spike, &other), (&other, &spike)] {
+            assert_eq!(
+                calculate_m44_pair(dropped, reference, "test").unwrap().t0,
+                "2026-01-01T17:00:01"
+            );
+        }
+    }
+
+    #[test]
+    fn raw_stability_precedes_pairing_for_both_batteries() {
+        let mut outlier: BTreeMap<_, _> = (0..20)
+            .map(|second| (at(second), rational(100, 1)))
+            .collect();
+        outlier.insert(at(1), rational(999, 1));
+        let missing: BTreeMap<_, _> = (0..20)
+            .filter(|second| *second != 1)
+            .map(|second| (at(second), rational(100, 1)))
+            .collect();
+        for (dropped, reference) in [(&outlier, &missing), (&missing, &outlier)] {
+            assert_eq!(
+                calculate_m44_pair(dropped, reference, "test").unwrap().t0,
+                "2026-01-01T17:00:02"
+            );
+        }
+        let mut sparse: BTreeMap<_, _> = (100..109)
+            .map(|second| (at(second), rational(100, 1)))
+            .collect();
+        sparse.insert(at(0), rational(100, 1));
+        let result = calculate_m44_pair(&stable(), &sparse, "test").unwrap();
+        assert_eq!(result.valid_pair_count, 1);
+        assert_eq!(result.t0, "2026-01-01T17:00:00");
+    }
+
+    #[test]
+    fn stable_time_window_filters_outliers_and_counts_inclusive_endpoints() {
+        let mut dropped = stable();
+        let mut reference = stable();
+        for points in [&mut dropped, &mut reference] {
+            points.insert(at(0) - 1, rational(200, 1));
+            points.insert(at(86400), rational(100, 1));
+        }
+        dropped.insert(at(20), rational(90, 1));
+        reference.insert(at(20), rational(100, 1));
+        dropped.insert(at(86401), rational(999, 1));
+        reference.insert(at(86401), rational(1, 1));
+        dropped.insert(at(30), rational(999, 1));
+        let result = calculate_m44_pair(&dropped, &reference, "test").unwrap();
+        assert_eq!(result.valid_pair_count, 12);
+        assert_eq!(result.t0, "2026-01-01T17:00:00");
+        assert_eq!(result.t1, "2026-01-02T17:00:00");
+        assert_eq!(result.maximum_pair_time, "2026-01-01T17:00:20");
+        assert_eq!(result.maximum_pair_dropped_v, "90");
+        assert_eq!(result.voltage_difference_percent, "10");
+        assert_eq!(result.verdict, "FAIL");
+    }
+
+    #[test]
+    fn stability_boundary_zero_reference_and_earliest_ties() {
+        let mut dropped = stable();
+        let mut reference = stable();
+        for seconds in 1..10 {
+            dropped.insert(at(seconds), rational(1001, 10));
+        }
+        assert!(calculate_m44_pair(&dropped, &reference, "test").is_ok());
+        dropped.insert(at(9), rational(10010000001, 100000000));
+        assert!(calculate_m44_pair(&dropped, &reference, "test").is_err());
+        dropped = stable();
+        for seconds in [20, 21] {
+            dropped.insert(at(seconds), rational(95, 1));
+            reference.insert(at(seconds), rational(100, 1));
+        }
+        let result = calculate_m44_pair(&dropped, &reference, "test").unwrap();
+        assert_eq!(result.maximum_pair_time, "2026-01-01T17:00:20");
+        assert_eq!(result.voltage_difference_percent, "5");
+        assert_eq!(result.verdict, "PASS");
+        reference.insert(at(21), rational(0, 1));
+        assert!(calculate_m44_pair(&dropped, &reference, "test")
+            .unwrap_err()
+            .contains("電壓為 0"));
+        assert!(calculate_m44_pair(&BTreeMap::new(), &reference, "test").is_err());
+        reference = stable();
+        reference.remove(&at(0));
+        assert!(calculate_m44_pair(&stable(), &reference, "test")
+            .unwrap_err()
+            .contains("起算點"));
+    }
+
+    #[test]
+    #[ignore = "requires user-supplied CSV directory in M44_SAMPLE_DIR"]
+    fn validates_external_time_csv_pair() {
+        let directory = std::env::var("M44_SAMPLE_DIR").expect("M44_SAMPLE_DIR required");
+        let dropped = read_m44_csv(
+            &Path::new(&directory).join(
+                std::env::var("M44_DROPPED_NAME")
+                    .unwrap_or_else(|_| "Battery to be Dropped.CSV".into()),
+            ),
+            "Dropped",
+        )
+        .unwrap();
+        let reference = read_m44_csv(
+            &Path::new(&directory).join(
+                std::env::var("M44_REFERENCE_NAME")
+                    .unwrap_or_else(|_| "Reference Battery.CSV".into()),
+            ),
+            "Reference",
+        )
+        .unwrap();
+        let mut result = calculate_m44_pair(&dropped, &reference, "validation").unwrap();
+        super::attach_m44_source_rows(&mut result, &dropped, &reference).unwrap();
+        println!("{}", serde_json::to_string(&result).unwrap());
+    }
+}
+
+#[tauri::command]
+fn import_m44_data_attachment(
+    project_id: String,
+    test_run_id: String,
+    path: String,
+    role: String,
+    state: State<'_, AppState>,
+) -> Result<M44AttachmentInfo, String> {
+    if role != "dropped" && role != "reference" {
+        return Err("匯入來源角色無效。".into());
+    }
+    let database_path = state
+        .autosave_path
+        .lock()
+        .map_err(|e| e.to_string())?
+        .clone()
+        .ok_or("尚未初始化資料庫")?;
+    let mut connection = open_database(&database_path)?;
+    let path = PathBuf::from(path);
+    let mime_type =
+        m44_data_mime_type(&path).ok_or("只允許匯入 .xlsx、.xlsm、.xls 或 .csv 檔案。")?;
+    let file_name = path
+        .file_name()
+        .and_then(|value| value.to_str())
+        .ok_or("匯入檔名無效。")?
+        .to_owned();
+    let (sha256, byte_length) = hash_m44_source(&path, &file_name)?;
+    let duplicate_count: i64 = connection
+        .query_row(
+            "SELECT
+               (SELECT COUNT(*) FROM m44_import_sources WHERE test_run_id=?1 AND source_sha256=?2 AND source_role<>?3) +
+               (SELECT COUNT(*) FROM test_run_attachments WHERE test_run_id=?1 AND blob_sha256=?2 AND attachment_role<>?3)",
+            params![test_run_id, sha256, role],
+            |row| row.get(0),
+        )
+        .map_err(|e| e.to_string())?;
+    if duplicate_count > 0 {
+        return Err(format!("此 Test Run 已匯入相同內容的來源檔案：{file_name}"));
+    }
+
+    let imported_at: String = connection
+        .query_row("SELECT strftime('%Y-%m-%dT%H:%M:%fZ','now')", [], |row| {
+            row.get(0)
+        })
+        .map_err(|e| e.to_string())?;
+    let transaction = connection.transaction().map_err(|e| e.to_string())?;
+    let id = Uuid::new_v4().to_string();
+    transaction.execute(
+        "INSERT INTO m44_import_sources (id, project_id, test_run_id, source_role, source_sha256, original_name, byte_length, mime_type, imported_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+         ON CONFLICT(test_run_id, source_role) DO UPDATE SET
+           id=excluded.id,
+           project_id=excluded.project_id,
+           source_sha256=excluded.source_sha256,
+           original_name=excluded.original_name,
+           byte_length=excluded.byte_length,
+           mime_type=excluded.mime_type,
+           imported_at=excluded.imported_at",
+        params![id, project_id, test_run_id, role, sha256, file_name, byte_length as i64, mime_type, imported_at],
+    ).map_err(|e| e.to_string())?;
+    transaction.commit().map_err(|e| e.to_string())?;
+    Ok(M44AttachmentInfo {
+        id,
+        role,
+        file_name,
+        byte_length,
+        sha256,
+        imported_at,
+    })
+}
+
+#[tauri::command]
+fn import_m44_data_pair(
+    project_id: String,
+    test_run_id: String,
+    dropped_path: String,
+    reference_path: String,
+    state: State<'_, AppState>,
+) -> Result<M44PairImportInfo, String> {
+    let database_path = state
+        .autosave_path
+        .lock()
+        .map_err(|error| error.to_string())?
+        .clone()
+        .ok_or("尚未初始化資料庫")?;
+    let dropped_path = PathBuf::from(dropped_path);
+    let reference_path = PathBuf::from(reference_path);
+    for (path, label) in [
+        (&dropped_path, "Battery to be Dropped"),
+        (&reference_path, "Reference Battery"),
+    ] {
+        if m44_data_mime_type(path) != Some("text/csv") {
+            return Err(format!(
+                "{label}：目前已依實際樣本完成 CSV 計算；Excel 欄位格式尚未驗證，請先匯入 .csv。"
+            ));
+        }
+    }
+
+    let dropped_points = read_m44_csv(&dropped_path, "Battery to be Dropped CSV")?;
+    let reference_points = read_m44_csv(&reference_path, "Reference Battery CSV")?;
+    let dropped_name = dropped_path
+        .file_name()
+        .and_then(|value| value.to_str())
+        .ok_or("Battery to be Dropped 匯入檔名無效。")?
+        .to_owned();
+    let reference_name = reference_path
+        .file_name()
+        .and_then(|value| value.to_str())
+        .ok_or("Reference Battery 匯入檔名無效。")?
+        .to_owned();
+    let (dropped_sha256, dropped_byte_length) = hash_m44_source(&dropped_path, &dropped_name)?;
+    let (reference_sha256, reference_byte_length) =
+        hash_m44_source(&reference_path, &reference_name)?;
+    if dropped_sha256 == reference_sha256 {
+        return Err("兩個匯入口不可使用內容完全相同的檔案。".into());
+    }
+
+    let mut connection = open_database(&database_path)?;
+    let imported_at: String = connection
+        .query_row("SELECT strftime('%Y-%m-%dT%H:%M:%fZ','now')", [], |row| {
+            row.get(0)
+        })
+        .map_err(|error| error.to_string())?;
+    let mut result = calculate_m44_pair(&dropped_points, &reference_points, &imported_at)?;
+    attach_m44_source_rows(&mut result, &dropped_points, &reference_points)?;
+    drop(dropped_points);
+    drop(reference_points);
+
+    let attachments = vec![
+        M44AttachmentInfo {
+            id: Uuid::new_v4().to_string(),
+            role: "dropped".into(),
+            file_name: dropped_name,
+            byte_length: dropped_byte_length,
+            sha256: dropped_sha256,
+            imported_at: imported_at.clone(),
+        },
+        M44AttachmentInfo {
+            id: Uuid::new_v4().to_string(),
+            role: "reference".into(),
+            file_name: reference_name,
+            byte_length: reference_byte_length,
+            sha256: reference_sha256,
+            imported_at: imported_at.clone(),
+        },
+    ];
+    let transaction = connection
+        .transaction()
+        .map_err(|error| error.to_string())?;
+    transaction
+        .execute(
+            "DELETE FROM m44_import_sources WHERE test_run_id=?1",
+            params![test_run_id],
+        )
+        .map_err(|error| error.to_string())?;
+    for attachment in &attachments {
+        transaction.execute(
+            "INSERT INTO m44_import_sources (id, project_id, test_run_id, source_role, source_sha256, original_name, byte_length, mime_type, imported_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'text/csv', ?8)",
+            params![
+                attachment.id,
+                project_id,
+                test_run_id,
+                attachment.role,
+                attachment.sha256,
+                attachment.file_name,
+                attachment.byte_length as i64,
+                attachment.imported_at,
+            ],
+        ).map_err(|error| error.to_string())?;
+    }
+    transaction
+        .execute(
+            "DELETE FROM test_run_attachments WHERE test_run_id=?1",
+            params![test_run_id],
+        )
+        .map_err(|error| error.to_string())?;
+    transaction.execute(
+        "DELETE FROM content_blobs
+         WHERE NOT EXISTS (SELECT 1 FROM test_run_attachments WHERE blob_sha256=content_blobs.sha256)
+           AND NOT EXISTS (SELECT 1 FROM attachments WHERE blob_sha256=content_blobs.sha256)
+           AND NOT EXISTS (SELECT 1 FROM import_records WHERE blob_sha256=content_blobs.sha256)",
+        [],
+    ).map_err(|error| error.to_string())?;
+    transaction.commit().map_err(|error| error.to_string())?;
+
+    Ok(M44PairImportInfo {
+        attachments,
+        result,
+    })
+}
+
+#[tauri::command]
+fn remove_m44_data_source(
+    id: String,
+    test_run_id: String,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    let database_path = state
+        .autosave_path
+        .lock()
+        .map_err(|e| e.to_string())?
+        .clone()
+        .ok_or("尚未初始化資料庫")?;
+    let mut connection = open_database(&database_path)?;
+    let transaction = connection.transaction().map_err(|e| e.to_string())?;
+    let removed_metadata = transaction
+        .execute(
+            "DELETE FROM m44_import_sources WHERE id=?1 AND test_run_id=?2",
+            params![id, test_run_id],
+        )
+        .map_err(|e| e.to_string())?;
+    if removed_metadata > 0 {
+        return transaction.commit().map_err(|e| e.to_string());
+    }
+    let sha256: String = transaction
+        .query_row(
+            "SELECT blob_sha256 FROM test_run_attachments WHERE id=?1 AND test_run_id=?2",
+            params![id, test_run_id],
+            |row| row.get(0),
+        )
+        .map_err(|error| match error {
+            rusqlite::Error::QueryReturnedNoRows => "找不到要移除的匯入來源。".to_owned(),
+            other => other.to_string(),
+        })?;
+    transaction
+        .execute(
+            "DELETE FROM test_run_attachments WHERE id=?1 AND test_run_id=?2",
+            params![id, test_run_id],
+        )
+        .map_err(|e| e.to_string())?;
+    transaction.execute(
+        "DELETE FROM content_blobs WHERE sha256=?1 AND NOT EXISTS (SELECT 1 FROM test_run_attachments WHERE blob_sha256=?1) AND NOT EXISTS (SELECT 1 FROM attachments WHERE blob_sha256=?1) AND NOT EXISTS (SELECT 1 FROM import_records WHERE blob_sha256=?1)",
+        params![sha256],
+    ).map_err(|e| e.to_string())?;
+    transaction.commit().map_err(|e| e.to_string())
 }
 
 fn put_snapshot(connection: &Connection, snapshot: &Value) -> Result<(), String> {
@@ -703,12 +1720,88 @@ fn read_snapshot(connection: &Connection) -> Result<Option<Value>, String> {
     ).map_err(|e| e.to_string())?;
     let result = statement.query_row([], |row| row.get::<_, String>(0));
     match result {
-        Ok(json) => serde_json::from_str(&json)
-            .map(Some)
-            .map_err(|e| e.to_string()),
+        Ok(json) => {
+            let mut snapshot: Value = serde_json::from_str(&json).map_err(|e| e.to_string())?;
+            reconcile_m44_attachments(connection, &mut snapshot)?;
+            Ok(Some(snapshot))
+        }
         Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
         Err(error) => Err(error.to_string()),
     }
+}
+
+fn reconcile_m44_attachments(connection: &Connection, snapshot: &mut Value) -> Result<(), String> {
+    let Some(groups) = snapshot
+        .get_mut("groupsByTestItem")
+        .and_then(Value::as_object_mut)
+        .and_then(|items| items.get_mut("family-m4-drop"))
+        .and_then(Value::as_array_mut)
+    else {
+        return Ok(());
+    };
+    let mut metadata_statement = connection
+        .prepare(
+            "SELECT id, source_role, original_name, byte_length, source_sha256, imported_at
+             FROM m44_import_sources
+             WHERE test_run_id=?1 ORDER BY CASE source_role WHEN 'dropped' THEN 0 ELSE 1 END, imported_at, id",
+        )
+        .map_err(|e| e.to_string())?;
+    let mut legacy_statement = connection
+        .prepare(
+            "SELECT a.id, a.attachment_role, a.original_name, b.byte_length, a.blob_sha256, a.imported_at
+             FROM test_run_attachments a JOIN content_blobs b ON b.sha256=a.blob_sha256
+             WHERE a.test_run_id=?1 ORDER BY CASE a.attachment_role WHEN 'dropped' THEN 0 ELSE 1 END, a.imported_at, a.id",
+        )
+        .map_err(|e| e.to_string())?;
+    for group in groups {
+        let Some(test_run_id) = group.get("id").and_then(Value::as_str) else {
+            continue;
+        };
+        let mut attachments = metadata_statement
+            .query_map(params![test_run_id], |row| {
+                Ok(M44AttachmentInfo {
+                    id: row.get(0)?,
+                    role: row.get(1)?,
+                    file_name: row.get(2)?,
+                    byte_length: row.get::<_, i64>(3)? as u64,
+                    sha256: row.get(4)?,
+                    imported_at: row.get(5)?,
+                })
+            })
+            .map_err(|e| e.to_string())?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|e| e.to_string())?;
+        let mut roles = attachments
+            .iter()
+            .map(|attachment| attachment.role.clone())
+            .collect::<std::collections::HashSet<_>>();
+        let legacy_attachments = legacy_statement
+            .query_map(params![test_run_id], |row| {
+                Ok(M44AttachmentInfo {
+                    id: row.get(0)?,
+                    role: row.get(1)?,
+                    file_name: row.get(2)?,
+                    byte_length: row.get::<_, i64>(3)? as u64,
+                    sha256: row.get(4)?,
+                    imported_at: row.get(5)?,
+                })
+            })
+            .map_err(|e| e.to_string())?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|e| e.to_string())?;
+        for attachment in legacy_attachments {
+            if roles.insert(attachment.role.clone()) {
+                attachments.push(attachment);
+            }
+        }
+        if let Some(object) = group.as_object_mut() {
+            object.insert(
+                "m44Attachments".into(),
+                serde_json::to_value(attachments).map_err(|e| e.to_string())?,
+            );
+        }
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -735,7 +1828,11 @@ fn load_project_snapshot(state: State<'_, AppState>) -> Result<Option<Value>, St
 }
 
 #[tauri::command]
-fn save_project_as(path: String, snapshot: Value) -> Result<(), String> {
+fn save_project_as(
+    path: String,
+    snapshot: Value,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
     let target = PathBuf::from(path);
     if target.extension().and_then(|v| v.to_str()) != Some("iecproj") {
         return Err("副檔名必須是 .iecproj".into());
@@ -750,6 +1847,21 @@ fn save_project_as(path: String, snapshot: Value) -> Result<(), String> {
         Uuid::new_v4()
     ));
     {
+        let source_path = state
+            .autosave_path
+            .lock()
+            .map_err(|e| e.to_string())?
+            .clone()
+            .ok_or("尚未初始化資料庫")?;
+        let source = open_database(&source_path)?;
+        let mut destination = Connection::open(&temp).map_err(|e| e.to_string())?;
+        let backup =
+            rusqlite::backup::Backup::new(&source, &mut destination).map_err(|e| e.to_string())?;
+        backup
+            .run_to_completion(5, Duration::from_millis(50), None)
+            .map_err(|e| e.to_string())?;
+        drop(backup);
+        drop(destination);
         let connection = open_database(&temp)?;
         put_snapshot(&connection, &snapshot)?;
         let integrity: String = connection
@@ -815,7 +1927,10 @@ pub fn run() {
             save_project_as,
             open_project,
             inspect_word_document,
-            write_word_document
+            write_word_document,
+            import_m44_data_attachment,
+            import_m44_data_pair,
+            remove_m44_data_source
         ])
         .run(tauri::generate_context!())
         .expect("failed to run IEC 62368-1 application");

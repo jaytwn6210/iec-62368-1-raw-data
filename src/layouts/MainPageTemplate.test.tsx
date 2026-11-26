@@ -1,10 +1,37 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { MainPageTemplate } from "./MainPageTemplate";
 import { TEST_CATALOG } from "../domain/catalog";
 
+afterEach(cleanup);
+
 describe("MainPageTemplate", () => {
+  it("emphasizes item selection when the workspace has no test items", () => {
+    const onManageItems = vi.fn();
+    const view = render(<MainPageTemplate
+      projectName="空白案件.iecproj"
+      editions={["2"]}
+      dirty={false}
+      testItems={[]}
+      activeTab="data"
+      secondarySidebar={<aside>資料組側欄</aside>}
+      onImport={vi.fn()}
+      onExport={vi.fn()}
+      onSave={vi.fn()}
+      onSelectItem={vi.fn()}
+      onManageItems={onManageItems}
+      onTabChange={vi.fn()}
+    >
+      <div>測項模板內容</div>
+    </MainPageTemplate>);
+    expect(view.container.querySelector(".sidebar-bottom.is-empty")).toBeTruthy();
+    expect(screen.queryByText("資料組側欄")).toBeNull();
+    expect(screen.getByText("尚未選擇測項")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "管理測試項目" }));
+    expect(onManageItems).toHaveBeenCalledOnce();
+  });
+
   it("renders the reusable project toolbar, navigation, group slot and workspace tabs", () => {
     const onTabChange = vi.fn();
     render(<MainPageTemplate
@@ -33,5 +60,29 @@ describe("MainPageTemplate", () => {
     expect(onTabChange).toHaveBeenCalledWith("results");
     fireEvent.click(screen.getByRole("tab", { name: "Word 匯出" }));
     expect(onTabChange).toHaveBeenCalledWith("word-export");
+  });
+
+  it("labels a completed UL template as a demo rule", () => {
+    render(<MainPageTemplate
+      projectName="案件 B.iecproj"
+      editions={["2", "3", "4"]}
+      dirty={false}
+      testItems={[TEST_CATALOG[1]]}
+      activeItem={TEST_CATALOG[1]}
+      activeTab="data"
+      secondarySidebar={<aside>TEST RUN</aside>}
+      onImport={vi.fn()}
+      onExport={vi.fn()}
+      onSave={vi.fn()}
+      onSelectItem={vi.fn()}
+      onManageItems={vi.fn()}
+      onTabChange={vi.fn()}
+    >
+      <div>UL 格式內容</div>
+    </MainPageTemplate>);
+
+    expect(screen.getByText("示範規則")).toBeTruthy();
+    expect(screen.queryByText("格式已建立／規則待提供")).toBeNull();
+    expect(screen.queryByText("模板待設計")).toBeNull();
   });
 });

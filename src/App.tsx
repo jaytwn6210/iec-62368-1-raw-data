@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Archive, ChevronLeft, ChevronRight, Copy, FlaskConical, GripVertical, History, MoreHorizontal, Plus, Search, Trash2 } from "lucide-react";
 import { TEST_CATALOG } from "./domain/catalog";
-import { audit, newProject, previewProject, uid, type Edition, type MeasurementGroup, type ProjectState } from "./domain/model";
+import { audit, duplicateMeasurementGroup, newProject, previewProject, uid, type Edition, type MeasurementGroup, type ProjectState, type TestItemDefinition } from "./domain/model";
 import { deserializeProject, loadProject, saveProject, serializeProject } from "./data/project-store";
 import { Badge, Button, EmptyState, Input } from "./components/ui";
 import { TEMPLATE_REGISTRY } from "./templates/registry";
+import { atxInputError } from "./templates/atx-formula/calculations";
 import { MainPageTemplate, type WorkspaceTab } from "./layouts/MainPageTemplate";
 import { WordExportPanel } from "./word-export/WordExportPanel";
 
@@ -24,6 +25,22 @@ function toggleEdition(state: ProjectState, edition: Edition): ProjectState {
     selectedTestItemIds,
     activeTestItemId: selectedTestItemIds.includes(state.activeTestItemId ?? "") ? state.activeTestItemId : selectedTestItemIds[0],
   };
+}
+
+export function selectTestItem(state: ProjectState, item: TestItemDefinition): ProjectState {
+  const existing = state.groupsByTestItem[item.id];
+  const createDefault = (item.id === "family-annex-q1" || item.id === "family-mechanical-energy-fan-blades" || item.id === "family-insulation-requirements-5-4" || item.id === "family-transformer-construction" || item.id === "family-atx-formula" || item.id === "family-m4-drop") && (!existing || existing.length === 0);
+  const firstRun: MeasurementGroup | undefined = createDefault ? {
+    id: uid(), name: "Test Run 1", sortOrder: 0,
+    rows: TEMPLATE_REGISTRY[item.id]?.createInitialRows?.() ?? [],
+  } : undefined;
+  const selected = {
+    ...state,
+    activeTestItemId: item.id,
+    activeGroupId: existing?.find((group) => !group.voidedAt)?.id ?? firstRun?.id,
+    groupsByTestItem: firstRun ? { ...state.groupsByTestItem, [item.id]: [firstRun] } : state.groupsByTestItem,
+  };
+  return firstRun ? audit(selected, "group.created", firstRun.id, `${item.code}：建立預設 Test Run 1`) : selected;
 }
 
 export function App() {
@@ -92,7 +109,11 @@ export function App() {
       <input ref={importRef} hidden type="file" accept="application/json,.json" onChange={(event) => void importSnapshot(event.target.files?.[0])} />
 
       {view === "editions" && <EditionStep project={project} update={update} next={() => setView("items")} />}
-      {view === "items" && <ItemStep project={project} update={update} back={() => setView("editions")} next={() => setView("workspace")} />}
+      {view === "items" && <ItemStep project={project} update={update} back={() => setView("editions")} next={() => {
+        const item = TEST_CATALOG.find((candidate) => candidate.id === project.activeTestItemId);
+        if (item) update((state) => selectTestItem(state, item));
+        setView("workspace");
+      }} />}
       {view === "workspace" && (
         <MainPageTemplate
           projectName={project.fileName}
@@ -106,13 +127,13 @@ export function App() {
           onImport={() => importRef.current?.click()}
           onExport={exportSnapshot}
           onSave={() => void persist()}
-          onSelectItem={(item) => update((state) => ({ ...state, activeTestItemId: item.id, activeGroupId: state.groupsByTestItem[item.id]?.find((group) => !group.voidedAt)?.id }))}
+          onSelectItem={(item) => update((state) => selectTestItem(state, item))}
           onManageItems={() => setView("items")}
           onTabChange={setTab}
         >
           {activeItem && <>
-            {tab === "data" && (activeGroup ? (() => { const Editor = TEMPLATE_REGISTRY[activeItem.id]?.editor; return Editor ? <Editor group={activeGroup} activeItemId={activeItem.id} update={update} /> : <NoticePanel title="模板尚未實作">此測項已預留資料模型，之後可在獨立模板目錄完成再註冊整合。</NoticePanel>; })() : <EmptyState title="尚無資料組">從第二層側邊欄新增第一個 {activeItem.groupLabel}。</EmptyState>)}
-            {tab === "results" && <NoticePanel title="計算結果尚未啟用">正式公式與限制值尚未提供。結果會保留完整精度與規則版本，不會只保存畫面四捨五入值。</NoticePanel>}
+            {tab === "data" && (activeGroup ? (() => { const Editor = TEMPLATE_REGISTRY[activeItem.id]?.editor; return Editor ? <Editor projectId={project.id} group={activeGroup} activeItemId={activeItem.id} selectedEditions={project.selectedEditions} update={update} /> : <NoticePanel title="模板尚未實作">此測項已預留資料模型，之後可在獨立模板目錄完成再註冊整合。</NoticePanel>; })() : <EmptyState title="尚無資料組">從第二層側邊欄新增第一個 {activeItem.groupLabel}。</EmptyState>)}
+            {tab === "results" && (activeGroup ? (() => { const ResultEditor = TEMPLATE_REGISTRY[activeItem.id]?.resultEditor; return ResultEditor ? <ResultEditor projectId={project.id} group={activeGroup} groups={groups} activeItemId={activeItem.id} selectedEditions={project.selectedEditions} update={update} /> : <NoticePanel title="計算結果尚未啟用">正式公式與限制值尚未提供。結果會保留完整精度與規則版本，不會只保存畫面四捨五入值。</NoticePanel>; })() : <EmptyState title="尚無資料組">從第二層側邊欄新增第一個 {activeItem.groupLabel}。</EmptyState>)}
             {tab === "evaluations" && <EditionEvaluations editions={project.selectedEditions} />}
             {tab === "attachments" && <NoticePanel title="附件與原始檔">桌面版將把附件、原始匯入檔及 SHA-256 保存於同一個 .iecproj。MVP UI 尚未接上檔案選擇器。</NoticePanel>}
             {tab === "word-export" && <WordExportPanel familyId={activeItem.id} editions={project.selectedEditions} testRuns={groups.filter((group) => !group.voidedAt)} project={project} update={update} />}
@@ -138,20 +159,48 @@ function ItemStep({ project, update, back, next }: { project: ProjectState; upda
     (result[item.chapter] ??= []).push(item);
     return result;
   }, {});
-  return <main className="item-page"><div className="item-page-header"><Button className="button-ghost" onClick={back}><ChevronLeft size={16} />版本</Button><div><div className="eyebrow">建立案件 · 步驟 2 / 2</div><h1>選擇測試項目</h1><p>已選 IEC {project.selectedEditions.map((e) => `第 ${e} 版`).join("、")}</p></div><Button disabled={!selected.size} onClick={next}>進入工作區 <ChevronRight size={16} /></Button></div><div className="filters"><label className="search"><Search size={16} /><Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜尋條款、測試名稱或章節" /></label><label className="toggle"><input type="checkbox" checked={differencesOnly} onChange={(e) => setDifferencesOnly(e.target.checked)} />只顯示版本差異</label><Button className="button-ghost" onClick={() => commit(available.every((i) => selected.has(i.id)) ? project.selectedTestItemIds.filter((id) => !available.some((i) => i.id === id)) : Array.from(new Set([...project.selectedTestItemIds, ...available.map((i) => i.id)])))}>{available.every((i) => selected.has(i.id)) ? "取消全部" : "全選目前結果"}</Button></div><div className="catalog">{Object.entries(byChapter).map(([chapter, items]) => <section key={chapter}><h2>{chapter}<span>{items.length}</span></h2>{items.map((item) => <label className="catalog-row" key={item.id}><input type="checkbox" checked={selected.has(item.id)} onChange={() => commit(selected.has(item.id) ? project.selectedTestItemIds.filter((id) => id !== item.id) : [...project.selectedTestItemIds, item.id])} /><div className="catalog-code">{item.code}</div><div><strong>{item.name}</strong><small>{item.groupLabel} · {item.sharingMode.replaceAll("_", " ")}</small></div><div className="edition-badges">{item.editions.filter((e) => project.selectedEditions.includes(e)).map((e) => <Badge key={e}>E{e}</Badge>)}</div></label>)}</section>)}</div></main>;
+  return <main className="item-page"><div className="item-page-header"><Button className="button-ghost edition-return" title="返回確認 IEC 版本" onClick={back}><ChevronLeft size={16} />版本</Button><div><div className="eyebrow">建立案件 · 步驟 2 / 2</div><h1>選擇測試項目</h1><p>已選 IEC {project.selectedEditions.map((e) => `第 ${e} 版`).join("、")}</p></div><Button disabled={!selected.size} onClick={next}>進入工作區 <ChevronRight size={16} /></Button></div><div className="filters"><label className="search"><Search size={16} /><Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜尋條款、測試名稱或章節" /></label><label className="toggle"><input type="checkbox" checked={differencesOnly} onChange={(e) => setDifferencesOnly(e.target.checked)} />只顯示版本差異</label><Button className="button-ghost" onClick={() => commit(available.every((i) => selected.has(i.id)) ? project.selectedTestItemIds.filter((id) => !available.some((i) => i.id === id)) : Array.from(new Set([...project.selectedTestItemIds, ...available.map((i) => i.id)])))}>{available.every((i) => selected.has(i.id)) ? "取消全部" : "全選目前結果"}</Button></div><div className="catalog">{Object.entries(byChapter).map(([chapter, items]) => <section key={chapter}><h2>{chapter}<span>{items.length}</span></h2>{items.map((item) => <label className="catalog-row" key={item.id}><input type="checkbox" checked={selected.has(item.id)} onChange={() => commit(selected.has(item.id) ? project.selectedTestItemIds.filter((id) => id !== item.id) : [...project.selectedTestItemIds, item.id])} /><div className="catalog-code" style={{ width: `${Math.max(...TEST_CATALOG.map(entry => entry.code.length))}ch` }}>{item.code}</div><div><strong>{item.name}</strong><small>{item.groupLabel} · {item.sharingMode.replaceAll("_", " ")}{item.templateStatus === "implemented" ? " · 已實作" : item.templateStatus === "layout_ready" ? " · 格式已建立／規則待提供" : " · 模板待設計"}</small></div><div className="edition-badges">{item.editions.filter((e) => project.selectedEditions.includes(e)).map((e) => <Badge key={e}>E{e}</Badge>)}</div></label>)}</section>)}</div></main>;
 }
 
-function GroupSidebar({ project, activeItemId, groups, update }: { project: ProjectState; activeItemId?: string; groups: MeasurementGroup[]; update: (fn: (p: ProjectState) => ProjectState) => void }) {
+export function GroupSidebar({ project, activeItemId, groups, update }: { project: ProjectState; activeItemId?: string; groups: MeasurementGroup[]; update: (fn: (p: ProjectState) => ProjectState) => void }) {
   const [count, setCount] = useState(1);
+  const sidebarRef = useRef<HTMLElement>(null);
   const activeItem = TEST_CATALOG.find((item) => item.id === activeItemId);
   const active = groups.filter((group) => !group.voidedAt);
+  useEffect(() => {
+    function closeMenus(event: PointerEvent) {
+      sidebarRef.current?.querySelectorAll("details[open]").forEach((menu) => {
+        if (!menu.contains(event.target as Node)) (menu as HTMLDetailsElement).open = false;
+      });
+    }
+    function closeMenusOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") sidebarRef.current?.querySelectorAll("details[open]").forEach((menu) => ((menu as HTMLDetailsElement).open = false));
+    }
+    document.addEventListener("pointerdown", closeMenus);
+    document.addEventListener("keydown", closeMenusOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeMenus);
+      document.removeEventListener("keydown", closeMenusOnEscape);
+    };
+  }, []);
   function replace(next: MeasurementGroup[], action: string, entityId: string, detail: string) { if (!activeItemId) return; update((state) => audit({ ...state, groupsByTestItem: { ...state.groupsByTestItem, [activeItemId]: next }, activeGroupId: state.activeGroupId ?? next.find((g) => !g.voidedAt)?.id }, action, entityId, detail)); }
   function add() { if (!activeItemId) return; const createInitialRows = TEMPLATE_REGISTRY[activeItemId]?.createInitialRows ?? (() => [{ id: uid(), sequence: 1, torqueNm: "", note: "" }]); const created = Array.from({ length: Math.max(1, Math.min(50, count)) }, (_, index) => ({ id: uid(), name: `${activeItem?.groupLabel ?? "資料組"} ${active.length + index + 1}`, sortOrder: active.length + index, rows: createInitialRows() })); replace([...groups, ...created], "group.created", created[0].id, `新增 ${created.length} 組`); update((state) => ({ ...state, activeGroupId: created[0].id })); }
   function rename(group: MeasurementGroup) { const value = prompt("資料組名稱", group.name)?.trim(); if (value) replace(groups.map((g) => g.id === group.id ? { ...g, name: value } : g), "group.renamed", group.id, `${group.name} → ${value}`); }
-  function duplicate(group: MeasurementGroup) { const copy = { ...structuredClone(group), id: uid(), name: `${group.name} 副本`, sortOrder: active.length, rows: group.rows.map((row) => ({ ...row, id: uid() })) }; replace([...groups, copy], "group.duplicated", copy.id, `複製自 ${group.id}`); update((state) => ({ ...state, activeGroupId: copy.id })); }
+  function duplicate(group: MeasurementGroup) { const copy = duplicateMeasurementGroup(group, `${group.name} 副本`, active.length); replace([...groups, copy], "group.duplicated", copy.id, `複製自 ${group.id}`); update((state) => ({ ...state, activeGroupId: copy.id })); }
   function move(group: MeasurementGroup, delta: number) { const ordered = [...active].sort((a, b) => a.sortOrder - b.sortOrder); const index = ordered.findIndex((g) => g.id === group.id); const target = ordered[index + delta]; if (!target) return; replace(groups.map((g) => g.id === group.id ? { ...g, sortOrder: target.sortOrder } : g.id === target.id ? { ...g, sortOrder: group.sortOrder } : g), "group.reordered", group.id, delta < 0 ? "上移" : "下移"); }
-  function voidGroup(group: MeasurementGroup) { const reason = prompt("請輸入作廢原因（必填）")?.trim(); if (!reason) return; const now = new Date().toISOString(); replace(groups.map((g) => g.id === group.id ? { ...g, voidedAt: now, voidedBy: "目前使用者", voidReason: reason } : g), "group.voided", group.id, reason); update((state) => ({ ...state, activeGroupId: active.find((g) => g.id !== group.id)?.id })); }
-  return <aside className="secondary-sidebar"><div className="sidebar-heading"><span>{activeItem?.groupLabel ?? "資料組"}</span><Badge tone="muted">{active.length}</Badge></div><div className="batch-add"><Input type="number" min={1} max={50} value={count} onChange={(e) => setCount(Number(e.target.value))} /><Button onClick={add}><Plus size={15} />新增</Button></div><div className="group-list">{active.sort((a, b) => a.sortOrder - b.sortOrder).map((group) => <div className={`group-row ${project.activeGroupId === group.id ? "active" : ""}`} key={group.id}><button className="group-select" onClick={() => update((state) => ({ ...state, activeGroupId: group.id }))}><GripVertical size={14} /><span>{group.eutDescription?.trim() || group.name}</span><small>{group.rows.length} 列</small></button><details><summary><MoreHorizontal size={15} /></summary><div className="context-menu"><button onClick={() => rename(group)}>重新命名</button><button onClick={() => duplicate(group)}><Copy size={13} />複製</button><button onClick={() => move(group, -1)}>上移</button><button onClick={() => move(group, 1)}>下移</button><button className="danger" onClick={() => voidGroup(group)}><Trash2 size={13} />作廢</button></div></details></div>)}</div>{groups.some((g) => g.voidedAt) && <div className="void-summary"><Archive size={14} />已作廢 {groups.filter((g) => g.voidedAt).length} 組（保留稽核）</div>}</aside>;
+  function deleteGroup(group: MeasurementGroup) { if (!confirm(`確定刪除「${group.eutDescription?.trim() || group.name}」？`)) return; const now = new Date().toISOString(); replace(groups.map((g) => g.id === group.id ? { ...g, voidedAt: now, voidedBy: "目前使用者", voidReason: "使用者刪除" } : g), "group.deleted", group.id, "使用者刪除"); update((state) => ({ ...state, activeGroupId: active.find((g) => g.id !== group.id)?.id })); }
+  function displayName(group: MeasurementGroup) {
+    const total = group.atxFormula?.inputs.totalPowerW?.trim();
+    if (activeItemId === "family-m4-drop" && group.m44Type?.trim()) return group.m44Type.trim();
+    return activeItemId === "family-atx-formula" && total && !atxInputError("totalPowerW", total)
+      ? `${group.name} · ${total} W`
+      : group.eutDescription?.trim() || group.name;
+  }
+  return <aside ref={sidebarRef} className="secondary-sidebar"><div className="sidebar-heading"><span>{activeItem?.groupLabel ?? "資料組"}</span><Badge tone="muted">{active.length}</Badge></div><div className="batch-add"><Input type="number" min={1} max={50} value={count} onChange={(e) => setCount(Number(e.target.value))} /><Button onClick={add}><Plus size={15} />新增</Button></div><div className="group-list">{active.sort((a, b) => a.sortOrder - b.sortOrder).map((group) => <div className={`group-row ${project.activeGroupId === group.id ? "active" : ""}`} key={group.id}><button className="group-select" onClick={() => update((state) => ({ ...state, activeGroupId: group.id }))}><GripVertical size={14} /><span>{displayName(group)}</span><small>{measurementRowCount(group)} 列</small></button><details><summary><MoreHorizontal size={15} /></summary><div className="context-menu" onClick={(event) => { if ((event.target as Element).closest("button")) (event.currentTarget.closest("details") as HTMLDetailsElement).open = false; }}><button onClick={() => rename(group)}>重新命名</button><button onClick={() => duplicate(group)}><Copy size={13} />複製</button><button onClick={() => move(group, -1)}>上移</button><button onClick={() => move(group, 1)}>下移</button><button className="danger" onClick={() => deleteGroup(group)}><Trash2 size={13} />刪除</button></div></details></div>)}</div>{groups.some((g) => g.voidedAt) && <div className="void-summary"><Archive size={14} />已刪除 {groups.filter((g) => g.voidedAt).length} 組（保留稽核紀錄）</div>}</aside>;
+}
+
+function measurementRowCount(group: MeasurementGroup) {
+  return group.powerSourceTables?.reduce((total, table) => total + table.rows.length, 0) ?? group.rows.length;
 }
 
 function NoticePanel({ title, children }: { title: string; children: React.ReactNode }) { return <div className="notice-panel"><FlaskConical size={22} /><div><h2>{title}</h2><p>{children}</p></div></div>; }

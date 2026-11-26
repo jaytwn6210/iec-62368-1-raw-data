@@ -17,6 +17,12 @@ describe("Word field mapping registry", () => {
     expect(() => createWordExportRequest("C:\\reports\\result.docx", context)).toThrow("尚未設定 Word 欄位映射");
   });
 
+  it("keeps both UL direct plug-in layouts without a Word mapping", () => {
+    for (const familyId of ["family-blade-securement", "family-input-contact-security"]) {
+      expect(() => createWordExportRequest("C:\\reports\\result.docx", { ...context, familyId })).toThrow("尚未設定 Word 欄位映射");
+    }
+  });
+
   it("requires at least one Test Run", () => {
     expect(() => createWordExportRequest("C:\\reports\\result.docx", { ...context, testRuns: [] })).toThrow("沒有可匯出的 Test Run");
   });

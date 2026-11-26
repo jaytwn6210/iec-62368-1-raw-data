@@ -2,6 +2,10 @@ import { uid, type MeasurementRow } from "../../domain/model";
 
 export const PLUG_TORQUE_WEIGHT_N = "1.75";
 export const PLUG_TORQUE_LIMIT_NM = "0.25";
+export const PLUG_TORQUE_DEFAULT_POSITIONS = ["輸出朝下", "輸出朝上", "輸出朝右"] as const;
+export const UL_DIRECT_PLUG_IN_DEFAULT_ROW_COUNT = 12;
+export const UL_PLUG_PIN_LIMIT_MM = "2.4";
+export const UL_PLUG_PIN_SEQUENCE = ["Blade 1", "Blade 2", "Blade 1 and 2", "Earthing Pin"] as const;
 
 interface DecimalValue {
   coefficient: bigint;
@@ -11,6 +15,12 @@ interface DecimalValue {
 export interface PlugTorqueCalculation {
   displacementM: string;
   calculatedMomentNm: string;
+  verdict?: "PASS" | "FAIL";
+  valid: boolean;
+}
+
+export interface UlPlugPinCalculation {
+  displacementMm: string;
   verdict?: "PASS" | "FAIL";
   valid: boolean;
 }
@@ -68,6 +78,21 @@ export function calculatePlugTorque(startPositionCm: string, endPositionCm: stri
   return { displacementM, calculatedMomentNm, verdict, valid: true };
 }
 
+export function calculateUlPlugPinDisplacement(beforeLengthMm: string, afterLengthMm: string): UlPlugPinCalculation {
+  if (!beforeLengthMm.trim() || !afterLengthMm.trim()) {
+    return { displacementMm: "", valid: false };
+  }
+  const before = parseDecimal(beforeLengthMm);
+  const after = parseDecimal(afterLengthMm);
+  if (!before || !after) return { displacementMm: "", valid: false };
+
+  const [beforeCoefficient, afterCoefficient, scale] = align(before, after);
+  const delta = afterCoefficient - beforeCoefficient;
+  const displacementMm = formatScaledInteger(delta, scale);
+  const verdict = delta * 10n <= 24n * powerOfTen(scale) ? "PASS" : "FAIL";
+  return { displacementMm, verdict, valid: true };
+}
+
 export function recalculatePlugTorqueRow(row: MeasurementRow): MeasurementRow {
   const calculation = calculatePlugTorque(row.startPositionCm ?? "", row.endPositionCm ?? "");
   return {
@@ -80,11 +105,11 @@ export function recalculatePlugTorqueRow(row: MeasurementRow): MeasurementRow {
   };
 }
 
-export function createPlugTorqueRow(sequence: number): MeasurementRow {
+export function createPlugTorqueRow(sequence: number, eutPosition = ""): MeasurementRow {
   return {
     id: uid(),
     sequence,
-    eutPosition: "",
+    eutPosition,
     weightN: PLUG_TORQUE_WEIGHT_N,
     startPositionCm: "",
     endPositionCm: "",
@@ -94,4 +119,63 @@ export function createPlugTorqueRow(sequence: number): MeasurementRow {
     verdict: undefined,
     note: "",
   };
+}
+
+export function createInitialPlugTorqueRows(): MeasurementRow[] {
+  return PLUG_TORQUE_DEFAULT_POSITIONS.map((position, index) => createPlugTorqueRow(index + 1, position));
+}
+
+export function recalculateUlPlugPinRow(row: MeasurementRow): MeasurementRow {
+  const calculation = calculateUlPlugPinDisplacement(row.beforeLengthMm ?? "", row.afterLengthMm ?? "");
+  return {
+    ...row,
+    displacementMm: calculation.displacementMm,
+    limitMm: UL_PLUG_PIN_LIMIT_MM,
+    verdict: calculation.verdict,
+  };
+}
+
+export function createUlPlugPinRow(sequence: number, plugPin = "", plugPinGroup: 1 | 2 | 3 = getUlPlugPinGroup(sequence)): MeasurementRow {
+  return {
+    id: uid(),
+    sequence,
+    plugPin,
+    plugPinGroup,
+    beforeLengthMm: "",
+    afterLengthMm: "",
+    displacementMm: "",
+    limitMm: UL_PLUG_PIN_LIMIT_MM,
+    verdict: undefined,
+    note: "",
+  };
+}
+
+export function getUlPlugPinLabel(sequence: number): string {
+  return UL_PLUG_PIN_SEQUENCE[(sequence - 1) % UL_PLUG_PIN_SEQUENCE.length];
+}
+
+export function getUlPlugPinGroup(sequence: number): 1 | 2 | 3 {
+  return Math.min(3, Math.floor((sequence - 1) / UL_PLUG_PIN_SEQUENCE.length) + 1) as 1 | 2 | 3;
+}
+
+export function normalizeUlPlugPinRows(rows: MeasurementRow[]): MeasurementRow[] {
+  if (!rows.length) return createInitialUlPlugPinRows();
+  return rows.slice(0, UL_DIRECT_PLUG_IN_DEFAULT_ROW_COUNT).map((existing, index) => {
+    const sequence = index + 1;
+    const hasFixedIdentity = existing.plugPinGroup !== undefined && UL_PLUG_PIN_SEQUENCE.includes(existing.plugPin as (typeof UL_PLUG_PIN_SEQUENCE)[number]);
+    return {
+      ...existing,
+      sequence,
+      plugPin: hasFixedIdentity ? existing.plugPin : getUlPlugPinLabel(sequence),
+      plugPinGroup: hasFixedIdentity ? existing.plugPinGroup : getUlPlugPinGroup(sequence),
+      limitMm: UL_PLUG_PIN_LIMIT_MM,
+    };
+  });
+}
+
+export function createInitialUlPlugPinRows(): MeasurementRow[] {
+  return Array.from({ length: UL_DIRECT_PLUG_IN_DEFAULT_ROW_COUNT }, (_, index) => {
+    const sequence = index + 1;
+    return createUlPlugPinRow(sequence, getUlPlugPinLabel(sequence), getUlPlugPinGroup(sequence));
+  });
 }

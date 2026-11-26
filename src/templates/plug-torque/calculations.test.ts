@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculatePlugTorque } from "./calculations";
+import { calculatePlugTorque, calculateUlPlugPinDisplacement, createInitialPlugTorqueRows, createInitialUlPlugPinRows, normalizeUlPlugPinRows } from "./calculations";
 
 describe("plug torque calculations", () => {
   it("calculates displacement, moment and PASS without display rounding", () => {
@@ -24,5 +24,38 @@ describe("plug torque calculations", () => {
     expect(calculatePlugTorque("", "20").valid).toBe(false);
     expect(calculatePlugTorque("abc", "20").valid).toBe(false);
     expect(calculatePlugTorque("20", "10").valid).toBe(false);
+  });
+
+  it("creates three default rows with EUT positions and blank A/B values", () => {
+    const rows = createInitialPlugTorqueRows();
+    expect(rows).toHaveLength(3);
+    expect(rows.map((row) => row.eutPosition)).toEqual(["輸出朝下", "輸出朝上", "輸出朝右"]);
+    expect(rows.every((row) => row.startPositionCm === "" && row.endPositionCm === "")).toBe(true);
+  });
+
+  it("calculates UL plug-pin displacement and applies the 2.4 mm boundary at full precision", () => {
+    expect(calculateUlPlugPinDisplacement("10", "12.4")).toEqual({ displacementMm: "2.4", verdict: "PASS", valid: true });
+    expect(calculateUlPlugPinDisplacement("10", "12.4001")).toEqual({ displacementMm: "2.4001", verdict: "FAIL", valid: true });
+    expect(calculateUlPlugPinDisplacement("", "12.4").valid).toBe(false);
+    expect(calculateUlPlugPinDisplacement("invalid", "12.4").valid).toBe(false);
+  });
+
+  it("creates twelve fixed UL plug-pin rows in three repeated groups", () => {
+    const rows = createInitialUlPlugPinRows();
+    expect(rows).toHaveLength(12);
+    expect(rows.map((row) => row.plugPin)).toEqual([
+      "Blade 1", "Blade 2", "Blade 1 and 2", "Earthing Pin",
+      "Blade 1", "Blade 2", "Blade 1 and 2", "Earthing Pin",
+      "Blade 1", "Blade 2", "Blade 1 and 2", "Earthing Pin",
+    ]);
+    expect(rows.every((row) => row.limitMm === "2.4" && row.verdict === undefined)).toBe(true);
+  });
+
+  it("normalizes old UL rows to twelve fixed labels while preserving measurements", () => {
+    const oldRows = Array.from({ length: 15 }, (_, index) => ({ id: `row-${index}`, sequence: index + 1, plugPin: "old", beforeLengthMm: `${index}` }));
+    const normalized = normalizeUlPlugPinRows(oldRows);
+    expect(normalized).toHaveLength(12);
+    expect(normalized[2]).toMatchObject({ id: "row-2", sequence: 3, plugPin: "Blade 1 and 2", beforeLengthMm: "2" });
+    expect(normalized[11]).toMatchObject({ id: "row-11", sequence: 12, plugPin: "Earthing Pin", beforeLengthMm: "11" });
   });
 });

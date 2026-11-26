@@ -1,5 +1,53 @@
 export type Edition = "2" | "3" | "4";
 export type SharingMode = "shared_method" | "shared_raw_separate_evaluation" | "edition_specific";
+export type TemplateStatus = "implemented" | "layout_ready" | "awaiting_design";
+
+export type AtxRail = "v33" | "v5" | "v12" | "vNeg12" | "v5Vsb";
+export type AtxConditionId = "A" | "B" | "C";
+export type AtxCurrentOverrides = Partial<Record<AtxConditionId, Partial<Record<AtxRail, string>>>>;
+
+export interface AtxFormulaInputs {
+  current33A: string;
+  current5A: string;
+  current12A: string;
+  currentNeg12A: string;
+  current5VsbA: string;
+  totalPowerW: string;
+  combinedPowerW: string;
+}
+
+export interface AtxConditionResult {
+  id: "A" | "B" | "C";
+  primaryRail: AtxRail;
+  currentsA: Record<AtxRail, string>;
+  exactCurrentsA: Record<AtxRail, string>;
+  combinedPowerW: string;
+  totalPowerW: string;
+  warnings: string[];
+}
+
+export interface AtxFormulaResult {
+  ruleVersion: string;
+  inputSnapshot: AtxFormulaInputs;
+  currentOverrides?: AtxCurrentOverrides;
+  generatedAt: string;
+  conditions: AtxConditionResult[];
+}
+
+export interface AtxFormulaData {
+  inputs: AtxFormulaInputs;
+  currentOverrides?: AtxCurrentOverrides;
+  result?: AtxFormulaResult;
+}
+
+export interface TestItemRevisionDefinition {
+  edition: Edition;
+  clause: string;
+  displayName: string;
+  notes?: string;
+  tableVariant?: string;
+  needsReview?: boolean;
+}
 
 export interface TestItemDefinition {
   id: string;
@@ -9,12 +57,31 @@ export interface TestItemDefinition {
   editions: Edition[];
   sharingMode: SharingMode;
   groupLabel: string;
+  revisions: TestItemRevisionDefinition[];
+  templateStatus: TemplateStatus;
   isDemo: true;
 }
 
 export interface MeasurementRow {
   id: string;
   sequence: number;
+  fanOperatingCondition?: string;
+  fanMassG?: string;
+  fanRadiusMm?: string;
+  fanSpeedRpm?: string;
+  fanCalculationVersion?: string;
+  fanKExact?: string;
+  fanScore1Exact?: string;
+  fanScore2Exact?: string;
+  fanMsClassification?: "MS1" | "MS2" | "MS3";
+  clearanceLocation?: string;
+  clearanceUpV?: string;
+  clearanceUrmsV?: string;
+  clearanceFrequencyKhz?: string;
+  clearanceRequiredClMm?: string;
+  clearanceClMm?: string;
+  clearanceRequiredCrMm?: string;
+  clearanceCrMm?: string;
   eutPosition?: string;
   weightN?: string;
   startPositionCm?: string;
@@ -22,20 +89,106 @@ export interface MeasurementRow {
   displacementM?: string;
   calculatedMomentNm?: string;
   limitNm?: string;
+  plugPin?: string;
+  plugPinGroup?: 1 | 2 | 3;
+  beforeLengthMm?: string;
+  afterLengthMm?: string;
+  displacementMm?: string;
+  limitMm?: string;
   verdict?: "PASS" | "FAIL";
+  voltsV?: string;
+  loadA?: string;
+  apparentPowerVa?: string;
+  q1E2CurrentLimitA?: string;
+  q1E2PowerLimitVa?: string;
+  q1E34TimeS?: string;
+  q1E34CurrentLimitA?: string;
+  q1E34PowerLimitVa?: string;
   torqueNm?: string;
   note?: string;
+}
+
+export interface PowerSourceTable {
+  id: string;
+  source: string;
+  description: string;
+  rows: MeasurementRow[];
+  q1ResultHidden?: boolean;
+  q1E2ResultHidden?: boolean;
+  q1E34ResultHidden?: boolean;
+  q1E2CurrentLimitA?: string;
+  q1E2PowerLimitVa?: string;
+  q1E34TimeS?: string;
+  q1E34CurrentLimitA?: string;
+  q1E34PowerLimitVa?: string;
 }
 
 export interface MeasurementGroup {
   id: string;
   name: string;
+  m44Model?: string;
+  m44Manufacturer?: string;
+  m44Type?: string;
+  m44Attachments?: M44AttachmentReference[];
+  m44Result?: M44Result;
+  atxFormula?: AtxFormulaData;
+  fanManufacturer?: string;
   eutDescription?: string;
+  description?: string;
   sortOrder: number;
   rows: MeasurementRow[];
+  powerSourceTables?: PowerSourceTable[];
   voidedAt?: string;
   voidedBy?: string;
   voidReason?: string;
+}
+
+export interface M44AttachmentReference {
+  id: string;
+  role?: "dropped" | "reference";
+  fileName: string;
+  byteLength: number;
+  sha256: string;
+  importedAt: string;
+}
+
+export interface M44Result {
+  ruleVersion: string;
+  generatedAt: string;
+  t0: string;
+  t1: string;
+  validPairCount: number;
+  initialDroppedV: string;
+  initialReferenceV: string;
+  maximumDifferenceDroppedV?: string;
+  maximumDifferenceReferenceV?: string;
+  maximumPairDroppedV?: string;
+  maximumPairReferenceV?: string;
+  maximumPairTotalTime?: string;
+  maximumPairTime?: string;
+  initialDroppedSourceRow?: number;
+  initialReferenceSourceRow?: number;
+  maximumPairDroppedSourceRow?: number;
+  maximumPairReferenceSourceRow?: number;
+  voltageDifferencePercent: string;
+  verdict: "PASS" | "FAIL";
+}
+
+export function duplicateMeasurementGroup(group: MeasurementGroup, name: string, sortOrder: number): MeasurementGroup {
+  return {
+    ...structuredClone(group),
+    id: uid(),
+    name,
+    sortOrder,
+    m44Attachments: undefined,
+    m44Result: undefined,
+    rows: group.rows.map((row) => ({ ...row, id: uid() })),
+    powerSourceTables: group.powerSourceTables?.map((table) => ({
+      ...table,
+      id: uid(),
+      rows: table.rows.map((row) => ({ ...row, id: uid() })),
+    })),
+  };
 }
 
 export interface AuditEvent {
@@ -79,29 +232,76 @@ export function newProject(): ProjectState {
 export function previewProject(): ProjectState {
   const project = newProject();
   const groupId = uid();
+  const pendingGroupId = uid();
+  const bladeSecurementGroupId = uid();
+  const inputContactSecurityGroupId = uid();
+  const powerSourceCircuitGroupId = uid();
+  const plugTorqueRows = ["輸出朝下", "輸出朝上", "輸出朝右"].map((eutPosition, index) => ({
+    id: uid(),
+    sequence: index + 1,
+    eutPosition,
+    weightN: "1.75",
+    startPositionCm: "",
+    endPositionCm: "",
+    displacementM: "",
+    calculatedMomentNm: "",
+    limitNm: "0.25",
+  }));
+  const ulPlugPinSequence = ["Blade 1", "Blade 2", "Blade 1 and 2", "Earthing Pin"];
+  const createUlLayoutRows = (withEvaluation = false) => Array.from({ length: 12 }, (_, index) => ({
+    id: uid(),
+    sequence: index + 1,
+    plugPin: ulPlugPinSequence[index % ulPlugPinSequence.length],
+    plugPinGroup: (Math.floor(index / ulPlugPinSequence.length) + 1) as 1 | 2 | 3,
+    beforeLengthMm: "",
+    afterLengthMm: "",
+    displacementMm: "",
+    limitMm: withEvaluation ? "2.4" : undefined,
+  }));
   return {
     ...project,
     fileName: "IEC-62368-1-主頁預覽.iecproj",
     selectedEditions: ["2", "3", "4"],
-    selectedTestItemIds: ["family-plug-torque", "family-temperature-rise", "family-ps-fault", "family-m4-drop"],
-    activeTestItemId: "family-plug-torque",
-    activeGroupId: groupId,
+    selectedTestItemIds: [],
     groupsByTestItem: {
       "family-plug-torque": [
         {
           id: groupId,
           name: "Test Run 1",
           sortOrder: 0,
-          rows: [
-            { id: uid(), sequence: 1, eutPosition: "正面朝上", weightN: "1.75", startPositionCm: "10", endPositionCm: "20", displacementM: "0.1", calculatedMomentNm: "0.175", limitNm: "0.25", verdict: "PASS" },
-            { id: uid(), sequence: 2, eutPosition: "側面朝上", weightN: "1.75", startPositionCm: "0", endPositionCm: "20", displacementM: "0.2", calculatedMomentNm: "0.35", limitNm: "0.25", verdict: "FAIL" },
-          ],
+          rows: plugTorqueRows,
         },
+      ],
+      "family-blade-securement": [
         {
-          id: uid(),
-          name: "Test Run 2",
-          sortOrder: 1,
-          rows: [{ id: uid(), sequence: 1, eutPosition: "", weightN: "1.75", startPositionCm: "", endPositionCm: "", displacementM: "", calculatedMomentNm: "", limitNm: "0.25" }],
+          id: bladeSecurementGroupId,
+          name: "Test Run 1",
+          sortOrder: 0,
+          rows: createUlLayoutRows(true),
+        },
+      ],
+      "family-input-contact-security": [
+        {
+          id: inputContactSecurityGroupId,
+          name: "Test Run 1",
+          sortOrder: 0,
+          rows: createUlLayoutRows(),
+        },
+      ],
+      "family-power-source-circuit-classification": [
+        {
+          id: powerSourceCircuitGroupId,
+          name: "Test Run 1",
+          sortOrder: 0,
+          rows: [],
+        },
+      ],
+      "family-temperature-rise": [
+        {
+          id: pendingGroupId,
+          name: "Test Run 1",
+          sortOrder: 0,
+          rows: [],
         },
       ],
     },

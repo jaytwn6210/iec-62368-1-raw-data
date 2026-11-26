@@ -75,7 +75,7 @@ export function MainPageTemplate({
       <Button onClick={onSave}><Save size={15} />儲存</Button>
     </header>
 
-    <div className={`workspace ${sidebarCollapsed ? "left-collapsed" : ""}`}>
+    <div className={`workspace ${sidebarCollapsed ? "left-collapsed" : ""} ${activeItem ? "" : "no-active-item"}`}>
       <aside className="primary-sidebar">
         <div className="sidebar-heading">
           <span>測試項目</span>
@@ -94,19 +94,19 @@ export function MainPageTemplate({
             <span className="nav-label">{item.name}</span>
           </button>)}
         </nav>
-        <div className="sidebar-bottom"><button onClick={onManageItems}><Settings2 size={16} /><span>管理測試項目</span></button></div>
+        <div className={`sidebar-bottom ${testItems.length ? "" : "is-empty"}`}><button onClick={onManageItems}><Settings2 size={16} /><span>管理測試項目</span></button></div>
       </aside>
 
-      {secondarySidebar}
+      {activeItem && secondarySidebar}
 
       <main className="content-inset">
         {activeItem ? <>
-          <div className="content-header">
+          <div className="content-sticky"><div className="content-header">
             <div className="content-heading">
               <div className="breadcrumb"><span>測試項目</span><ChevronRight size={12} /><span>{activeItem.chapter}</span></div>
               <h1><span>{activeItem.code}</span>{activeItem.name}</h1>
             </div>
-            <div className="header-tags"><Badge tone="warning">示範規則</Badge><Badge tone="muted">{activeItem.sharingMode.replaceAll("_", " ")}</Badge></div>
+            <div className="header-tags"><Badge tone="warning">{activeItem.templateStatus === "layout_ready" ? "格式示範" : "示範規則"}</Badge>{activeItem.templateStatus === "awaiting_design" && <Badge tone="warning">模板待設計</Badge>}{activeItem.templateStatus === "layout_ready" && <Badge tone="warning">格式已建立／規則待提供</Badge>}<Badge tone="muted">{activeItem.sharingMode.replaceAll("_", " ")}</Badge></div>
           </div>
           <div className="tabs" role="tablist" aria-label="測項工作區">
             {WORKSPACE_TABS.map((workspaceTab) => <button
@@ -116,9 +116,9 @@ export function MainPageTemplate({
               className={activeTab === workspaceTab.id ? "active" : ""}
               onClick={() => onTabChange(workspaceTab.id)}
             >{workspaceTab.label}</button>)}
-          </div>
+          </div></div>
           <section className="content-body" role="tabpanel">{children}</section>
-        </> : <EmptyState title="尚未選擇測項">返回測項選擇頁加入測試項目。</EmptyState>}
+        </> : <EmptyState title="尚未選擇測項">點選左下方「管理測試項目」加入測項。</EmptyState>}
       </main>
     </div>
   </div>;
