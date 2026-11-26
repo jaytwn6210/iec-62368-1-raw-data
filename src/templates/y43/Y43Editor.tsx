@@ -11,8 +11,8 @@ import "./y43.css";
 type Role = "before" | "after";
 const DEFINITIONS: { key: Y43SampleGroup; title: string; role: Role; field: "tensileStrengthMpa" | "elongationMm" }[] = [
   { key: "beforeTensile", title: "Measured tensile strength before aged (MPa)", role: "before", field: "tensileStrengthMpa" },
-  { key: "beforeElongation", title: "Measured elongation before aged (mm)", role: "before", field: "elongationMm" },
   { key: "afterTensile", title: "Measured tensile strength after aged (MPa)", role: "after", field: "tensileStrengthMpa" },
+  { key: "beforeElongation", title: "Measured elongation before aged (mm)", role: "before", field: "elongationMm" },
   { key: "afterElongation", title: "Measured elongation after aged (mm)", role: "after", field: "elongationMm" },
 ];
 const EMPTY: [string, string, string] = ["", "", ""];
@@ -60,7 +60,10 @@ export function Y43Editor({ group, activeItemId, update }: TemplateEditorProps) 
       {DEFINITIONS.map((definition) => {
         const source = attachment(group, definition.role);
         const values = source?.[definition.field];
-        return <section className="y43-group" key={definition.key}><h3>{definition.title}</h3><div className="y43-grid"><strong>Sample No.</strong><strong>{definition.title}</strong>{[0, 1, 2].map((index) => <div className="y43-row" key={index}><SequentialInput aria-label={`${definition.key} Sample No. ${index + 1}`} value={group.y43Samples?.[definition.key]?.[index] ?? ""} isValidForAutoAdvance={(value) => Boolean(value.trim())} onChange={(event) => sample(definition.key, index, event.target.value)} /><output aria-label={`${definition.title} ${index + 1}`}>{values?.[index] ?? "—"}</output></div>)}</div><div className="y43-average">Average {definition.title.replace(/^Measured /, "")}: <output title={exactAverage(values)}>{displayAverage(exactAverage(values))}</output></div></section>;
+        return <section className={`y43-group y43-group-${definition.role}`} key={definition.key}><h3>{definition.title}</h3><div className="y43-grid"><strong>Sample No.</strong><strong>{definition.title}</strong>{[0, 1, 2].map((index) => {
+          const sampleValue = group.y43Samples?.[definition.key]?.[index] ?? "";
+          return <div className="y43-row" key={index}><SequentialInput className={`y43-sample-input ${sampleValue.trim() ? "is-filled" : "is-empty"}`} aria-label={`${definition.key} Sample No. ${index + 1}`} value={sampleValue} isValidForAutoAdvance={(value) => Boolean(value.trim())} onChange={(event) => sample(definition.key, index, event.target.value)} /><output aria-label={`${definition.title} ${index + 1}`}>{values?.[index] ?? "—"}</output></div>;
+        })}</div><div className="y43-average">Average {definition.title.replace(/^Measured /, "")}: <output title={exactAverage(values)}>{displayAverage(exactAverage(values))}</output></div></section>;
       })}
     </SequentialInputGroup>
     <section className="y43-import"><h3>PDF 匯入</h3><div className="y43-import-grid">{(["before", "after"] as const).map((role) => {

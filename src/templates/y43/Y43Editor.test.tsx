@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { Y43Results } from "./Y43Editor";
+import { Y43Editor, Y43Results } from "./Y43Editor";
 import type { MeasurementGroup } from "../../domain/model";
 
 const makeGroup = (name: string, sortOrder: number): MeasurementGroup => ({
@@ -12,6 +12,15 @@ const makeGroup = (name: string, sortOrder: number): MeasurementGroup => ({
 });
 
 describe("Y.4.3 result table", () => {
+  it("places before and after fields in reading order and marks empty sample inputs", () => {
+    const group = makeGroup("Model 1", 0);
+    group.y43Samples!.beforeTensile[0] = "";
+    const { container } = render(<Y43Editor group={group} activeItemId="family-y43-tensile-elongation" selectedEditions={["3"]} update={vi.fn()} />);
+    expect([...container.querySelectorAll(".y43-group")].map((node) => node.classList.contains("y43-group-before"))).toEqual([true, false, true, false]);
+    expect(screen.getByRole("textbox", { name: "beforeTensile Sample No. 1" }).className).toContain("is-empty");
+    expect(screen.getByRole("textbox", { name: "beforeTensile Sample No. 2" }).className).toContain("is-filled");
+  });
+
   it("appends every Test Run to one table with the supplied values", () => {
     const group1 = makeGroup("Model 1", 0);
     const group2 = makeGroup("Model 2", 1);
