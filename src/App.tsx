@@ -11,6 +11,17 @@ import { WordExportPanel } from "./word-export/WordExportPanel";
 
 const EDITIONS: Edition[] = ["2", "3", "4"];
 type View = "editions" | "items" | "workspace";
+const DEFAULT_TEST_RUN_ITEMS = new Set([
+  "family-annex-q1",
+  "family-mechanical-energy-fan-blades",
+  "family-insulation-requirements-5-4",
+  "family-transformer-construction",
+  "family-atx-formula",
+  "family-m4-drop",
+  "family-y43-tensile-elongation",
+  "family-tubing-compatibility-e2",
+  "family-tubing-compatibility",
+]);
 
 function toggleEdition(state: ProjectState, edition: Edition): ProjectState {
   const selectedEditions = (state.selectedEditions.includes(edition)
@@ -30,7 +41,7 @@ function toggleEdition(state: ProjectState, edition: Edition): ProjectState {
 export function selectTestItem(state: ProjectState, item: TestItemDefinition): ProjectState {
   const storageId = dataFamilyId(item.id);
   const existing = state.groupsByTestItem[storageId];
-  const createDefault = (item.id === "family-annex-q1" || item.id === "family-mechanical-energy-fan-blades" || item.id === "family-insulation-requirements-5-4" || item.id === "family-transformer-construction" || item.id === "family-atx-formula" || item.id === "family-m4-drop" || item.id === "family-y43-tensile-elongation") && (!existing || existing.length === 0);
+  const createDefault = DEFAULT_TEST_RUN_ITEMS.has(item.id) && (!existing || existing.length === 0);
   const firstRun: MeasurementGroup | undefined = createDefault ? {
     id: uid(), name: "Test Run 1", sortOrder: 0,
     rows: TEMPLATE_REGISTRY[item.id]?.createInitialRows?.() ?? [],

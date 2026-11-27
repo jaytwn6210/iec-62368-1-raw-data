@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { App, GroupSidebar, selectTestItem } from "./App";
 import { previewProject } from "./domain/model";
 import { getTestItemDefinition } from "./domain/catalog";
+import { deserializeProject, serializeProject } from "./data/project-store";
 
 afterEach(() => { cleanup(); localStorage.clear(); });
 
@@ -36,6 +37,25 @@ describe("Annex Q.1 selection", () => {
 });
 
 describe("Annex G.15 shared Test Runs", () => {
+  it("creates one empty Test Run 1 for either shared clause and keeps it when switching", () => {
+    const e2 = getTestItemDefinition("family-tubing-compatibility-e2")!;
+    const e34 = getTestItemDefinition("family-tubing-compatibility")!;
+    const first = selectTestItem(previewProject(), e2);
+    const run = first.groupsByTestItem["family-tubing-compatibility"][0];
+    expect(run.name).toBe("Test Run 1");
+    expect(run.rows).toEqual([]);
+    expect(first.activeGroupId).toBe(run.id);
+    const reopened = deserializeProject(serializeProject(first));
+    const switched = selectTestItem(reopened, e34);
+    expect(switched.groupsByTestItem["family-tubing-compatibility"]).toHaveLength(1);
+    expect(switched.activeGroupId).toBe(run.id);
+    expect(switched.groupsByTestItem["family-tubing-compatibility-e2"]).toBeUndefined();
+
+    const e34First = selectTestItem(previewProject(), e34);
+    expect(e34First.groupsByTestItem["family-tubing-compatibility"][0].name).toBe("Test Run 1");
+    expect(e34First.groupsByTestItem["family-tubing-compatibility"][0].rows).toEqual([]);
+  });
+
   it("uses the same saved group when switching between E2 and E3/E4 clauses", () => {
     const e2 = getTestItemDefinition("family-tubing-compatibility-e2")!;
     const e34 = getTestItemDefinition("family-tubing-compatibility")!;
