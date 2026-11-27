@@ -25,7 +25,7 @@
 | Temperature measurements | E2／E3／E4 | E2 與 E3 有一處公式差異；E3／E4 表格相同 |
 | Power source circuit classification | E2／E3／E4 | 測試方法相同；E2 輸出格式獨立，E3／E4 輸出格式相同 |
 | Mechanical energy source classifications (Plastic Fan) | E2／E3／E4 | 暫以共用版面及 demo 算式實作；正式逐版差異待審核 |
-| Mounting means for rack mounted equipment | E2／E3／E4 | E2 表格不同；E3／E4 相同 |
+| Mounting means for rack mounted equipment | E2／E3／E4 | 8.11 已實作；E2 表格與計算獨立，E3／E4 共用表格及 81.7 kg 封頂；Verdict 待定 |
 | Input test | E2／E3／E4 | 共用 |
 | Tubing and fittings compatibility test | E2／E3／E4 | 條款、名稱與表格版本不同 |
 | Tubing and fittings compatibility test (For modular LFC) | E4 | 僅 E4 適用 |

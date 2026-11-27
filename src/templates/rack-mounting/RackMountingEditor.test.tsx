@@ -1,0 +1,39 @@
+// @vitest-environment jsdom
+import { cleanup, render, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { uid, type Edition, type MeasurementGroup } from "../../domain/model";
+import { RackMountingResults } from "./RackMountingEditor";
+
+afterEach(cleanup);
+
+function resultFor(edition: Edition) {
+  const group: MeasurementGroup = {
+    id: uid(), name: "Test Run 1", sortOrder: 0, rows: [],
+    rackMounting: { weightKgE2: "100", weightKgE34: "100", actualAdditionalForceKgE2: "12", actualAdditionalForceKgE34: "14" },
+  };
+  const view = render(<RackMountingResults group={group} activeItemId="family-rack-mounting" update={vi.fn()} selectedEditions={["2", "3", "4"]} activeEdition={edition} onEditionChange={vi.fn()} />);
+  return view.container.querySelector("table")!;
+}
+
+describe("8.11 result table", () => {
+  it("keeps the supplied merges and E2 content without an 800 N cap", () => {
+    const table = resultFor("2");
+    const rows = within(table).getAllByRole("row");
+    expect(rows).toHaveLength(5);
+    expect(rows[0].querySelector("th")?.colSpan).toBe(4);
+    expect(rows[1].querySelector("td")?.colSpan).toBe(2);
+    expect(rows[1].querySelectorAll("th")[1].rowSpan).toBe(3);
+    expect(within(table).getByText("建議額外施力:")).toBeTruthy();
+    expect(table.textContent).toContain("83.7 kg");
+    expect(table.textContent).not.toContain("800N");
+    expect(rows[4].lastElementChild?.textContent).toBe("");
+  });
+
+  it("shows E3/E4's 800 N line and capped suggested force", () => {
+    const table = resultFor("3");
+    expect(table.textContent).toContain("800N");
+    expect(table.textContent).toContain("81.7 kg");
+    expect(table.textContent).toContain("-18.3 kg");
+    expect(table.textContent).toContain("14.0 kg");
+  });
+});

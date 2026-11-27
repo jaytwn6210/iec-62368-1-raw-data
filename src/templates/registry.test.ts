@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import { TEMPLATE_REGISTRY } from "./registry";
 
 describe("test template registry", () => {
+  it("registers the 8.11 data and result templates", () => {
+    const template = TEMPLATE_REGISTRY["family-rack-mounting"];
+    expect(template.editor).toBeDefined();
+    expect(template.resultEditor).toBeDefined();
+    expect(template.createInitialRows?.()).toEqual([]);
+  });
   it("registers both UL direct plug-in families with twelve fixed plug-pin rows", () => {
     for (const familyId of ["family-blade-securement", "family-input-contact-security"]) {
       const rows = TEMPLATE_REGISTRY[familyId].createInitialRows?.();

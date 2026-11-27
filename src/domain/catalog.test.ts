@@ -16,6 +16,7 @@ describe("provided test item catalog", () => {
       "family-plug-torque",
       "family-blade-securement",
       "family-input-contact-security",
+      "family-rack-mounting",
     ]);
     expect(TEST_CATALOG.filter((item) => item.templateStatus === "layout_ready").map((item) => item.id)).toEqual([
       "family-power-source-circuit-classification",

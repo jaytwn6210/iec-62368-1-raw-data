@@ -44,7 +44,7 @@ export const TEST_CATALOG: TestItemDefinition[] = [
   },
   {
     id: "family-rack-mounting", code: "8.11", name: "Mounting means for rack mounted equipment", chapter: "8.11",
-    editions: ["2", "3", "4"], sharingMode: "edition_specific", groupLabel: "Test Run", templateStatus: "awaiting_design", isDemo: true,
+    editions: ["2", "3", "4"], sharingMode: "shared_raw_separate_evaluation", groupLabel: "Test Run", templateStatus: "implemented", isDemo: true,
     revisions: [
       { edition: "2", clause: "8.11", displayName: "Mounting means for rack mounted equipment", tableVariant: "E2", notes: "E2 表格與 E3、E4 不同" },
       { edition: "3", clause: "8.11", displayName: "Mounting means for rack mounted equipment", tableVariant: "E3-E4", notes: "E3、E4 表格相同" },

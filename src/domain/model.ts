@@ -132,6 +132,7 @@ export interface MeasurementGroup {
   m44Attachments?: M44AttachmentReference[];
   m44Result?: M44Result;
   atxFormula?: AtxFormulaData;
+  rackMounting?: RackMountingData;
   fanManufacturer?: string;
   eutDescription?: string;
   description?: string;
@@ -141,6 +142,25 @@ export interface MeasurementGroup {
   voidedAt?: string;
   voidedBy?: string;
   voidReason?: string;
+}
+
+export interface RackMountingResult {
+  ruleVersion: "rack-811-e2-v1" | "rack-811-e34-v1";
+  inputSnapshot: { weightKg: string; actualAdditionalForceKg: string };
+  generatedAt: string;
+  option1Kg: string;
+  option2Kg: string;
+  selectedKg: string;
+  suggestedAdditionalForceKg: string;
+}
+
+export interface RackMountingData {
+  weightKgE2: string;
+  weightKgE34: string;
+  actualAdditionalForceKgE2: string;
+  actualAdditionalForceKgE34: string;
+  resultE2?: RackMountingResult;
+  resultE34?: RackMountingResult;
 }
 
 export interface M44AttachmentReference {

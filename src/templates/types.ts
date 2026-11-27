@@ -6,6 +6,8 @@ export interface TemplateEditorProps {
   groups?: MeasurementGroup[];
   activeItemId: string;
   selectedEditions: Edition[];
+  activeEdition?: Edition;
+  onEditionChange?: (edition: Edition) => void;
   update: (mutator: (project: ProjectState) => ProjectState) => void;
 }
 

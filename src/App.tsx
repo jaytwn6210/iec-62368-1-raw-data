@@ -8,9 +8,27 @@ import { TEMPLATE_REGISTRY } from "./templates/registry";
 import { atxInputError } from "./templates/atx-formula/calculations";
 import { MainPageTemplate, type WorkspaceTab } from "./layouts/MainPageTemplate";
 import { WordExportPanel } from "./word-export/WordExportPanel";
+import { RACK_MOUNTING_ID, emptyRackMountingData, reconcileRackMountingEditions, updateRackMountingData } from "./domain/rack-mounting";
 
 const EDITIONS: Edition[] = ["2", "3", "4"];
 type View = "editions" | "items" | "workspace";
+
+export function previewRackMountingProject(): ProjectState {
+  const project = newProject();
+  const groupId = uid();
+  let rackMounting = updateRackMountingData(emptyRackMountingData(), "weightKg", "2", "100", ["2", "3", "4"]);
+  rackMounting = updateRackMountingData(rackMounting, "actualAdditionalForceKg", "2", "12", ["2", "3", "4"]);
+  rackMounting = updateRackMountingData(rackMounting, "actualAdditionalForceKg", "3", "14", ["2", "3", "4"]);
+  return {
+    ...project,
+    fileName: "IEC-62368-1-8.11-預覽.iecproj",
+    selectedEditions: ["2", "3", "4"],
+    selectedTestItemIds: [RACK_MOUNTING_ID],
+    activeTestItemId: RACK_MOUNTING_ID,
+    activeGroupId: groupId,
+    groupsByTestItem: { [RACK_MOUNTING_ID]: [{ id: groupId, name: "Test Run 1", sortOrder: 0, rows: [], rackMounting }] },
+  };
+}
 
 export function selectTestItem(state: ProjectState, item: TestItemDefinition): ProjectState {
   const existing = state.groupsByTestItem[item.id];
@@ -32,12 +50,18 @@ export function App() {
   const [project, setProject] = useState<ProjectState>(() => newProject());
   const [view, setView] = useState<View>("editions");
   const [tab, setTab] = useState<WorkspaceTab>("data");
+  const [rackEdition, setRackEdition] = useState<Edition>("2");
   const [savedAt, setSavedAt] = useState<string>();
   const [dirty, setDirty] = useState(false);
   const importRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     void loadProject().then((stored) => {
+      if (new URLSearchParams(window.location.search).get("preview") === "8.11") {
+        setProject(previewRackMountingProject());
+        setView("workspace");
+        return;
+      }
       if (new URLSearchParams(window.location.search).get("preview") === "main") {
         setProject(previewProject());
         setView("workspace");
@@ -45,6 +69,7 @@ export function App() {
       }
       if (!stored) return;
       setProject(stored);
+      setRackEdition(stored.selectedEditions[0] ?? "2");
       setView(stored.selectedTestItemIds.length ? "workspace" : stored.selectedEditions.length ? "items" : "editions");
       setSavedAt(stored.updatedAt);
     });
@@ -75,6 +100,7 @@ export function App() {
     if (!file) return;
     const loaded = deserializeProject(await file.text());
     setProject(loaded);
+    setRackEdition(loaded.selectedEditions[0] ?? "2");
     setView(loaded.selectedTestItemIds.length ? "workspace" : loaded.selectedEditions.length ? "items" : "editions");
     setDirty(true);
   }
@@ -82,6 +108,7 @@ export function App() {
   const activeItem = TEST_CATALOG.find((item) => item.id === project.activeTestItemId) ?? TEST_CATALOG.find((item) => project.selectedTestItemIds.includes(item.id));
   const groups = activeItem ? project.groupsByTestItem[activeItem.id] ?? [] : [];
   const activeGroup = groups.find((group) => group.id === project.activeGroupId && !group.voidedAt) ?? groups.find((group) => !group.voidedAt);
+  const activeRackEdition = project.selectedEditions.includes(rackEdition) ? rackEdition : project.selectedEditions[0] ?? "2";
 
   return (
     <div className="app-shell">
@@ -93,7 +120,7 @@ export function App() {
       </header>}
       <input ref={importRef} hidden type="file" accept="application/json,.json" onChange={(event) => void importSnapshot(event.target.files?.[0])} />
 
-      {view === "editions" && <EditionStep project={project} update={update} next={() => setView("items")} />}
+      {view === "editions" && <EditionStep project={project} update={update} activeRackEdition={activeRackEdition} next={() => setView("items")} />}
       {view === "items" && <ItemStep project={project} update={update} back={() => setView("editions")} next={() => {
         const item = TEST_CATALOG.find((candidate) => candidate.id === project.activeTestItemId);
         if (item) update((state) => selectTestItem(state, item));
@@ -117,8 +144,8 @@ export function App() {
           onTabChange={setTab}
         >
           {activeItem && <>
-            {tab === "data" && (activeGroup ? (() => { const Editor = TEMPLATE_REGISTRY[activeItem.id]?.editor; return Editor ? <Editor projectId={project.id} group={activeGroup} activeItemId={activeItem.id} selectedEditions={project.selectedEditions} update={update} /> : <NoticePanel title="模板尚未實作">此測項已預留資料模型，之後可在獨立模板目錄完成再註冊整合。</NoticePanel>; })() : <EmptyState title="尚無資料組">從第二層側邊欄新增第一個 {activeItem.groupLabel}。</EmptyState>)}
-            {tab === "results" && (activeGroup ? (() => { const ResultEditor = TEMPLATE_REGISTRY[activeItem.id]?.resultEditor; return ResultEditor ? <ResultEditor projectId={project.id} group={activeGroup} groups={groups} activeItemId={activeItem.id} selectedEditions={project.selectedEditions} update={update} /> : <NoticePanel title="計算結果尚未啟用">正式公式與限制值尚未提供。結果會保留完整精度與規則版本，不會只保存畫面四捨五入值。</NoticePanel>; })() : <EmptyState title="尚無資料組">從第二層側邊欄新增第一個 {activeItem.groupLabel}。</EmptyState>)}
+            {tab === "data" && (activeGroup ? (() => { const Editor = TEMPLATE_REGISTRY[activeItem.id]?.editor; return Editor ? <Editor projectId={project.id} group={activeGroup} activeItemId={activeItem.id} selectedEditions={project.selectedEditions} activeEdition={activeRackEdition} onEditionChange={setRackEdition} update={update} /> : <NoticePanel title="模板尚未實作">此測項已預留資料模型，之後可在獨立模板目錄完成再註冊整合。</NoticePanel>; })() : <EmptyState title="尚無資料組">從第二層側邊欄新增第一個 {activeItem.groupLabel}。</EmptyState>)}
+            {tab === "results" && (activeGroup ? (() => { const ResultEditor = TEMPLATE_REGISTRY[activeItem.id]?.resultEditor; return ResultEditor ? <ResultEditor projectId={project.id} group={activeGroup} groups={groups} activeItemId={activeItem.id} selectedEditions={project.selectedEditions} activeEdition={activeRackEdition} onEditionChange={setRackEdition} update={update} /> : <NoticePanel title="計算結果尚未啟用">正式公式與限制值尚未提供。結果會保留完整精度與規則版本，不會只保存畫面四捨五入值。</NoticePanel>; })() : <EmptyState title="尚無資料組">從第二層側邊欄新增第一個 {activeItem.groupLabel}。</EmptyState>)}
             {tab === "evaluations" && <EditionEvaluations editions={project.selectedEditions} />}
             {tab === "attachments" && <NoticePanel title="附件與原始檔">桌面版將把附件、原始匯入檔及 SHA-256 保存於同一個 .iecproj。MVP UI 尚未接上檔案選擇器。</NoticePanel>}
             {tab === "word-export" && <WordExportPanel familyId={activeItem.id} editions={project.selectedEditions} testRuns={groups.filter((group) => !group.voidedAt)} project={project} update={update} />}
@@ -130,8 +157,8 @@ export function App() {
   );
 }
 
-function EditionStep({ project, update, next }: { project: ProjectState; update: (fn: (p: ProjectState) => ProjectState) => void; next: () => void }) {
-  return <main className="setup-page"><div className="stepper"><span className="current">1</span><i /><span>2</span><div><strong>選擇 IEC 版本</strong><small>可複選適用版本</small></div></div><div className="setup-card"><div className="eyebrow">建立案件 · 步驟 1 / 2</div><h1>這個案件適用哪些 IEC 版本？</h1><p className="lead">版本是案件的適用條件。之後可針對相同原始資料，使用各版獨立規則計算與判定。</p><div className="edition-grid">{EDITIONS.map((edition) => { const selected = project.selectedEditions.includes(edition); return <button key={edition} className={selected ? "selected" : ""} onClick={() => update((state) => ({ ...state, selectedEditions: selected ? state.selectedEditions.filter((x) => x !== edition) : [...state.selectedEditions, edition].sort() as Edition[] }))}><span className="check">{selected ? "✓" : ""}</span><strong>IEC 62368-1</strong><b>第 {edition} 版</b><small>{edition === "2" ? "Edition 2.0" : edition === "3" ? "Edition 3.0" : "Edition 4.0"}</small></button>; })}</div><div className="demo-warning">目前僅建立資料架構與示範測項，不含正式標準內容或限制值。</div><div className="setup-actions"><Button disabled={!project.selectedEditions.length} onClick={next}>下一步：選擇測試項目 <ChevronRight size={16} /></Button></div></div></main>;
+function EditionStep({ project, update, activeRackEdition, next }: { project: ProjectState; update: (fn: (p: ProjectState) => ProjectState) => void; activeRackEdition: Edition; next: () => void }) {
+  return <main className="setup-page"><div className="stepper"><span className="current">1</span><i /><span>2</span><div><strong>選擇 IEC 版本</strong><small>可複選適用版本</small></div></div><div className="setup-card"><div className="eyebrow">建立案件 · 步驟 1 / 2</div><h1>這個案件適用哪些 IEC 版本？</h1><p className="lead">版本是案件的適用條件。之後可針對相同原始資料，使用各版獨立規則計算與判定。</p><div className="edition-grid">{EDITIONS.map((edition) => { const selected = project.selectedEditions.includes(edition); return <button key={edition} className={selected ? "selected" : ""} onClick={() => update((state) => reconcileRackMountingEditions(state, selected ? state.selectedEditions.filter((x) => x !== edition) : [...state.selectedEditions, edition].sort() as Edition[], activeRackEdition))}><span className="check">{selected ? "✓" : ""}</span><strong>IEC 62368-1</strong><b>第 {edition} 版</b><small>{edition === "2" ? "Edition 2.0" : edition === "3" ? "Edition 3.0" : "Edition 4.0"}</small></button>; })}</div><div className="demo-warning">目前僅建立資料架構與示範測項，不含正式標準內容或限制值。</div><div className="setup-actions"><Button disabled={!project.selectedEditions.length} onClick={next}>下一步：選擇測試項目 <ChevronRight size={16} /></Button></div></div></main>;
 }
 
 function ItemStep({ project, update, back, next }: { project: ProjectState; update: (fn: (p: ProjectState) => ProjectState) => void; back: () => void; next: () => void }) {
@@ -181,7 +208,7 @@ export function GroupSidebar({ project, activeItemId, groups, update }: { projec
       ? `${group.name} · ${total} W`
       : group.eutDescription?.trim() || group.name;
   }
-  return <aside ref={sidebarRef} className="secondary-sidebar"><div className="sidebar-heading"><span>{activeItem?.groupLabel ?? "資料組"}</span><Badge tone="muted">{active.length}</Badge></div><div className="batch-add"><Input type="number" min={1} max={50} value={count} onChange={(e) => setCount(Number(e.target.value))} /><Button onClick={add}><Plus size={15} />新增</Button></div><div className="group-list">{active.sort((a, b) => a.sortOrder - b.sortOrder).map((group) => <div className={`group-row ${project.activeGroupId === group.id ? "active" : ""}`} key={group.id}><button className="group-select" onClick={() => update((state) => ({ ...state, activeGroupId: group.id }))}><GripVertical size={14} /><span>{displayName(group)}</span><small>{measurementRowCount(group)} 列</small></button><details><summary><MoreHorizontal size={15} /></summary><div className="context-menu" onClick={(event) => { if ((event.target as Element).closest("button")) (event.currentTarget.closest("details") as HTMLDetailsElement).open = false; }}><button onClick={() => rename(group)}>重新命名</button><button onClick={() => duplicate(group)}><Copy size={13} />複製</button><button onClick={() => move(group, -1)}>上移</button><button onClick={() => move(group, 1)}>下移</button><button className="danger" onClick={() => deleteGroup(group)}><Trash2 size={13} />刪除</button></div></details></div>)}</div>{groups.some((g) => g.voidedAt) && <div className="void-summary"><Archive size={14} />已刪除 {groups.filter((g) => g.voidedAt).length} 組（保留稽核紀錄）</div>}</aside>;
+  return <aside ref={sidebarRef} className="secondary-sidebar"><div className="sidebar-heading"><span>{activeItem?.groupLabel ?? "資料組"}</span><Badge tone="muted">{active.length}</Badge></div><div className="batch-add"><Input type="number" min={1} max={50} value={count} onChange={(e) => setCount(Number(e.target.value))} /><Button onClick={add}><Plus size={15} />新增</Button></div><div className="group-list">{active.sort((a, b) => a.sortOrder - b.sortOrder).map((group) => <div className={`group-row ${project.activeGroupId === group.id ? "active" : ""}`} key={group.id}><button className="group-select" onClick={() => update((state) => ({ ...state, activeGroupId: group.id }))}><GripVertical size={14} /><span>{displayName(group)}</span><small>{activeItemId === RACK_MOUNTING_ID ? "8.11 資料" : `${measurementRowCount(group)} 列`}</small></button><details><summary><MoreHorizontal size={15} /></summary><div className="context-menu" onClick={(event) => { if ((event.target as Element).closest("button")) (event.currentTarget.closest("details") as HTMLDetailsElement).open = false; }}><button onClick={() => rename(group)}>重新命名</button><button onClick={() => duplicate(group)}><Copy size={13} />複製</button><button onClick={() => move(group, -1)}>上移</button><button onClick={() => move(group, 1)}>下移</button><button className="danger" onClick={() => deleteGroup(group)}><Trash2 size={13} />刪除</button></div></details></div>)}</div>{groups.some((g) => g.voidedAt) && <div className="void-summary"><Archive size={14} />已刪除 {groups.filter((g) => g.voidedAt).length} 組（保留稽核紀錄）</div>}</aside>;
 }
 
 function measurementRowCount(group: MeasurementGroup) {

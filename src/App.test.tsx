@@ -1,11 +1,21 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GroupSidebar, selectTestItem } from "./App";
+import { GroupSidebar, previewRackMountingProject, selectTestItem } from "./App";
 import { previewProject } from "./domain/model";
 import { getTestItemDefinition } from "./domain/catalog";
 
 afterEach(cleanup);
+
+describe("8.11 full-program preview", () => {
+  it("opens a populated Test Run for E2/E3/E4", () => {
+    const project = previewRackMountingProject();
+    expect(project.activeTestItemId).toBe("family-rack-mounting");
+    expect(project.selectedEditions).toEqual(["2", "3", "4"]);
+    expect(project.groupsByTestItem["family-rack-mounting"][0].rackMounting?.resultE2?.selectedKg).toBe("83.7");
+    expect(project.groupsByTestItem["family-rack-mounting"][0].rackMounting?.resultE34?.selectedKg).toBe("81.7");
+  });
+});
 
 describe("GroupSidebar Test Run menu", () => {
   it("closes an open menu when clicking outside or pressing Escape", () => {
