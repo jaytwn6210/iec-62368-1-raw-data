@@ -1,7 +1,7 @@
 import { Badge } from "../../components/ui";
 import { SequentialInput, SequentialInputGroup } from "../../components/SequentialInput";
 import { audit, type Edition } from "../../domain/model";
-import { calculateRackMounting, emptyRackMountingData, formatRackKg, isValidRackActualForce, isValidRackWeight, updateRackMountingData, type RackMountingField } from "../../domain/rack-mounting";
+import { calculateRackMounting, emptyRackMountingData, formatRackKg, isValidRackWeight, updateRackMountingData } from "../../domain/rack-mounting";
 import type { TemplateEditorProps } from "../types";
 
 function EditionSwitcher({ selectedEditions, edition, onEditionChange }: { selectedEditions: Edition[]; edition: Edition; onEditionChange?: (edition: Edition) => void }) {
@@ -23,36 +23,54 @@ export function RackMountingEditor(props: TemplateEditorProps) {
   const weightLinkedFromE2 = edition !== "2" && selectedEditions.includes("2") && isValidRackWeight(data.weightKgE2);
   const calculated = calculateRackMounting(weight, edition, actual);
 
-  function change(field: RackMountingField, value: string) {
+  function change(value: string) {
     update((state) => {
-      const next = updateRackMountingData(group.rackMounting ?? emptyRackMountingData(), field, edition, value, state.selectedEditions);
+      const next = updateRackMountingData(group.rackMounting ?? emptyRackMountingData(), "weightKg", edition, value, state.selectedEditions);
       return audit({
         ...state,
         groupsByTestItem: {
           ...state.groupsByTestItem,
           [activeItemId]: (state.groupsByTestItem[activeItemId] ?? []).map((candidate) => candidate.id === group.id ? { ...candidate, rackMounting: next } : candidate),
         },
-      }, "measurement.updated", group.id, `8.11 E${edition} ${field}`);
+      }, "measurement.updated", group.id, `8.11 E${edition} weightKg`);
     });
   }
 
   return <div className="rack-editor">
-    <div className="table-title"><div><h2>{group.name}</h2><p>8.11 Downward force test</p></div><EditionSwitcher selectedEditions={selectedEditions} edition={edition} onEditionChange={onEditionChange} /></div>
-    <SequentialInputGroup className="rack-inputs">
-      <label><span>Weight of equipment (Kg):</span><SequentialInput aria-label="Weight of equipment (Kg)" aria-invalid={Boolean(weight.trim() && !isValidRackWeight(weight))} inputMode="decimal" value={weight} readOnly={weightLinkedFromE2} isValidForAutoAdvance={isValidRackWeight} onChange={(event) => change("weightKg", event.target.value)} /><small>{weightLinkedFromE2 ? "kg・由 E2 連動" : "kg"}</small></label>
-      <CalculatedRow label="第1選項 - 50% weight of SRME plus 330 N:" value={calculated?.option1Kg} />
-      <CalculatedRow label="第2選項 - 150% weight of SRME or 530N (whichever is less):" value={calculated?.option2Kg} />
-      {edition !== "2" && <CalculatedRow label="第3選項 - 800 N (81.7 kg):" value="81.7" />}
-      <CalculatedRow label={edition === "2" ? "判定後選定值（第1、2選項取較大者）:" : "判定後選定值（第1、2選項取較大者，封頂第3選項）:"} value={calculated?.selectedKg} emphasized />
-      <CalculatedRow label="建議額外施力:" value={calculated?.suggestedAdditionalForceKg} emphasized />
-      <label><span>Actual additional force applied downwards through the center of gravity for 1 min (Kg):</span><SequentialInput aria-label="Actual additional force (Kg)" aria-invalid={Boolean(actual.trim() && !isValidRackActualForce(actual))} inputMode="decimal" value={actual} isValidForAutoAdvance={isValidRackActualForce} onChange={(event) => change("actualAdditionalForceKg", event.target.value)} /><small>kg</small></label>
+    <div className="table-title rack-editor-title"><div><h2>{group.name}</h2><p>8.11 Downward force test</p></div><EditionSwitcher selectedEditions={selectedEditions} edition={edition} onEditionChange={onEditionChange} /></div>
+    <SequentialInputGroup className="rack-data-layout">
+      <section className="rack-data-card rack-weight-card" aria-labelledby="rack-weight-heading">
+        <div className="rack-card-heading"><span className="rack-step">01</span><div><h3 id="rack-weight-heading">設備重量</h3><p>輸入設備重量，計算值會立即更新。</p></div></div>
+        <label className="rack-weight-field"><span>Weight of equipment (Kg):</span><div className="rack-input-with-unit"><SequentialInput aria-label="Weight of equipment (Kg)" aria-invalid={Boolean(weight.trim() && !isValidRackWeight(weight))} inputMode="decimal" value={weight} readOnly={weightLinkedFromE2} isValidForAutoAdvance={isValidRackWeight} onChange={(event) => change(event.target.value)} /><span>kg</span></div></label>
+        {weightLinkedFromE2 && <p className="rack-field-message">由 E2 設備重量連動</p>}
+        {weight.trim() && !isValidRackWeight(weight) && <p className="rack-field-error" role="alert">請輸入大於 0 的有效重量。</p>}
+      </section>
+      <section className="rack-data-card" aria-labelledby="rack-options-heading">
+        <div className="rack-card-heading"><span className="rack-step">02</span><div><h3 id="rack-options-heading">施力選項</h3><p>依設備重量計算，採用第 1、2 選項中較大的數值{edition === "2" ? "。" : "，最高 81.7 kg。"}</p></div></div>
+        <div className={`rack-options-grid${edition === "2" ? "" : " three-options"}`}>
+          <CalculatedRow number="01" label="第1選項 - 50% weight of SRME plus 330 N:" value={calculated?.option1Kg} />
+          <CalculatedRow number="02" label="第2選項 - 150% weight of SRME or 530N (whichever is less):" value={calculated?.option2Kg} />
+          {edition !== "2" && <CalculatedRow number="03" label="第3選項 - 800 N (81.7 kg):" value="81.7" />}
+        </div>
+      </section>
+      <section className="rack-data-card rack-decision-card" aria-labelledby="rack-decision-heading">
+        <div className="rack-card-heading"><span className="rack-step">03</span><div><h3 id="rack-decision-heading">計算建議</h3><p>依選定值扣除設備重量。</p></div></div>
+        <div className="rack-decision-grid">
+          <CalculatedRow label={edition === "2" ? "判定後選定值（第1、2選項取較大者）:" : "判定後選定值（第1、2選項取較大者，封頂第3選項）:"} value={calculated?.selectedKg} emphasized />
+          <CalculatedRow label="建議額外施力:" value={calculated?.suggestedAdditionalForceKg} emphasized />
+        </div>
+      </section>
     </SequentialInputGroup>
-    <p className="precision-note">E2 設備重量輸入後連動至 E3／E4；E2 實際施力獨立，E3／E4 共用。結果使用完整精度計算，畫面顯示至小數第一位。demo・不可用於合規判定。</p>
+    <p className="rack-data-footnote">E2 設備重量輸入後連動至 E3／E4。結果以完整精度計算，畫面顯示至小數第一位。<strong>demo・不可用於合規判定</strong></p>
   </div>;
 }
 
-function CalculatedRow({ label, value, emphasized = false }: { label: string; value: string | undefined; emphasized?: boolean }) {
-  return <div className={`rack-computed-row${emphasized ? " emphasized" : ""}`}><span>{label}</span><output aria-label={label}><DisplayKg value={value} /></output><small>計算值</small></div>;
+function CalculatedRow({ number, label, value, emphasized = false }: { number?: string; label: string; value: string | undefined; emphasized?: boolean }) {
+  return <div className={`rack-value-card${emphasized ? " emphasized" : ""}`}>
+    <div className="rack-value-card-top">{number && <span className="rack-option-number">選項 {number}</span>}<span className="rack-calculated-tag">計算值</span></div>
+    <span className="rack-value-label">{label}</span>
+    <output aria-label={label}><DisplayKg value={value} /></output>
+  </div>;
 }
 
 function DisplayKg({ value }: { value: string | undefined }) {
@@ -83,7 +101,6 @@ export function RackMountingResults(props: TemplateEditorProps) {
           {edition !== "2" && <div className="rack-option"><span>800N</span><DisplayKg value="81.7" /></div>}
         </td></tr>
         <tr><th colSpan={2}>建議額外施力:</th><td><DisplayKg value={calculated?.suggestedAdditionalForceKg} /></td></tr>
-        <tr><th colSpan={2}>Actual additional force applied downwards through the center of gravity for 1 min (Kg):</th><td><DisplayKg value={isValidRackActualForce(actual) ? actual : undefined} /></td><td className="rack-verdict-value" /></tr>
       </tbody>
     </table></div>
   </div>;

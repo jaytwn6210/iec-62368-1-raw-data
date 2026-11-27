@@ -16,9 +16,7 @@ type View = "editions" | "items" | "workspace";
 export function previewRackMountingProject(): ProjectState {
   const project = newProject();
   const groupId = uid();
-  let rackMounting = updateRackMountingData(emptyRackMountingData(), "weightKg", "2", "100", ["2", "3", "4"]);
-  rackMounting = updateRackMountingData(rackMounting, "actualAdditionalForceKg", "2", "12", ["2", "3", "4"]);
-  rackMounting = updateRackMountingData(rackMounting, "actualAdditionalForceKg", "3", "14", ["2", "3", "4"]);
+  const rackMounting = updateRackMountingData(emptyRackMountingData(), "weightKg", "2", "100", ["2", "3", "4"]);
   return {
     ...project,
     fileName: "IEC-62368-1-8.11-預覽.iecproj",

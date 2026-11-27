@@ -19,14 +19,14 @@ describe("8.11 result table", () => {
   it("keeps the supplied merges and E2 content without an 800 N cap", () => {
     const table = resultFor("2");
     const rows = within(table).getAllByRole("row");
-    expect(rows).toHaveLength(5);
+    expect(rows).toHaveLength(4);
     expect(rows[0].querySelector("th")?.colSpan).toBe(4);
     expect(rows[1].querySelector("td")?.colSpan).toBe(2);
     expect(rows[1].querySelectorAll("th")[1].rowSpan).toBe(3);
     expect(within(table).getByText("建議額外施力:")).toBeTruthy();
     expect(table.textContent).toContain("83.7 kg");
     expect(table.textContent).not.toContain("800N");
-    expect(rows[4].lastElementChild?.textContent).toBe("");
+    expect(table.textContent).not.toContain("Actual additional force");
   });
 
   it("shows E3/E4's 800 N line and capped suggested force", () => {
@@ -34,7 +34,7 @@ describe("8.11 result table", () => {
     expect(table.textContent).toContain("800N");
     expect(table.textContent).toContain("81.7 kg");
     expect(table.textContent).toContain("-18.3 kg");
-    expect(table.textContent).toContain("14.0 kg");
+    expect(table.textContent).not.toContain("Actual additional force");
   });
 });
 
@@ -52,6 +52,7 @@ describe("8.11 test data fields", () => {
     const values = Array.from(container.querySelectorAll("output"), (output) => output.textContent);
     expect(values).toEqual(["83.7 kg", "54.1 kg", "83.7 kg", "-16.3 kg"]);
     expect(container.textContent).not.toContain("第3選項");
+    expect(container.querySelector('input[aria-label="Actual additional force (Kg)"]')).toBeNull();
   });
 
   it.each(["3", "4"] as Edition[])("shows E%s's 800 N cap on the test data page", (edition) => {
