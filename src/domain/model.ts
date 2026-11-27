@@ -135,6 +135,10 @@ export interface MeasurementGroup {
   y43Samples?: Record<Y43SampleGroup, [string, string, string]>;
   y43Before?: Y43PdfExtraction;
   y43After?: Y43PdfExtraction;
+  g15ManufacturerModel?: string;
+  g15Samples?: { before: [string, string, string, string, string]; after: [string, string, string, string, string] };
+  g15Before?: G15PdfExtraction;
+  g15After?: G15PdfExtraction;
   atxFormula?: AtxFormulaData;
   fanManufacturer?: string;
   eutDescription?: string;
@@ -158,6 +162,16 @@ export interface Y43PdfExtraction {
   ruleVersion: string;
   tensileStrengthMpa: [string, string, string];
   elongationMm: [string, string, string];
+}
+
+export interface G15PdfExtraction {
+  role: "before" | "after";
+  fileName: string;
+  byteLength: number;
+  sha256: string;
+  importedAt: string;
+  ruleVersion: string;
+  tensileStrengthMpa: [string, string, string, string, string];
 }
 
 export interface M44AttachmentReference {

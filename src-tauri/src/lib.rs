@@ -18,6 +18,7 @@ use uuid::Uuid;
 use zip::{write::SimpleFileOptions, ZipArchive, ZipWriter};
 
 pub mod y43;
+pub mod g15;
 
 struct AppState {
     autosave_path: Mutex<Option<PathBuf>>,
@@ -1732,6 +1733,34 @@ fn read_snapshot(connection: &Connection) -> Result<Option<Value>, String> {
     }
 }
 
+#[cfg(test)]
+mod g15_persistence_tests {
+    use super::{open_database, put_snapshot, read_snapshot};
+    use serde_json::json;
+
+    #[test]
+    fn five_stress_values_survive_reopen_and_replacement_without_pdf_content() {
+        let path = std::env::temp_dir().join(format!("g15-persistence-{}.iecproj", uuid::Uuid::new_v4()));
+        let source = |values: [&str; 5]| json!({"role":"before","fileName":"test.pdf","byteLength":1000000,
+            "sha256":"synthetic", "importedAt":"2026-01-01T00:00:00Z", "ruleVersion":"test", "tensileStrengthMpa":values});
+        let mut snapshot = json!({"id":uuid::Uuid::new_v4().to_string(),"updatedAt":"2026-01-01T00:00:00Z",
+            "groupsByTestItem":{"family-tubing-compatibility":[{"id":"run-1","g15Before":source(["10","11","12","13","14"])}]}});
+        { let db = open_database(&path).unwrap(); put_snapshot(&db, &snapshot).unwrap(); }
+        let db = open_database(&path).unwrap();
+        let reopened = read_snapshot(&db).unwrap().unwrap();
+        assert_eq!(reopened["groupsByTestItem"]["family-tubing-compatibility"][0]["g15Before"]["tensileStrengthMpa"][4], "14");
+        assert!(!reopened.to_string().contains("rawData"));
+        assert!(!reopened.to_string().contains("base64"));
+        snapshot["groupsByTestItem"]["family-tubing-compatibility"][0]["g15Before"] = source(["20","21","22","23","24"]);
+        put_snapshot(&db, &snapshot).unwrap();
+        let count: i64 = db.query_row("SELECT COUNT(*) FROM app_snapshots", [], |r| r.get(0)).unwrap();
+        assert_eq!(count, 1);
+        assert_eq!(read_snapshot(&db).unwrap().unwrap()["groupsByTestItem"]["family-tubing-compatibility"][0]["g15Before"]["tensileStrengthMpa"][4], "24");
+        drop(db);
+        std::fs::remove_file(path).unwrap();
+    }
+}
+
 fn reconcile_m44_attachments(connection: &Connection, snapshot: &mut Value) -> Result<(), String> {
     let Some(groups) = snapshot
         .get_mut("groupsByTestItem")
@@ -1933,7 +1962,8 @@ pub fn run() {
             import_m44_data_attachment,
             import_m44_data_pair,
             remove_m44_data_source,
-            y43::import_y43_pdf
+            y43::import_y43_pdf,
+            g15::import_g15_pdf
         ])
         .run(tauri::generate_context!())
         .expect("failed to run IEC 62368-1 application");

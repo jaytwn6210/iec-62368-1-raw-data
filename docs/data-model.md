@@ -2,6 +2,8 @@
 
 核心鏈：
 
+Annex G.15 Test Run 以 `g15ManufacturerModel`、`g15Samples`、`g15Before`、`g15After` 保存五筆 before／after 應力和必要 PDF 來源資訊。沒有延伸量或完整 PDF／RAW DATA 欄位；結果從必要數值推導，來源檔移除後仍可重新呈現。
+
 `projects → project_editions` 及 `projects → project_test_items → test_runs → measurement_groups → measurement_values`
 
 規則鏈：

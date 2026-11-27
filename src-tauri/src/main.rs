@@ -10,5 +10,14 @@ fn main() {
         }
         return;
     }
+    if std::env::args().nth(1).as_deref() == Some("--g15-pdf-worker") {
+        let role = std::env::args().nth(2).unwrap_or_default();
+        let path = std::env::args().nth(3).unwrap_or_default();
+        match iec_62368_raw_data_lib::g15::import_g15_pdf_worker(path, role) {
+            Ok(value) => println!("{}", serde_json::to_string(&value).expect("serialize G.15 extraction")),
+            Err(error) => { eprintln!("{error}"); std::process::exit(1); }
+        }
+        return;
+    }
     iec_62368_raw_data_lib::run();
 }

@@ -58,11 +58,11 @@ export const TEST_CATALOG: TestItemDefinition[] = [
   },
   {
     id: "family-tubing-compatibility", code: "Annex G.15", name: "Tubing and fittings compatibility test", chapter: "Annex G.15",
-    editions: ["2", "3", "4"], sharingMode: "edition_specific", groupLabel: "Test Run", templateStatus: "awaiting_design", isDemo: true,
+    editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
     revisions: [
-      { edition: "2", clause: "Annex G.15.3.3", displayName: "Tubing and fittings compatibility test", tableVariant: "E2-E4", notes: "E2 與 E4 測試內容相同；E4 名稱不同" },
-      { edition: "3", clause: "Annex G.15.2.3", displayName: "Tubing and fittings compatibility test", tableVariant: "E3" },
-      { edition: "4", clause: "Annex G.15.2.3", displayName: "Tubing and fittings compatibility test (For self-contained LFC)", tableVariant: "E2-E4", notes: "E2 與 E4 測試內容相同；E4 名稱不同" },
+      { edition: "2", clause: "Annex G.15.3.3", displayName: "Tubing and fittings compatibility test", tableVariant: "G15-five-tensile", notes: "五筆資料與結果版面共用；正式條款對照待審核" },
+      { edition: "3", clause: "Annex G.15.2.3", displayName: "Tubing and fittings compatibility test", tableVariant: "G15-five-tensile", notes: "五筆資料與結果版面共用；正式條款對照待審核" },
+      { edition: "4", clause: "Annex G.15.2.3", displayName: "Tubing and fittings compatibility test (For self-contained LFC)", tableVariant: "G15-five-tensile", notes: "五筆資料與結果版面共用；正式條款對照待審核" },
     ],
   },
   {
