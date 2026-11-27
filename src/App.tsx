@@ -21,6 +21,7 @@ const DEFAULT_TEST_RUN_ITEMS = new Set([
   "family-y43-tensile-elongation",
   "family-tubing-compatibility-e2",
   "family-tubing-compatibility",
+  "family-tubing-compatibility-modular-lfc",
 ]);
 
 function toggleEdition(state: ProjectState, edition: Edition): ProjectState {

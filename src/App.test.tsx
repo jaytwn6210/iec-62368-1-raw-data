@@ -69,6 +69,22 @@ describe("Annex G.15 shared Test Runs", () => {
     expect(selectedE34.groupsByTestItem["family-tubing-compatibility"]).toBe(selectedE2.groupsByTestItem["family-tubing-compatibility"]);
     expect(selectedE34.groupsByTestItem["family-tubing-compatibility-e2"]).toBeUndefined();
   });
+
+  it("creates a separate blank modular LFC Test Run and preserves both after reopening", () => {
+    const e2 = getTestItemDefinition("family-tubing-compatibility-e2")!;
+    const modular = getTestItemDefinition("family-tubing-compatibility-modular-lfc")!;
+    const shared = selectTestItem(previewProject(), e2);
+    const selected = selectTestItem(shared, modular);
+    const sharedRun = selected.groupsByTestItem["family-tubing-compatibility"][0];
+    const modularRun = selected.groupsByTestItem[modular.id][0];
+    expect(modularRun).toMatchObject({ name: "Test Run 1", rows: [] });
+    expect(modularRun.id).not.toBe(sharedRun.id);
+    expect(selected.activeGroupId).toBe(modularRun.id);
+    const reopened = deserializeProject(serializeProject(selected));
+    expect(reopened.groupsByTestItem[modular.id]).toEqual([modularRun]);
+    expect(reopened.groupsByTestItem["family-tubing-compatibility"]).toEqual([sharedRun]);
+    expect(selectTestItem(reopened, modular).groupsByTestItem[modular.id]).toHaveLength(1);
+  });
 });
 
 describe("Annex M.4.4 Test Run label", () => {

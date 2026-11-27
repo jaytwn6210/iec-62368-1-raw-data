@@ -37,4 +37,16 @@ describe("G.15 five sample template", () => {
     expect(next.groupsByTestItem["family-tubing-compatibility"][0].g15ManufacturerModel).toBe("Model B");
     expect(next.groupsByTestItem["family-tubing-compatibility-e2"]).toBeUndefined();
   });
+  it("writes modular LFC edits only to its own Test Run", () => {
+    const modular = { ...group, id: "modular", name: "Test Run 1", g15ManufacturerModel: undefined, g15Before: undefined, g15After: undefined };
+    const update = vi.fn<(mutator: (project: ProjectState) => ProjectState) => void>();
+    const view = render(<G15Editor {...props} group={modular} activeItemId="family-tubing-compatibility-modular-lfc" update={update} />);
+    expect(view.container.textContent).toContain("For modular LFC");
+    expect(view.container.textContent).toContain("E4");
+    fireEvent.change(view.container.querySelector('input[aria-label="Manufacture / Model"]')!, { target: { value: "Modular B" } });
+    const project = { ...newProject(), groupsByTestItem: { "family-tubing-compatibility": [group], "family-tubing-compatibility-modular-lfc": [modular] } };
+    const next = update.mock.calls[0][0](project);
+    expect(next.groupsByTestItem["family-tubing-compatibility-modular-lfc"][0].g15ManufacturerModel).toBe("Modular B");
+    expect(next.groupsByTestItem["family-tubing-compatibility"][0].g15ManufacturerModel).toBe("Model A");
+  });
 });

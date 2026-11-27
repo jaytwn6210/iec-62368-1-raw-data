@@ -22,6 +22,7 @@ describe("provided test item catalog", () => {
       "family-mechanical-energy-fan-blades",
       "family-tubing-compatibility-e2",
       "family-tubing-compatibility",
+      "family-tubing-compatibility-modular-lfc",
       "family-m4-drop",
       "family-annex-q1",
       "family-transformer-construction",
@@ -35,6 +36,8 @@ describe("provided test item catalog", () => {
     const item = TEST_CATALOG.find((candidate) => candidate.id === "family-tubing-compatibility-modular-lfc");
     expect(item?.editions).toEqual(["4"]);
     expect(item?.revisions[0].clause).toBe("Annex G.15.3.4");
+    expect(item?.templateStatus).toBe("layout_ready");
+    expect(dataFamilyId(item!.id)).toBe(item!.id);
   });
 
   it("lists E2 before E3/E4 and shares the same G.15 Test Run storage", () => {

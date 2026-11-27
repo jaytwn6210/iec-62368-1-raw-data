@@ -28,7 +28,7 @@
 | Mounting means for rack mounted equipment | E2／E3／E4 | E2 表格不同；E3／E4 相同 |
 | Input test | E2／E3／E4 | 共用 |
 | Annex G.15.3.3／Annex G.15.2.3 Tubing and fittings compatibility test | E2／E3、E4 | 選擇頁分列；共用同一組 Test Run、PDF 擷取值與結果；條款對照待審核 |
-| Tubing and fittings compatibility test (For modular LFC) | E4 | 僅 E4 適用 |
+| Annex G.15.3.4 Tubing and fittings compatibility test (For modular LFC) | E4 | 沿用 G.15.3.3 五筆資料與結果版型；Test Run、PDF 擷取值獨立保存，不與 G.15.3.3／G.15.2.3 連動 |
 | Criteria for telephone ringing signals - Method A Europe | E2／E3／E4 | 共用 |
 | Drop test of equipment containing a secondary lithium battery | E2／E3／E4 | 共用；Test Run、Excel 附件及結果表格已建立，Excel 欄位對應待提供 |
 | Limited power source | E2／E3／E4 | 共用量測資料；E2 與 E3／E4 使用不同輸出表格，規則待提供 |

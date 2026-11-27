@@ -73,8 +73,8 @@ export const TEST_CATALOG: TestItemDefinition[] = [
   },
   {
     id: "family-tubing-compatibility-modular-lfc", code: "Annex G.15.3.4", name: "Tubing and fittings compatibility test (For modular LFC)", chapter: "Annex G.15.3.4",
-    editions: ["4"], sharingMode: "edition_specific", groupLabel: "Test Run", templateStatus: "awaiting_design", isDemo: true,
-    revisions: [{ edition: "4", clause: "Annex G.15.3.4", displayName: "Tubing and fittings compatibility test (For modular LFC)", notes: "僅 E4 適用" }],
+    editions: ["4"], sharingMode: "edition_specific", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
+    revisions: [{ edition: "4", clause: "Annex G.15.3.4", displayName: "Tubing and fittings compatibility test (For modular LFC)", tableVariant: "G15-five-tensile", notes: "僅 E4 適用；沿用 G.15.3.3 示範版面與計算，Test Run 獨立保存，正式條款對照待審核" }],
   },
   {
     id: "family-ringing-signal-method-a-europe", code: "Annex H.2", name: "Criteria for telephone ringing signals - Method A Europe", chapter: "Annex H.2",

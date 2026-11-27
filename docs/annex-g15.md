@@ -1,6 +1,6 @@
 # Annex G.15 拉伸強度模板
 
-G.15 主測項在選擇頁分列為 `Annex G.15.3.3`（E2）與 `Annex G.15.2.3`（E3／E4），兩列使用同一組 Test Run 資料與模板；E4 modular LFC 仍是獨立待設計測項。既有 `family-tubing-compatibility` 資料鍵保持不變，E2 列也讀寫此鍵，避免舊專案資料遺失。版面依使用者提供的 `ANNEX G.15.3.4.docx`，匯入欄位依兩份單頁儀器 PDF 核對。來源文件不加入 repository。
+G.15 主測項在選擇頁分列為 `Annex G.15.3.3`（E2）與 `Annex G.15.2.3`（E3／E4），兩列使用同一組 Test Run 資料與模板。`Annex G.15.3.4`（E4 modular LFC）沿用相同五筆資料頁與結果版型，但使用獨立的 Test Run、PDF 擷取值與儲存鍵，不與前兩項連動。三項首次進入時各顯示空白 Test Run 1。既有 `family-tubing-compatibility` 資料鍵保持不變，E2 列也讀寫此鍵，避免舊專案資料遺失。版面依使用者提供的 `ANNEX G.15.3.4.docx`，匯入欄位依兩份單頁儀器 PDF 核對。來源文件不加入 repository。
 
 每個 Test Run 保存獨立的 Manufacture / Model、before／after 各五個 Sample No.，以及每份 PDF 的五筆「最大荷重點應力 MPa」、檔名、大小、SHA-256、匯入時間和擷取規則版本。PDF 只在處理程序記憶體內供 OCR 使用，不保存檔案、頁面影像、其他表格欄位或逐列 RAW DATA。新匯入完整驗證後只取代同一 Test Run 的同一角色；失敗保留舊值。
 
