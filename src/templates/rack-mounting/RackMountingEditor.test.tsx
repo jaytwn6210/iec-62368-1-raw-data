@@ -2,7 +2,7 @@
 import { cleanup, render, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { uid, type Edition, type MeasurementGroup } from "../../domain/model";
-import { RackMountingResults } from "./RackMountingEditor";
+import { RackMountingEditor, RackMountingResults } from "./RackMountingEditor";
 
 afterEach(cleanup);
 
@@ -35,5 +35,34 @@ describe("8.11 result table", () => {
     expect(table.textContent).toContain("81.7 kg");
     expect(table.textContent).toContain("-18.3 kg");
     expect(table.textContent).toContain("14.0 kg");
+  });
+});
+
+describe("8.11 test data fields", () => {
+  function dataFor(edition: Edition, weight = "100") {
+    const group: MeasurementGroup = {
+      id: uid(), name: "Test Run 1", sortOrder: 0, rows: [],
+      rackMounting: { weightKgE2: weight, weightKgE34: weight, actualAdditionalForceKgE2: "", actualAdditionalForceKgE34: "" },
+    };
+    return render(<RackMountingEditor group={group} activeItemId="family-rack-mounting" update={vi.fn()} selectedEditions={["2", "3", "4"]} activeEdition={edition} onEditionChange={vi.fn()} />).container;
+  }
+
+  it("shows E2's two calculated options, larger selection, and suggested force", () => {
+    const container = dataFor("2");
+    const values = Array.from(container.querySelectorAll("output"), (output) => output.textContent);
+    expect(values).toEqual(["83.7 kg", "54.1 kg", "83.7 kg", "-16.3 kg"]);
+    expect(container.textContent).not.toContain("第3選項");
+  });
+
+  it.each(["3", "4"] as Edition[])("shows E%s's 800 N cap on the test data page", (edition) => {
+    const container = dataFor(edition);
+    const values = Array.from(container.querySelectorAll("output"), (output) => output.textContent);
+    expect(values).toEqual(["83.7 kg", "54.1 kg", "81.7 kg", "81.7 kg", "-18.3 kg"]);
+    expect(container.querySelector<HTMLInputElement>('input[aria-label="Weight of equipment (Kg)"]')?.readOnly).toBe(true);
+  });
+
+  it("keeps calculated fields blank until weight is valid", () => {
+    const container = dataFor("2", "invalid");
+    expect(Array.from(container.querySelectorAll("output"), (output) => output.textContent)).toEqual(["—", "—", "—", "—"]);
   });
 });

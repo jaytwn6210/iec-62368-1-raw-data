@@ -436,10 +436,13 @@ button { cursor: pointer; }
 .rack-editions button { min-width: 42px; border: 0; border-radius: 2px; background: transparent; color: #29352f; padding: 5px 9px; font-size: 12px; }
 .rack-editions button.active { background: #d9d9d9; font-weight: 700; }
 .rack-inputs { display: grid; border: 1px solid #777; background: white; }
-.rack-inputs label { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(130px, 220px) 38px; gap: 12px; align-items: center; padding: 11px 14px; border-bottom: 1px solid #777; font-size: 13px; }
-.rack-inputs label:last-child { border-bottom: 0; }
+.rack-inputs label, .rack-computed-row { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(130px, 220px) minmax(38px, 110px); gap: 12px; align-items: center; padding: 11px 14px; border-bottom: 1px solid #777; font-size: 13px; }
+.rack-inputs > :last-child { border-bottom: 0; }
 .rack-inputs label:first-child > span { font-weight: 600; }
 .rack-inputs small { font-size: 13px; color: #333; }
+.rack-computed-row { background: #f7f7f7; }
+.rack-computed-row output { font-variant-numeric: tabular-nums; }
+.rack-computed-row.emphasized { background: #ebeff3; font-weight: 600; }
 .rack-table-scroll { overflow-x: auto; }
 .rack-result-table { width: 100%; min-width: 718px; border-collapse: collapse; table-layout: fixed; background: white; color: #111; font-family: Arial, "Microsoft JhengHei", sans-serif; font-size: 14px; line-height: 1.3; }
 .rack-result-table .rack-col-label { width: 25%; }

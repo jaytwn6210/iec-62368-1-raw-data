@@ -36,4 +36,4 @@ M.4.4 最新規則為 `m44-stable-before-pair-0p1-v7`，兩個 Initial 的穩定
 
 M.4.4 電壓欄位的來源追溯：`initialDroppedSourceRow`、`initialReferenceSourceRow`、`maximumPairDroppedSourceRow`、`maximumPairReferenceSourceRow` 為可選正整數，分別保存兩檔 Initial 與最大百分比當筆的原始來源行號。CSV 行號從第 1 行開始計算，包含表頭、儀器資訊、空白行與引號欄位內換行；不是 No 欄序號、有效筆序或過濾後索引。桌面串流解碼期間暫存每行首個非空白位元組位置及行號，以校正 CSV 解析器的前置換行位置；計算完成只保存四個必要來源行號，所有逐列位置及資料集合均釋放。資料頁於四個電壓值下方分別呈現行號；舊專案無行號時顯示未取得提示，重新匯入成功後補齊，不猜測或覆寫舊資料。快照 schema version 不變，無 SQLite 表結構變動，既有公式及判定版本保持不變。
 
-8.11 每個 Test Run 的 `rackMounting` 僅保存設備重量與實際額外施力的原始輸入字串，以及 E2、E3／E4 各自必要的計算結果。結果包含規則版本、輸入快照、產生時間、兩選項值、選定值與建議額外施力的完整十進位數值；畫面以小數第 2 位四捨五入後顯示第 1 位。E3／E4 共用重量與實際施力；同時選用 E2 與 E3／E4 時重量雙向同步，實際施力仍分開。舊 Test Run 無此欄位時視為空白，快照 schema version 維持 1，不需 SQLite migration；Verdict 無規則，故不儲存判定。
+8.11 每個 Test Run 的 `rackMounting` 僅保存設備重量與實際額外施力的原始輸入字串，以及 E2、E3／E4 各自必要的計算結果。結果包含規則版本、輸入快照、產生時間、兩選項值、選定值與建議額外施力的完整十進位數值；測試資料頁與結果頁均以小數第 2 位四捨五入後顯示第 1 位。E3／E4 共用重量與實際施力；同時選用 E2 與 E3／E4 時，有效 E2 重量單向連動至 E3／E4，實際施力仍分開。舊 Test Run 無此欄位時視為空白，快照 schema version 維持 1，不需 SQLite migration；Verdict 無規則，故不儲存判定。

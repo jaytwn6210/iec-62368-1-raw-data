@@ -21,6 +21,7 @@ export function RackMountingEditor(props: TemplateEditorProps) {
   const weight = edition === "2" ? data.weightKgE2 : data.weightKgE34;
   const actual = edition === "2" ? data.actualAdditionalForceKgE2 : data.actualAdditionalForceKgE34;
   const weightLinkedFromE2 = edition !== "2" && selectedEditions.includes("2") && isValidRackWeight(data.weightKgE2);
+  const calculated = calculateRackMounting(weight, edition, actual);
 
   function change(field: RackMountingField, value: string) {
     update((state) => {
@@ -39,10 +40,19 @@ export function RackMountingEditor(props: TemplateEditorProps) {
     <div className="table-title"><div><h2>{group.name}</h2><p>8.11 Downward force test</p></div><EditionSwitcher selectedEditions={selectedEditions} edition={edition} onEditionChange={onEditionChange} /></div>
     <SequentialInputGroup className="rack-inputs">
       <label><span>Weight of equipment (Kg):</span><SequentialInput aria-label="Weight of equipment (Kg)" aria-invalid={Boolean(weight.trim() && !isValidRackWeight(weight))} inputMode="decimal" value={weight} readOnly={weightLinkedFromE2} isValidForAutoAdvance={isValidRackWeight} onChange={(event) => change("weightKg", event.target.value)} /><small>{weightLinkedFromE2 ? "kg・由 E2 連動" : "kg"}</small></label>
+      <CalculatedRow label="第1選項 - 50% weight of SRME plus 330 N:" value={calculated?.option1Kg} />
+      <CalculatedRow label="第2選項 - 150% weight of SRME or 530N (whichever is less):" value={calculated?.option2Kg} />
+      {edition !== "2" && <CalculatedRow label="第3選項 - 800 N (81.7 kg):" value="81.7" />}
+      <CalculatedRow label={edition === "2" ? "判定後選定值（第1、2選項取較大者）:" : "判定後選定值（第1、2選項取較大者，封頂第3選項）:"} value={calculated?.selectedKg} emphasized />
+      <CalculatedRow label="建議額外施力:" value={calculated?.suggestedAdditionalForceKg} emphasized />
       <label><span>Actual additional force applied downwards through the center of gravity for 1 min (Kg):</span><SequentialInput aria-label="Actual additional force (Kg)" aria-invalid={Boolean(actual.trim() && !isValidRackActualForce(actual))} inputMode="decimal" value={actual} isValidForAutoAdvance={isValidRackActualForce} onChange={(event) => change("actualAdditionalForceKg", event.target.value)} /><small>kg</small></label>
     </SequentialInputGroup>
     <p className="precision-note">E2 設備重量輸入後連動至 E3／E4；E2 實際施力獨立，E3／E4 共用。結果使用完整精度計算，畫面顯示至小數第一位。demo・不可用於合規判定。</p>
   </div>;
+}
+
+function CalculatedRow({ label, value, emphasized = false }: { label: string; value: string | undefined; emphasized?: boolean }) {
+  return <div className={`rack-computed-row${emphasized ? " emphasized" : ""}`}><span>{label}</span><output aria-label={label}><DisplayKg value={value} /></output><small>計算值</small></div>;
 }
 
 function DisplayKg({ value }: { value: string | undefined }) {
