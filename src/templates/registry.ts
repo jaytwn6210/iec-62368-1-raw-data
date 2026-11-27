@@ -89,4 +89,10 @@ export const TEMPLATE_REGISTRY: Record<string, TestTemplateModule> = {
     resultEditor: G15Results,
     createInitialRows: () => [],
   },
+  "family-tubing-compatibility-e2": {
+    familyId: "family-tubing-compatibility-e2",
+    editor: G15Editor,
+    resultEditor: G15Results,
+    createInitialRows: () => [],
+  },
 };

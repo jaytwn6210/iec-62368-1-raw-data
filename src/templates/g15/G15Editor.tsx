@@ -6,6 +6,7 @@ import { audit, type MeasurementGroup } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
 import { calculateVariation, displayAverage, displayCeiling, processedAverage } from "./calculations";
 import "./g15.css";
+import { dataFamilyId } from "../../domain/catalog";
 
 type Role = "before" | "after";
 const rows = [0, 1, 2, 3, 4] as const;
@@ -18,8 +19,9 @@ export function G15Editor({ group, activeItemId, update }: TemplateEditorProps) 
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState("");
   function change(patch: Partial<MeasurementGroup>, action: string) {
+    const storageId = dataFamilyId(activeItemId);
     update((state) => audit({ ...state, groupsByTestItem: { ...state.groupsByTestItem,
-      [activeItemId]: (state.groupsByTestItem[activeItemId] ?? []).map((g) => g.id === group.id ? { ...g, ...patch } : g),
+      [storageId]: (state.groupsByTestItem[storageId] ?? []).map((g) => g.id === group.id ? { ...g, ...patch } : g),
     } }, action, group.id, "Annex G.15"));
   }
   function sample(role: Role, index: number, value: string) {
@@ -38,7 +40,7 @@ export function G15Editor({ group, activeItemId, update }: TemplateEditorProps) 
     } catch (error) { setFeedback(`${error instanceof Error ? error.message : String(error)}；既有資料已保留。`); }
     finally { setBusy(false); }
   }
-  return <div className="g15-editor"><div className="table-title"><div><h2>{group.g15ManufacturerModel?.trim() || group.name}</h2><p>Annex G.15 Tubing and fittings compatibility test</p></div><Badge>E2 / E3 / E4</Badge></div>
+  return <div className="g15-editor"><div className="table-title"><div><h2>{group.g15ManufacturerModel?.trim() || group.name}</h2><p>Annex G.15 Tubing and fittings compatibility test</p></div><Badge>{activeItemId === "family-tubing-compatibility-e2" ? "E2" : "E3 / E4"}</Badge></div>
     <SequentialInputGroup className="g15-fields"><label className="g15-manufacturer"><span>Manufacture / Model</span><SequentialInput aria-label="Manufacture / Model" value={group.g15ManufacturerModel ?? ""} isValidForAutoAdvance={(value) => Boolean(value.trim())} onChange={(event) => change({ g15ManufacturerModel: event.target.value, name: event.target.value.trim() || `Test Run ${group.sortOrder + 1}` }, "test-run.manufacturer-model-updated")} /></label>
       {(["before", "after"] as const).map((role) => <section className={`g15-group g15-group-${role}`} key={role}><h3>Tensile Strength, {label(role)} (MPa)</h3><div className="g15-grid"><strong>Sample No.</strong><strong>Measured tensile strength (MPa)</strong>{rows.map((i) => <div className="g15-row" key={i}><SequentialInput aria-label={`${role} Sample No. ${i + 1}`} value={group.g15Samples?.[role][i] ?? ""} isValidForAutoAdvance={(value) => Boolean(value.trim())} onChange={(event) => sample(role, i, event.target.value)} /><output title={source(group, role)?.tensileStrengthMpa[i]}>{displayCeiling(source(group, role)?.tensileStrengthMpa[i], 2)}</output></div>)}</div><div className="g15-average">Average: <output>{average(group, role)}</output></div></section>)}
     </SequentialInputGroup><section className="g15-import"><h3>PDF 匯入</h3><div className="g15-import-grid">{(["before", "after"] as const).map((role) => <article key={role}><strong>{label(role)}</strong><p>{source(group, role)?.fileName ?? "尚未選擇檔案"}</p><Button type="button" disabled={busy} onClick={() => void importFile(role)}>{source(group, role) ? "重新匯入 PDF" : "匯入 PDF"}</Button></article>)}</div>{feedback && <p role="status">{feedback}</p>}</section></div>;

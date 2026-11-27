@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { G15Editor, G15Results } from "./G15Editor";
-import type { MeasurementGroup } from "../../domain/model";
+import type { MeasurementGroup, ProjectState } from "../../domain/model";
+import { newProject } from "../../domain/model";
 
 const group: MeasurementGroup = { id: "g15", name: "Test Run 1", sortOrder: 0, rows: [], g15ManufacturerModel: "Model A",
   g15Samples: { before: ["1", "2", "3", "4", "5"], after: ["1", "2", "3", "4", "5"] },
@@ -26,5 +27,14 @@ describe("G.15 five sample template", () => {
     expect(table.querySelectorAll("td[rowspan='5']")).toHaveLength(4);
     expect(container.textContent).toContain("80");
     expect(container.textContent).not.toContain("elongation");
+  });
+  it("writes E2 edits to the common G.15 group used by E3/E4", () => {
+    const update = vi.fn<(mutator: (project: ProjectState) => ProjectState) => void>();
+    const view = render(<G15Editor {...props} activeItemId="family-tubing-compatibility-e2" update={update} />);
+    fireEvent.change(view.container.querySelector('input[aria-label="Manufacture / Model"]')!, { target: { value: "Model B" } });
+    const project = { ...newProject(), groupsByTestItem: { "family-tubing-compatibility": [group] } };
+    const next = update.mock.calls[0][0](project);
+    expect(next.groupsByTestItem["family-tubing-compatibility"][0].g15ManufacturerModel).toBe("Model B");
+    expect(next.groupsByTestItem["family-tubing-compatibility-e2"]).toBeUndefined();
   });
 });

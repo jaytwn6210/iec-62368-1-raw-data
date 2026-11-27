@@ -57,10 +57,16 @@ export const TEST_CATALOG: TestItemDefinition[] = [
     revisions: shared("Annex B.2.5", "Input test"),
   },
   {
-    id: "family-tubing-compatibility", code: "Annex G.15", name: "Tubing and fittings compatibility test", chapter: "Annex G.15",
-    editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
+    id: "family-tubing-compatibility-e2", code: "Annex G.15.3.3", name: "Tubing and fittings compatibility test", chapter: "Annex G.15",
+    editions: ["2"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
     revisions: [
       { edition: "2", clause: "Annex G.15.3.3", displayName: "Tubing and fittings compatibility test", tableVariant: "G15-five-tensile", notes: "五筆資料與結果版面共用；正式條款對照待審核" },
+    ],
+  },
+  {
+    id: "family-tubing-compatibility", code: "Annex G.15.2.3", name: "Tubing and fittings compatibility test", chapter: "Annex G.15",
+    editions: ["3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
+    revisions: [
       { edition: "3", clause: "Annex G.15.2.3", displayName: "Tubing and fittings compatibility test", tableVariant: "G15-five-tensile", notes: "五筆資料與結果版面共用；正式條款對照待審核" },
       { edition: "4", clause: "Annex G.15.2.3", displayName: "Tubing and fittings compatibility test (For self-contained LFC)", tableVariant: "G15-five-tensile", notes: "五筆資料與結果版面共用；正式條款對照待審核" },
     ],
@@ -114,6 +120,11 @@ export const TEST_CATALOG: TestItemDefinition[] = [
 
 export function getTestItemDefinition(familyId: string): TestItemDefinition | undefined {
   return TEST_CATALOG.find((item) => item.id === familyId);
+}
+
+// G.15.3.3 (E2) and G.15.2.3 (E3/E4) are two selectable clauses over one Test Run dataset.
+export function dataFamilyId(familyId: string): string {
+  return familyId === "family-tubing-compatibility-e2" ? "family-tubing-compatibility" : familyId;
 }
 
 export function getApplicableRevisions(item: TestItemDefinition, editions: Edition[]): TestItemRevisionDefinition[] {

@@ -27,7 +27,7 @@
 | Mechanical energy source classifications (Plastic Fan) | E2／E3／E4 | 暫以共用版面及 demo 算式實作；正式逐版差異待審核 |
 | Mounting means for rack mounted equipment | E2／E3／E4 | E2 表格不同；E3／E4 相同 |
 | Input test | E2／E3／E4 | 共用 |
-| Tubing and fittings compatibility test | E2／E3／E4 | 五筆拉伸強度資料頁與結果版面共用；條款與名稱依版本顯示，對照待審核 |
+| Annex G.15.3.3／Annex G.15.2.3 Tubing and fittings compatibility test | E2／E3、E4 | 選擇頁分列；共用同一組 Test Run、PDF 擷取值與結果；條款對照待審核 |
 | Tubing and fittings compatibility test (For modular LFC) | E4 | 僅 E4 適用 |
 | Criteria for telephone ringing signals - Method A Europe | E2／E3／E4 | 共用 |
 | Drop test of equipment containing a secondary lithium battery | E2／E3／E4 | 共用；Test Run、Excel 附件及結果表格已建立，Excel 欄位對應待提供 |

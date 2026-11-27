@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Archive, ChevronLeft, ChevronRight, Copy, FlaskConical, GripVertical, History, MoreHorizontal, Plus, Search, Trash2 } from "lucide-react";
-import { TEST_CATALOG } from "./domain/catalog";
+import { TEST_CATALOG, dataFamilyId } from "./domain/catalog";
 import { audit, duplicateMeasurementGroup, newProject, previewProject, uid, type Edition, type MeasurementGroup, type ProjectState, type TestItemDefinition } from "./domain/model";
 import { deserializeProject, loadProject, saveProject, serializeProject } from "./data/project-store";
 import { Badge, Button, EmptyState, Input } from "./components/ui";
@@ -28,7 +28,8 @@ function toggleEdition(state: ProjectState, edition: Edition): ProjectState {
 }
 
 export function selectTestItem(state: ProjectState, item: TestItemDefinition): ProjectState {
-  const existing = state.groupsByTestItem[item.id];
+  const storageId = dataFamilyId(item.id);
+  const existing = state.groupsByTestItem[storageId];
   const createDefault = (item.id === "family-annex-q1" || item.id === "family-mechanical-energy-fan-blades" || item.id === "family-insulation-requirements-5-4" || item.id === "family-transformer-construction" || item.id === "family-atx-formula" || item.id === "family-m4-drop" || item.id === "family-y43-tensile-elongation") && (!existing || existing.length === 0);
   const firstRun: MeasurementGroup | undefined = createDefault ? {
     id: uid(), name: "Test Run 1", sortOrder: 0,
@@ -38,7 +39,7 @@ export function selectTestItem(state: ProjectState, item: TestItemDefinition): P
     ...state,
     activeTestItemId: item.id,
     activeGroupId: existing?.find((group) => !group.voidedAt)?.id ?? firstRun?.id,
-    groupsByTestItem: firstRun ? { ...state.groupsByTestItem, [item.id]: [firstRun] } : state.groupsByTestItem,
+    groupsByTestItem: firstRun ? { ...state.groupsByTestItem, [storageId]: [firstRun] } : state.groupsByTestItem,
   };
   return firstRun ? audit(selected, "group.created", firstRun.id, `${item.code}：建立預設 Test Run 1`) : selected;
 }
@@ -95,7 +96,7 @@ export function App() {
   }
 
   const activeItem = TEST_CATALOG.find((item) => item.id === project.activeTestItemId) ?? TEST_CATALOG.find((item) => project.selectedTestItemIds.includes(item.id));
-  const groups = activeItem ? project.groupsByTestItem[activeItem.id] ?? [] : [];
+  const groups = activeItem ? project.groupsByTestItem[dataFamilyId(activeItem.id)] ?? [] : [];
   const activeGroup = groups.find((group) => group.id === project.activeGroupId && !group.voidedAt) ?? groups.find((group) => !group.voidedAt);
 
   return (
@@ -183,7 +184,7 @@ export function GroupSidebar({ project, activeItemId, groups, update }: { projec
       document.removeEventListener("keydown", closeMenusOnEscape);
     };
   }, []);
-  function replace(next: MeasurementGroup[], action: string, entityId: string, detail: string) { if (!activeItemId) return; update((state) => audit({ ...state, groupsByTestItem: { ...state.groupsByTestItem, [activeItemId]: next }, activeGroupId: state.activeGroupId ?? next.find((g) => !g.voidedAt)?.id }, action, entityId, detail)); }
+  function replace(next: MeasurementGroup[], action: string, entityId: string, detail: string) { if (!activeItemId) return; update((state) => audit({ ...state, groupsByTestItem: { ...state.groupsByTestItem, [dataFamilyId(activeItemId)]: next }, activeGroupId: state.activeGroupId ?? next.find((g) => !g.voidedAt)?.id }, action, entityId, detail)); }
   function add() { if (!activeItemId) return; const createInitialRows = TEMPLATE_REGISTRY[activeItemId]?.createInitialRows ?? (() => [{ id: uid(), sequence: 1, torqueNm: "", note: "" }]); const created = Array.from({ length: Math.max(1, Math.min(50, count)) }, (_, index) => ({ id: uid(), name: `${activeItem?.groupLabel ?? "資料組"} ${active.length + index + 1}`, sortOrder: active.length + index, rows: createInitialRows() })); replace([...groups, ...created], "group.created", created[0].id, `新增 ${created.length} 組`); update((state) => ({ ...state, activeGroupId: created[0].id })); }
   function rename(group: MeasurementGroup) { const value = prompt("資料組名稱", group.name)?.trim(); if (value) replace(groups.map((g) => g.id === group.id ? { ...g, name: value } : g), "group.renamed", group.id, `${group.name} → ${value}`); }
   function duplicate(group: MeasurementGroup) { const copy = duplicateMeasurementGroup(group, `${group.name} 副本`, active.length); replace([...groups, copy], "group.duplicated", copy.id, `複製自 ${group.id}`); update((state) => ({ ...state, activeGroupId: copy.id })); }

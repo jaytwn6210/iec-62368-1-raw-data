@@ -35,6 +35,22 @@ describe("Annex Q.1 selection", () => {
   });
 });
 
+describe("Annex G.15 shared Test Runs", () => {
+  it("uses the same saved group when switching between E2 and E3/E4 clauses", () => {
+    const e2 = getTestItemDefinition("family-tubing-compatibility-e2")!;
+    const e34 = getTestItemDefinition("family-tubing-compatibility")!;
+    const run = { id: "g15-run", name: "Model A", sortOrder: 0, rows: [], g15ManufacturerModel: "Model A" };
+    const project = { ...previewProject(), selectedEditions: ["2", "3", "4"] as ("2" | "3" | "4")[],
+      selectedTestItemIds: [e2.id, e34.id], groupsByTestItem: { "family-tubing-compatibility": [run] } };
+    const selectedE2 = selectTestItem(project, e2);
+    const selectedE34 = selectTestItem(selectedE2, e34);
+    expect(selectedE2.activeGroupId).toBe(run.id);
+    expect(selectedE34.activeGroupId).toBe(run.id);
+    expect(selectedE34.groupsByTestItem["family-tubing-compatibility"]).toBe(selectedE2.groupsByTestItem["family-tubing-compatibility"]);
+    expect(selectedE34.groupsByTestItem["family-tubing-compatibility-e2"]).toBeUndefined();
+  });
+});
+
 describe("Annex M.4.4 Test Run label", () => {
   it("uses Type in the sidebar and falls back to the Test Run name when Type is blank", () => {
     const project = previewProject();
