@@ -6,10 +6,14 @@ import { calculateRackMounting, emptyRackMountingData, formatRackKg, RACK_MOUNTI
 describe("8.11 rack mounting", () => {
   it("uses exact decimal inputs, selects the larger option, and caps only E3/E4", () => {
     const e2 = calculateRackMounting("100", "2", "12", "2026-01-01")!;
-    expect(e2).toMatchObject({ option1Kg: "83.7", option2Kg: "54.1", selectedKg: "83.7", suggestedAdditionalForceKg: "-16.3", ruleVersion: "rack-811-e2-v1" });
+    expect(e2).toMatchObject({ option1Kg: "83.7", option2Kg: "54.1", selectedOption: 1, selectedKg: "83.7", suggestedAdditionalForceKg: "-16.3", ruleVersion: "rack-811-e2-v1" });
     const e3 = calculateRackMounting("100", "3")!;
+    expect(e3.selectedOption).toBe(3);
     expect(e3.selectedKg).toBe("81.7");
     expect(e3.suggestedAdditionalForceKg).toBe("-18.3");
+    expect(calculateRackMounting("34", "2")?.selectedOption).toBe(2);
+    expect(calculateRackMounting("34", "4")?.selectedOption).toBe(2);
+    expect(calculateRackMounting("96", "3")?.selectedOption).toBe(1);
     expect(calculateRackMounting("2.27", "2")?.option1Kg).toBe("34.835");
     expect(formatRackKg("1.25")).toBe("1.3");
     expect(formatRackKg("-1.25")).toBe("-1.3");

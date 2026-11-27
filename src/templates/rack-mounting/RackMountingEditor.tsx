@@ -48,9 +48,9 @@ export function RackMountingEditor(props: TemplateEditorProps) {
       <section className="rack-data-card" aria-labelledby="rack-options-heading">
         <div className="rack-card-heading"><span className="rack-step">02</span><div><h3 id="rack-options-heading">施力選項</h3><p>依設備重量計算，採用第 1、2 選項中較大的數值{edition === "2" ? "。" : "，最高 81.7 kg。"}</p></div></div>
         <div className={`rack-options-grid${edition === "2" ? "" : " three-options"}`}>
-          <CalculatedRow number="01" label="第1選項 - 50% weight of SRME plus 330 N:" value={calculated?.option1Kg} />
-          <CalculatedRow number="02" label="第2選項 - 150% weight of SRME or 530N (whichever is less):" value={calculated?.option2Kg} />
-          {edition !== "2" && <CalculatedRow number="03" label="第3選項 - 800 N (81.7 kg):" value="81.7" />}
+          <CalculatedRow number="01" label="第1選項 - 50% weight of SRME plus 330 N:" value={calculated?.option1Kg} selected={calculated?.selectedOption === 1} />
+          <CalculatedRow number="02" label="第2選項 - 150% weight of SRME or 530N (whichever is less):" value={calculated?.option2Kg} selected={calculated?.selectedOption === 2} />
+          {edition !== "2" && <CalculatedRow number="03" label="第3選項 - 800 N (81.7 kg):" value="81.7" selected={calculated?.selectedOption === 3} />}
         </div>
       </section>
       <section className="rack-data-card rack-decision-card" aria-labelledby="rack-decision-heading">
@@ -65,9 +65,9 @@ export function RackMountingEditor(props: TemplateEditorProps) {
   </div>;
 }
 
-function CalculatedRow({ number, label, value, emphasized = false }: { number?: string; label: string; value: string | undefined; emphasized?: boolean }) {
-  return <div className={`rack-value-card${emphasized ? " emphasized" : ""}`}>
-    <div className="rack-value-card-top">{number && <span className="rack-option-number">選項 {number}</span>}<span className="rack-calculated-tag">計算值</span></div>
+function CalculatedRow({ number, label, value, emphasized = false, selected = false }: { number?: string; label: string; value: string | undefined; emphasized?: boolean; selected?: boolean }) {
+  return <div className={`rack-value-card${emphasized ? " emphasized" : ""}${selected ? " selected" : ""}`} data-selected={selected ? "true" : undefined}>
+    <div className="rack-value-card-top">{number && <span className="rack-option-number">選項 {number}</span>}<span className={selected ? "rack-selected-tag" : "rack-calculated-tag"}>{selected ? "✓ 已選定" : "計算值"}</span></div>
     <span className="rack-value-label">{label}</span>
     <output aria-label={label}><DisplayKg value={value} /></output>
   </div>;

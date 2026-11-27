@@ -37,11 +37,13 @@ export function calculateRackMounting(weightKg: string, edition: Edition, actual
   const option2Units = weight.coefficient * 15n < 541n * constantScale ? weight.coefficient * 15n : 541n * constantScale;
   const larger = option1Units > option2Units ? option1Units : option2Units;
   const selectedUnits = edition === "2" ? larger : larger < 817n * constantScale ? larger : 817n * constantScale;
+  const selectedOption = edition !== "2" && larger > 817n * constantScale ? 3 : option1Units >= option2Units ? 1 : 2;
   return {
     ruleVersion: edition === "2" ? "rack-811-e2-v1" : "rack-811-e34-v1",
     inputSnapshot: { weightKg, actualAdditionalForceKg }, generatedAt,
     option1Kg: decimalString(option1Units, scale),
     option2Kg: decimalString(option2Units, scale),
+    selectedOption,
     selectedKg: decimalString(selectedUnits, scale),
     suggestedAdditionalForceKg: decimalString(selectedUnits - weightUnits, scale),
   };

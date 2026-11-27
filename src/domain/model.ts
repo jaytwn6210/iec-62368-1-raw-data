@@ -150,6 +150,7 @@ export interface RackMountingResult {
   generatedAt: string;
   option1Kg: string;
   option2Kg: string;
+  selectedOption?: 1 | 2 | 3;
   selectedKg: string;
   suggestedAdditionalForceKg: string;
 }
