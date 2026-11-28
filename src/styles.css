@@ -436,14 +436,14 @@ button { cursor: pointer; }
 .rack-editions button { min-width: 42px; border: 0; border-radius: 2px; background: transparent; color: #29352f; padding: 5px 9px; font-size: 12px; }
 .rack-editions button.active { background: #d9d9d9; font-weight: 700; }
 .rack-editor { max-width: 1120px; }
-.rack-editor-title { margin-bottom: 20px; gap: 16px; }
+.rack-editor-title { margin-bottom: 12px; gap: 16px; }
 .rack-editor .rack-editions { border-color: #d4dfd9; border-radius: 9px; padding: 4px; box-shadow: 0 1px 3px rgba(19, 57, 42, .04); }
 .rack-editor .rack-editions button { min-width: 48px; min-height: 36px; border-radius: 6px; font-weight: 600; transition: background .18s ease, color .18s ease; }
 .rack-editor .rack-editions button:hover { background: #eaf4ee; }
 .rack-editor .rack-editions button.active { background: var(--green); color: white; }
 .rack-editor .rack-editions button:focus-visible { outline: 3px solid #80b89e; outline-offset: 2px; }
-.rack-data-layout { display: grid; grid-template-columns: minmax(270px, 1fr) minmax(0, 2fr); gap: 14px; }
-.rack-data-card { min-width: 0; padding: 18px 20px 20px; border: 1px solid #dce6df; border-radius: 14px; background: white; box-shadow: 0 5px 18px rgba(28, 59, 43, .045); }
+.rack-data-layout { display: grid; grid-template-columns: minmax(270px, 1fr) minmax(0, 2fr); gap: 12px; }
+.rack-data-card { min-width: 0; padding: 16px 20px; border: 1px solid #dce6df; border-radius: 14px; background: white; box-shadow: 0 5px 18px rgba(28, 59, 43, .045); }
 .rack-card-heading { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
 .rack-step { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: #e8f4ed; color: var(--green); font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .rack-card-heading h3 { margin: 1px 0 3px; color: #19382a; font-size: 17px; line-height: 1.35; }
@@ -480,7 +480,7 @@ button { cursor: pointer; }
 .rack-decision-card .rack-value-card:last-child .rack-value-label, .rack-decision-card .rack-value-card:last-child output, .rack-decision-card .rack-value-card:last-child .rack-calculated-tag { color: white; }
 .rack-criteria { grid-column: 1 / -1; display: flex; align-items: flex-start; gap: 12px; padding: 11px 15px; border: 1px solid #dce6df; border-left: 4px solid var(--green); border-radius: 8px; background: white; color: #405248; font-size: 12px; line-height: 1.5; }
 .rack-criteria strong { flex: none; color: var(--green); }
-.rack-data-footnote { display: flex; flex-wrap: wrap; gap: 4px; margin: 16px 2px 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+.rack-data-footnote { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 2px 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
 .rack-data-footnote strong { color: #875014; font-weight: 650; }
 @media (max-width: 1250px) { .rack-data-layout { grid-template-columns: 1fr; } .rack-decision-card, .rack-criteria { grid-column: auto; } }
 @media (max-width: 1150px) { .rack-options-grid, .rack-options-grid.three-options, .rack-decision-grid { grid-template-columns: 1fr; } }
