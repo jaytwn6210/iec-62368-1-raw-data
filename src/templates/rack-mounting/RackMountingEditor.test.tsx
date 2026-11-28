@@ -56,10 +56,10 @@ describe("8.11 test data fields", () => {
     const values = Array.from(container.querySelectorAll("output"), (output) => output.textContent);
     expect(values).toEqual(["83.7 kg", "104.1 kg", "104.1 kg", "105 kg"]);
     expect(container.textContent).not.toContain("第3選項");
-    expect(container.querySelector('input[aria-label="Actual additional force (Kg)"]')).toBeNull();
+    expect(container.querySelector('input[aria-label="Actual additional force (kg)"]')).toBeNull();
     expect(container.querySelector(".rack-options-grid [data-selected='true']")?.textContent).toContain("第2選項");
     expect(container.querySelectorAll(".rack-options-grid [data-selected='true']")).toHaveLength(1);
-    expect(container.querySelector(".rack-formula-reference")?.textContent).toBe("Formula: 330 N = 33.7 Kg; 530 N = 54.1 Kg");
+    expect(container.querySelector(".rack-formula-reference")?.textContent).toBe("Formula: 330 N = 33.7 kg; 530 N = 54.1 kg");
     expect(container.querySelector(".rack-criteria")?.textContent).toContain("E2：滑軌額外施力 = max(0.5 × W + 33.7 kg，0.5 × W + min(W，54.1 kg))");
   });
 
@@ -67,7 +67,8 @@ describe("8.11 test data fields", () => {
     const container = dataFor(edition);
     const values = Array.from(container.querySelectorAll("output"), (output) => output.textContent);
     expect(values).toEqual(["83.7 kg", "104.1 kg", "81.7 kg", "81.7 kg", "82 kg"]);
-    expect(container.querySelector<HTMLInputElement>('input[aria-label="Weight of equipment (Kg)"]')?.readOnly).toBe(false);
+    expect(container.querySelector<HTMLInputElement>('input[aria-label="Weight of equipment (kg)"]')?.readOnly).toBe(false);
+    expect(container.querySelector(".rack-formula-reference")?.textContent).toBe("Formula: 330 N = 33.7 kg; 530 N = 54.1 kg; 800 N = 81.7 kg");
     expect(container.textContent).toContain("任一版本修改，E2／E3／E4 同步更新");
     expect(container.querySelector(".rack-options-grid [data-selected='true']")?.textContent).toContain("第3選項");
     expect(container.querySelector(".rack-criteria")?.textContent).toContain("E3／E4：建議額外施力 = min(max(0.5 × W + 33.7 kg，0.5 × W + min(W，54.1 kg))，81.7 kg)");
@@ -95,11 +96,11 @@ describe("8.11 test data fields", () => {
       update={(fn) => { project = fn(project); view.rerender(editor(edition)); }}
     />;
     view = render(editor("3"));
-    fireEvent.change(within(view.container).getByRole("textbox", { name: "Weight of equipment (Kg)" }), { target: { value: "80" } });
+    fireEvent.change(within(view.container).getByRole("textbox", { name: "Weight of equipment (kg)" }), { target: { value: "80" } });
     expect(project.groupsByTestItem["family-rack-mounting"][0].rackMounting).toMatchObject({ weightKgE2: "80", weightKgE34: "80" });
     view.rerender(editor("2"));
-    expect(within(view.container).getByRole("textbox", { name: "Weight of equipment (Kg)" }).getAttribute("value")).toBe("80");
+    expect(within(view.container).getByRole("textbox", { name: "Weight of equipment (kg)" }).getAttribute("value")).toBe("80");
     view.rerender(editor("4"));
-    expect(within(view.container).getByRole("textbox", { name: "Weight of equipment (Kg)" }).getAttribute("value")).toBe("80");
+    expect(within(view.container).getByRole("textbox", { name: "Weight of equipment (kg)" }).getAttribute("value")).toBe("80");
   });
 });

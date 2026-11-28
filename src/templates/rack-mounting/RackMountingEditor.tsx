@@ -41,7 +41,7 @@ export function RackMountingEditor(props: TemplateEditorProps) {
     <SequentialInputGroup className="rack-data-layout">
       <section className="rack-data-card rack-weight-card" aria-labelledby="rack-weight-heading">
         <div className="rack-card-heading"><span className="rack-step">01</span><div><h3 id="rack-weight-heading">設備重量</h3><p>任一版本修改，E2／E3／E4 同步更新。</p></div></div>
-        <label className="rack-weight-field"><span>Weight of equipment (Kg):</span><div className="rack-input-with-unit"><SequentialInput aria-label="Weight of equipment (Kg)" aria-invalid={Boolean(weight.trim() && !isValidRackWeight(weight))} inputMode="decimal" value={weight} isValidForAutoAdvance={isValidRackWeight} onChange={(event) => change(event.target.value)} /><span>kg</span></div></label>
+        <label className="rack-weight-field"><span>Weight of equipment (kg):</span><div className="rack-input-with-unit"><SequentialInput aria-label="Weight of equipment (kg)" aria-invalid={Boolean(weight.trim() && !isValidRackWeight(weight))} inputMode="decimal" value={weight} isValidForAutoAdvance={isValidRackWeight} onChange={(event) => change(event.target.value)} /><span>kg</span></div></label>
         {weight.trim() && !isValidRackWeight(weight) && <p className="rack-field-error" role="alert">請輸入大於 0 的有效重量。</p>}
       </section>
       <section className="rack-data-card" aria-labelledby="rack-options-heading">
@@ -51,7 +51,7 @@ export function RackMountingEditor(props: TemplateEditorProps) {
           <CalculatedRow number="02" label="第2選項 - 50% weight of SRME plus the lesser of SRME weight or 530 N:" value={calculated?.option2Kg} selected={calculated?.selectedOption === 2} />
           {edition !== "2" && <CalculatedRow number="03" label="第3選項 - 800 N (81.7 kg):" value="81.7" selected={calculated?.selectedOption === 3} />}
         </div>
-        <p className="rack-formula-reference"><strong>Formula:</strong> 330 N = 33.7 Kg; 530 N = 54.1 Kg</p>
+        <p className="rack-formula-reference"><strong>Formula:</strong> 330 N = 33.7 kg; 530 N = 54.1 kg{edition !== "2" && "; 800 N = 81.7 kg"}</p>
       </section>
       <section className="rack-data-card rack-decision-card" aria-labelledby="rack-decision-heading">
         <div className="rack-card-heading"><span className="rack-step">03</span><div><h3 id="rack-decision-heading">計算建議</h3><p>額外施力等於第 1、2 選項中的較大值{edition === "2" ? "。" : "，最高 81.7 kg。"}</p></div></div>
@@ -98,7 +98,7 @@ export function RackMountingResults(props: TemplateEditorProps) {
       <colgroup><col className="rack-col-label" /><col className="rack-col-middle" /><col className="rack-col-value" /><col className="rack-col-verdict" /></colgroup>
       <tbody>
         <tr><th colSpan={4} className="rack-heading">Downward force test</th></tr>
-        <tr><th className="rack-shaded">Weight of equipment (Kg):</th><td colSpan={2} className="rack-weight-value"><DisplayKg value={isValidRackWeight(weight) ? weight : undefined} /></td><th rowSpan={3} className="rack-shaded rack-verdict-heading">Verdict*</th></tr>
+        <tr><th className="rack-shaded">Weight of equipment (kg):</th><td colSpan={2} className="rack-weight-value"><DisplayKg value={isValidRackWeight(weight) ? weight : undefined} /></td><th rowSpan={3} className="rack-shaded rack-verdict-heading">Verdict*</th></tr>
         <tr><td colSpan={3} className="rack-calculation">
           <p>Calculate additional force applied downwards through the center of gravity for 1 min.</p>
           <p><strong>(Whichever is greater{edition === "2" ? "" : ", but not more than 800N"})</strong></p>
