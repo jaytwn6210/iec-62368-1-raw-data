@@ -57,6 +57,8 @@ describe("8.11 test data fields", () => {
     expect(container.querySelector('input[aria-label="Actual additional force (Kg)"]')).toBeNull();
     expect(container.querySelector(".rack-options-grid [data-selected='true']")?.textContent).toContain("第2選項");
     expect(container.querySelectorAll(".rack-options-grid [data-selected='true']")).toHaveLength(1);
+    expect(container.querySelector(".rack-formula-reference")?.textContent).toBe("Formula: 330 N = 33.7 Kg; 530 N = 54.1 Kg");
+    expect(container.querySelector(".rack-criteria")?.textContent).toContain("E2：滑軌額外施力 = max(0.5 × W + 33.7 kg，0.5 × W + min(W，54.1 kg))");
   });
 
   it.each(["3", "4"] as Edition[])("shows E%s's 800 N cap on the test data page", (edition) => {
@@ -65,6 +67,7 @@ describe("8.11 test data fields", () => {
     expect(values).toEqual(["83.7 kg", "54.1 kg", "81.7 kg", "81.7 kg", "-18.3 kg"]);
     expect(container.querySelector<HTMLInputElement>('input[aria-label="Weight of equipment (Kg)"]')?.readOnly).toBe(true);
     expect(container.querySelector(".rack-options-grid [data-selected='true']")?.textContent).toContain("第3選項");
+    expect(container.querySelector(".rack-criteria")?.textContent).toContain("E3／E4：選定值 = min(max(");
   });
 
   it("keeps calculated fields blank until weight is valid", () => {

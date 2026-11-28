@@ -52,6 +52,7 @@ export function RackMountingEditor(props: TemplateEditorProps) {
           <CalculatedRow number="02" label={edition === "2" ? "第2選項 - 50% weight of SRME plus the lesser of SRME weight or 530 N:" : "第2選項 - 150% weight of SRME or 530N (whichever is less):"} value={calculated?.option2Kg} selected={calculated?.selectedOption === 2} />
           {edition !== "2" && <CalculatedRow number="03" label="第3選項 - 800 N (81.7 kg):" value="81.7" selected={calculated?.selectedOption === 3} />}
         </div>
+        <p className="rack-formula-reference"><strong>Formula:</strong> 330 N = 33.7 Kg; 530 N = 54.1 Kg</p>
       </section>
       <section className="rack-data-card rack-decision-card" aria-labelledby="rack-decision-heading">
         <div className="rack-card-heading"><span className="rack-step">03</span><div><h3 id="rack-decision-heading">計算建議</h3><p>{edition === "2" ? "額外施力等於第 1、2 選項中的較大值。" : "依選定值扣除設備重量。"}</p></div></div>
@@ -60,6 +61,12 @@ export function RackMountingEditor(props: TemplateEditorProps) {
           <CalculatedRow label="建議額外施力:" value={calculated?.suggestedAdditionalForceKg} emphasized />
         </div>
       </section>
+      <aside className="rack-criteria" aria-label="判定條件">
+        <strong>判定條件</strong>
+        <span>{edition === "2"
+          ? "E2：滑軌額外施力 = max(0.5 × W + 33.7 kg，0.5 × W + min(W，54.1 kg))。"
+          : "E3／E4：選定值 = min(max(0.5 × W + 33.7 kg，min(1.5 × W，54.1 kg))，81.7 kg)；建議額外施力 = 選定值 − W。"} W 為設備重量。</span>
+      </aside>
     </SequentialInputGroup>
     <p className="rack-data-footnote">E2 設備重量輸入後連動至 E3／E4。結果以完整精度計算，畫面顯示至小數第一位。<strong>demo・不可用於合規判定</strong></p>
   </div>;
