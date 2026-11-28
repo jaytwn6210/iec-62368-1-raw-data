@@ -102,7 +102,7 @@ export function RackMountingResults(props: TemplateEditorProps) {
       <colgroup><col /><col /><col /><col /></colgroup>
       <tbody>
         <tr><th colSpan={4} className="rack-heading">Downward force test</th></tr>
-        <tr><th className="rack-shaded">Weight of equipment (kg):</th><td colSpan={3} className="rack-result-value">{isValidRackWeight(weight) ? formatRackKg(weight) : ""}</td></tr>
+        <tr><th className="rack-shaded">Weight of equipment (kg):</th><td colSpan={3} className="rack-result-value">{weight}</td></tr>
         <tr><th colSpan={4} className="rack-shaded rack-calculation-heading">
           <p>Calculate additional force applied downwards through the center of gravity for 1 min.</p>
           <p>(Whichever is greater{e2 ? "" : ", but not more than 800N"})</p>

@@ -57,6 +57,15 @@ describe("8.11 result table", () => {
     expect(rows[3].querySelector("td")?.textContent).toBe("");
     expect(rows[4].querySelector("td")?.textContent).toBe("");
   });
+
+  it.each(["2", "3", "4"] as Edition[])("shows E%s equipment weight exactly as entered", (edition) => {
+    const rows = within(resultFor(edition, "56.200")).getAllByRole("row");
+    expect(rows[1].querySelector("td")?.textContent).toBe("56.200");
+    expect(rows[3].querySelector("td")?.textContent).toBe("61.8");
+    const incompleteRows = within(resultFor(edition, "56.")).getAllByRole("row");
+    expect(incompleteRows[1].querySelector("td")?.textContent).toBe("56.");
+    expect(incompleteRows[3].querySelector("td")?.textContent).toBe("");
+  });
 });
 
 describe("8.11 test data fields", () => {
