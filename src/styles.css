@@ -503,8 +503,4 @@ button { cursor: pointer; }
 .rack-result-table .rack-calculation-heading p + p { margin-top: 4px; }
 .rack-result-table .rack-option-label { text-align: right; }
 .rack-result-table .rack-result-value { font-variant-numeric: tabular-nums; }
-.rack-comparison-table .rack-comparison-label-col { width: 320px; }
-.rack-comparison-table .rack-run-heading { background: #eef5f0; font-weight: 700; }
-.rack-comparison-table .rack-run-heading.active { background: #d7ebdd; color: #155b45; }
-.rack-comparison-table .rack-comparison-option-label { text-align: right; }
 .rack-value { white-space: nowrap; font-variant-numeric: tabular-nums; }

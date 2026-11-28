@@ -67,31 +67,37 @@ describe("8.11 result table", () => {
     expect(incompleteRows[3].querySelector("td")?.textContent).toBe("");
   });
 
-  it("adds a result column for each active TEST RUN and keeps its own values", () => {
+  it("appends each active TEST RUN as another row block in the same four-column table", () => {
     const first: MeasurementGroup = { id: uid(), name: "Test Run 1", sortOrder: 0, rows: [], rackMounting: { weightKgE2: "100", weightKgE34: "100", actualAdditionalForceKgE2: "", actualAdditionalForceKgE34: "" } };
     const second: MeasurementGroup = { id: uid(), name: "Test Run 2", sortOrder: 1, rows: [], rackMounting: { weightKgE2: "50.00", weightKgE34: "50.00", actualAdditionalForceKgE2: "", actualAdditionalForceKgE34: "" } };
     const third: MeasurementGroup = { id: uid(), name: "Test Run 3", sortOrder: 2, rows: [] };
     const editor = (groups: MeasurementGroup[], edition: Edition = "2") => <RackMountingResults group={first} groups={groups} activeItemId="family-rack-mounting" update={vi.fn()} selectedEditions={["2", "3", "4"]} activeEdition={edition} onEditionChange={vi.fn()} />;
     const view = render(editor([first, second]));
-    let rows = within(view.getByRole("table")).getAllByRole("row");
-    expect(rows[1].querySelectorAll("th")).toHaveLength(3);
-    expect(rows[1].textContent).toContain("Test Run 1");
-    expect(rows[1].textContent).toContain("Test Run 2");
-    expect(Array.from(rows[2].querySelectorAll("td"), (cell) => cell.textContent)).toEqual(["100", "50.00"]);
-    expect(Array.from(rows[5].querySelectorAll("td"), (cell) => cell.textContent)).toEqual(["104.1", "75.0"]);
+    const table = view.getByRole("table");
+    let rows = within(table).getAllByRole("row");
+    expect(table.querySelectorAll("col")).toHaveLength(4);
+    expect(rows).toHaveLength(11);
+    expect(rows[0].textContent).toBe("Downward force test");
+    expect(rows[1].querySelector("td")?.textContent).toBe("100");
+    expect(rows[6].querySelector("td")?.textContent).toBe("50.00");
+    expect(rows[4].querySelector("td")?.textContent).toBe("104.1");
+    expect(rows[9].querySelector("td")?.textContent).toBe("75.0");
+    expect(rows[6].getAttribute("aria-label")).toContain("Test Run 2");
 
     view.rerender(editor([first, second, third]));
-    rows = within(view.getByRole("table")).getAllByRole("row");
-    expect(rows[1].querySelectorAll("th")).toHaveLength(4);
-    expect(rows[1].textContent).toContain("Test Run 3");
-    expect(Array.from(rows[2].querySelectorAll("td"), (cell) => cell.textContent)).toEqual(["100", "50.00", ""]);
-    expect(Array.from(rows[5].querySelectorAll("td"), (cell) => cell.textContent)).toEqual(["104.1", "75.0", ""]);
+    rows = within(table).getAllByRole("row");
+    expect(rows).toHaveLength(16);
+    expect(rows[11].querySelector("td")?.textContent).toBe("");
+    expect(rows[13].querySelector("td")?.textContent).toBe("");
 
     view.rerender(editor([third, { ...second, voidedAt: "2026-01-01" }, first], "3"));
-    rows = within(view.getByRole("table")).getAllByRole("row");
-    expect(rows[1].textContent).not.toContain("Test Run 2");
-    expect(Array.from(rows[2].querySelectorAll("td"), (cell) => cell.textContent)).toEqual(["100", ""]);
-    expect(Array.from(rows[6].querySelectorAll("td"), (cell) => cell.textContent)).toEqual(["81.7", "81.7"]);
+    rows = within(table).getAllByRole("row");
+    expect(rows).toHaveLength(13);
+    expect(rows[1].querySelector("td")?.textContent).toBe("100");
+    expect(rows[7].querySelector("td")?.textContent).toBe("");
+    expect(rows[5].querySelector("td")?.textContent).toBe("81.7");
+    expect(rows[11].querySelector("td")?.textContent).toBe("81.7");
+    expect(table.querySelector('[aria-label^="Test Run 2"]')).toBeNull();
   });
 });
 
