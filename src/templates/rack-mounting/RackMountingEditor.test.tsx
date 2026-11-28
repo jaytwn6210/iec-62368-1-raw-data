@@ -66,6 +66,33 @@ describe("8.11 result table", () => {
     expect(incompleteRows[1].querySelector("td")?.textContent).toBe("56.");
     expect(incompleteRows[3].querySelector("td")?.textContent).toBe("");
   });
+
+  it("adds a result column for each active TEST RUN and keeps its own values", () => {
+    const first: MeasurementGroup = { id: uid(), name: "Test Run 1", sortOrder: 0, rows: [], rackMounting: { weightKgE2: "100", weightKgE34: "100", actualAdditionalForceKgE2: "", actualAdditionalForceKgE34: "" } };
+    const second: MeasurementGroup = { id: uid(), name: "Test Run 2", sortOrder: 1, rows: [], rackMounting: { weightKgE2: "50.00", weightKgE34: "50.00", actualAdditionalForceKgE2: "", actualAdditionalForceKgE34: "" } };
+    const third: MeasurementGroup = { id: uid(), name: "Test Run 3", sortOrder: 2, rows: [] };
+    const editor = (groups: MeasurementGroup[], edition: Edition = "2") => <RackMountingResults group={first} groups={groups} activeItemId="family-rack-mounting" update={vi.fn()} selectedEditions={["2", "3", "4"]} activeEdition={edition} onEditionChange={vi.fn()} />;
+    const view = render(editor([first, second]));
+    let rows = within(view.getByRole("table")).getAllByRole("row");
+    expect(rows[1].querySelectorAll("th")).toHaveLength(3);
+    expect(rows[1].textContent).toContain("Test Run 1");
+    expect(rows[1].textContent).toContain("Test Run 2");
+    expect(Array.from(rows[2].querySelectorAll("td"), (cell) => cell.textContent)).toEqual(["100", "50.00"]);
+    expect(Array.from(rows[5].querySelectorAll("td"), (cell) => cell.textContent)).toEqual(["104.1", "75.0"]);
+
+    view.rerender(editor([first, second, third]));
+    rows = within(view.getByRole("table")).getAllByRole("row");
+    expect(rows[1].querySelectorAll("th")).toHaveLength(4);
+    expect(rows[1].textContent).toContain("Test Run 3");
+    expect(Array.from(rows[2].querySelectorAll("td"), (cell) => cell.textContent)).toEqual(["100", "50.00", ""]);
+    expect(Array.from(rows[5].querySelectorAll("td"), (cell) => cell.textContent)).toEqual(["104.1", "75.0", ""]);
+
+    view.rerender(editor([third, { ...second, voidedAt: "2026-01-01" }, first], "3"));
+    rows = within(view.getByRole("table")).getAllByRole("row");
+    expect(rows[1].textContent).not.toContain("Test Run 2");
+    expect(Array.from(rows[2].querySelectorAll("td"), (cell) => cell.textContent)).toEqual(["100", ""]);
+    expect(Array.from(rows[6].querySelectorAll("td"), (cell) => cell.textContent)).toEqual(["81.7", "81.7"]);
+  });
 });
 
 describe("8.11 test data fields", () => {
