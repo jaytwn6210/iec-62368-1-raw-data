@@ -22,23 +22,24 @@ describe("8.11 result table", () => {
     expect(rows).toHaveLength(4);
     expect(rows[0].querySelector("th")?.colSpan).toBe(4);
     expect(rows[1].querySelector("td")?.colSpan).toBe(2);
-    expect(rows[1].querySelectorAll("th")[1].rowSpan).toBe(3);
-    expect(within(table).getByText("建議額外施力:")).toBeTruthy();
+    expect(rows[1].querySelectorAll("th")[1].rowSpan).toBe(2);
+    expect(rows[3].querySelector("th")?.colSpan).toBe(2);
+    expect(rows[3].querySelectorAll("td")).toHaveLength(2);
+    expect(within(table).getByText("Actual additional force applied downwards through the center of gravity for 1 min (kg):")).toBeTruthy();
     expect(table.textContent).toContain("83.7 kg");
     expect(table.textContent).toContain("104.1 kg");
-    expect(table.textContent).toContain("105 kg");
+    expect(rows[3].querySelectorAll("td")[0].textContent).toBe("");
+    expect(rows[3].querySelectorAll("td")[1].textContent).toBe("");
     expect(table.textContent).toContain("50% weight of SRME plus the lesser of SRME weight or 530 N");
     expect(table.textContent).not.toContain("800N");
-    expect(table.textContent).not.toContain("Actual additional force");
   });
 
   it("shows E3/E4's 800 N line and capped suggested force", () => {
     const table = resultFor("3");
     expect(table.textContent).toContain("800N");
     expect(table.textContent).toContain("81.7 kg");
-    expect(table.textContent).toContain("82 kg");
+    expect(within(table).getAllByRole("row")[3].querySelectorAll("td")[1].textContent).toBe("-");
     expect(table.textContent).toContain("104.1 kg");
-    expect(table.textContent).not.toContain("Actual additional force");
   });
 });
 

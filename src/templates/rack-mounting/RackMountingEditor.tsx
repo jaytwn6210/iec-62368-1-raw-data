@@ -101,7 +101,7 @@ export function RackMountingResults(props: TemplateEditorProps) {
       <colgroup><col className="rack-col-label" /><col className="rack-col-middle" /><col className="rack-col-value" /><col className="rack-col-verdict" /></colgroup>
       <tbody>
         <tr><th colSpan={4} className="rack-heading">Downward force test</th></tr>
-        <tr><th className="rack-shaded">Weight of equipment (kg):</th><td colSpan={2} className="rack-weight-value"><DisplayKg value={isValidRackWeight(weight) ? weight : undefined} /></td><th rowSpan={3} className="rack-shaded rack-verdict-heading">Verdict*</th></tr>
+        <tr><th className="rack-shaded">Weight of equipment (kg):</th><td colSpan={2} className="rack-weight-value"><DisplayKg value={isValidRackWeight(weight) ? weight : undefined} /></td><th rowSpan={2} className="rack-shaded rack-verdict-heading">Verdict*</th></tr>
         <tr><td colSpan={3} className="rack-calculation">
           <p>Calculate additional force applied downwards through the center of gravity for 1 min.</p>
           <p><strong>(Whichever is greater{edition === "2" ? "" : ", but not more than 800N"})</strong></p>
@@ -109,7 +109,7 @@ export function RackMountingResults(props: TemplateEditorProps) {
           <div className="rack-option"><span>50% weight of SRME plus the lesser of SRME weight or 530 N:</span><DisplayKg value={calculated?.option2Kg} /></div>
           {edition !== "2" && <div className="rack-option"><span>800N</span><DisplayKg value="81.7" /></div>}
         </td></tr>
-        <tr><th colSpan={2}>建議額外施力:</th><td><DisplayKg value={calculated?.suggestedAdditionalForceKg} roundUpToInteger /></td></tr>
+        <tr><th colSpan={2}>Actual additional force applied downwards through the center of gravity for 1 min (kg):</th><td className="rack-actual-force-value" /><td className="rack-final-verdict">{edition === "2" ? "" : "-"}</td></tr>
       </tbody>
     </table></div>
   </div>;

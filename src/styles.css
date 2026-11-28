@@ -496,6 +496,7 @@ button { cursor: pointer; }
 .rack-result-table .rack-heading { font-weight: 700; }
 .rack-result-table .rack-verdict-heading { text-align: center; vertical-align: top; }
 .rack-result-table .rack-weight-value { text-align: center; }
+.rack-result-table .rack-actual-force-value, .rack-result-table .rack-final-verdict { text-align: center; }
 .rack-result-table .rack-calculation { padding-top: 10px; padding-bottom: 10px; }
 .rack-calculation p { margin: 0 0 4px; }
 .rack-option { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 4px 4px 2px 8px; }
