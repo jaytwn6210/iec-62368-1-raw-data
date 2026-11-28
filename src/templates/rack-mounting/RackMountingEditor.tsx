@@ -105,7 +105,7 @@ export function RackMountingResults(props: TemplateEditorProps) {
         <tr><th className="rack-shaded">Weight of equipment (kg):</th><td colSpan={3} className="rack-result-value">{weight}</td></tr>
         <tr><th colSpan={4} className="rack-shaded rack-calculation-heading">
           <p>Calculate additional force applied downwards through the center of gravity for 1 min.</p>
-          <p>(Whichever is greater{e2 ? "" : ", but not more than 800N"})</p>
+          <p>(Whichever is greater{e2 ? "" : ", but not more than 800 N"})</p>
         </th></tr>
         <tr><th colSpan={2} className="rack-shaded rack-option-label">50% weight of SRME plus 330 N: (kg)</th><td colSpan={2} className="rack-result-value">{calculated ? formatRackKg(calculated.option1Kg) : ""}</td></tr>
         <tr><th colSpan={2} className="rack-shaded rack-option-label">50% weight of SRME plus the lesser of SRME weight or 530 N: (kg)</th><td colSpan={2} className="rack-result-value">{calculated ? formatRackKg(calculated.option2Kg) : ""}</td></tr>

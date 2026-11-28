@@ -34,7 +34,7 @@ describe("8.11 result table", () => {
     expect(rows[4].querySelector("td")?.textContent).toBe("104.1");
     expect(rows[4].textContent).toContain("50% weight of SRME plus the lesser of SRME weight or 530 N");
     expect(table.textContent).not.toContain("Verdict");
-    expect(table.textContent).not.toContain("800N");
+    expect(table.textContent).not.toContain("800 N");
   });
 
   it.each(["3", "4"] as Edition[])("matches the revised E%s seven-row table and 800 N limit", (edition) => {
@@ -46,7 +46,7 @@ describe("8.11 result table", () => {
     expect(rows[5].querySelector("td")?.textContent).toBe("81.7");
     expect(rows[6].querySelector("th")?.colSpan).toBe(3);
     expect(rows[6].querySelector("td")?.textContent).toBe("");
-    expect(table.textContent).toContain("800N");
+    expect(rows[2].textContent).toContain("but not more than 800 N");
     expect(rows[4].querySelector("td")?.textContent).toBe("104.1");
     expect(table.textContent).not.toContain("Verdict");
   });
