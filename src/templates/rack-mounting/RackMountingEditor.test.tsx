@@ -80,6 +80,20 @@ describe("8.11 test data fields", () => {
     expect(container.querySelector(".rack-options-grid [data-selected='true']")).toBeNull();
   });
 
+  it("makes version switching explicit and activates the selected edition", () => {
+    const onEditionChange = vi.fn();
+    const group: MeasurementGroup = {
+      id: uid(), name: "Test Run 1", sortOrder: 0, rows: [],
+      rackMounting: { weightKgE2: "100", weightKgE34: "100", actualAdditionalForceKgE2: "", actualAdditionalForceKgE34: "" },
+    };
+    const view = render(<RackMountingEditor group={group} activeItemId="family-rack-mounting" update={vi.fn()} selectedEditions={["2", "3", "4"]} activeEdition="2" onEditionChange={onEditionChange} />);
+    expect(view.getByText("點選切換版本")).toBeTruthy();
+    expect(view.getByRole("group", { name: "切換測試版本" })).toBeTruthy();
+    expect(view.getByRole("button", { name: "切換至 E2" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(view.getByRole("button", { name: "切換至 E3" }));
+    expect(onEditionChange).toHaveBeenCalledWith("3");
+  });
+
   it("updates the weight shown in E2 and E4 after editing E3", () => {
     let project = newProject();
     project.selectedEditions = ["2", "3", "4"];

@@ -5,8 +5,11 @@ import { calculateRackMounting, emptyRackMountingData, formatRackKg, formatRackS
 import type { TemplateEditorProps } from "../types";
 
 function EditionSwitcher({ selectedEditions, edition, onEditionChange }: { selectedEditions: Edition[]; edition: Edition; onEditionChange?: (edition: Edition) => void }) {
-  return <div className="rack-editions" role="group" aria-label="IEC 版本">
-    {selectedEditions.map((candidate) => <button key={candidate} type="button" className={edition === candidate ? "active" : ""} aria-pressed={edition === candidate} onClick={() => onEditionChange?.(candidate)}>E{candidate}</button>)}
+  return <div className="rack-edition-switcher">
+    <span className="rack-edition-hint"><span aria-hidden="true">⇄</span> {selectedEditions.length > 1 ? "點選切換版本" : "目前版本"}</span>
+    <div className="rack-editions" role="group" aria-label="切換測試版本">
+      {selectedEditions.map((candidate) => <button key={candidate} type="button" className={edition === candidate ? "active" : ""} aria-label={`切換至 E${candidate}`} aria-pressed={edition === candidate} onClick={() => onEditionChange?.(candidate)}>E{candidate}</button>)}
+    </div>
   </div>;
 }
 
