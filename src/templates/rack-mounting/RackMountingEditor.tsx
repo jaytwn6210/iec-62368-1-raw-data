@@ -94,22 +94,23 @@ export function RackMountingResults(props: TemplateEditorProps) {
   const weight = edition === "2" ? data.weightKgE2 : data.weightKgE34;
   const actual = edition === "2" ? data.actualAdditionalForceKgE2 : data.actualAdditionalForceKgE34;
   const calculated = calculateRackMounting(weight, edition, actual);
+  const e2 = edition === "2";
 
   return <div className="rack-results">
     <div className="table-title"><div><h2>{group.name}</h2><p>8.11 Mounting means for rack mounted equipment</p></div><div className="rack-result-actions"><Badge tone="warning">demo・不可用於合規判定</Badge><EditionSwitcher selectedEditions={selectedEditions} edition={edition} onEditionChange={onEditionChange} /></div></div>
-    <div className="rack-table-scroll"><table className="rack-result-table" aria-label={`8.11 E${edition} Downward force test`}>
-      <colgroup><col className="rack-col-label" /><col className="rack-col-middle" /><col className="rack-col-value" /><col className="rack-col-verdict" /></colgroup>
+    <div className="rack-table-scroll"><table className={`rack-result-table ${e2 ? "rack-result-e2" : "rack-result-e34"}`} aria-label={`8.11 E${edition} Downward force test`}>
+      <colgroup><col /><col /><col /><col /></colgroup>
       <tbody>
         <tr><th colSpan={4} className="rack-heading">Downward force test</th></tr>
-        <tr><th className="rack-shaded">Weight of equipment (kg):</th><td colSpan={2} className="rack-weight-value"><DisplayKg value={isValidRackWeight(weight) ? weight : undefined} /></td><th rowSpan={2} className="rack-shaded rack-verdict-heading">Verdict*</th></tr>
-        <tr><td colSpan={3} className="rack-calculation">
+        <tr><th className="rack-shaded">Weight of equipment (kg):</th><td colSpan={3} className="rack-result-value">{isValidRackWeight(weight) ? formatRackKg(weight) : ""}</td></tr>
+        <tr><th colSpan={4} className="rack-shaded rack-calculation-heading">
           <p>Calculate additional force applied downwards through the center of gravity for 1 min.</p>
-          <p><strong>(Whichever is greater{edition === "2" ? "" : ", but not more than 800N"})</strong></p>
-          <div className="rack-option"><span>50% weight of SRME plus 330 N:</span><DisplayKg value={calculated?.option1Kg} /></div>
-          <div className="rack-option"><span>50% weight of SRME plus the lesser of SRME weight or 530 N:</span><DisplayKg value={calculated?.option2Kg} /></div>
-          {edition !== "2" && <div className="rack-option"><span>800N</span><DisplayKg value="81.7" /></div>}
-        </td></tr>
-        <tr><th colSpan={2}>Actual additional force applied downwards through the center of gravity for 1 min (kg):</th><td className="rack-actual-force-value" /><td className="rack-final-verdict">{edition === "2" ? "" : "-"}</td></tr>
+          <p>(Whichever is greater{e2 ? "" : ", but not more than 800N"})</p>
+        </th></tr>
+        <tr><th colSpan={2} className="rack-shaded rack-option-label">50% weight of SRME plus 330 N: (kg)</th><td colSpan={2} className="rack-result-value">{calculated ? formatRackKg(calculated.option1Kg) : ""}</td></tr>
+        <tr><th colSpan={2} className="rack-shaded rack-option-label">50% weight of SRME plus the lesser of SRME weight or 530 N: (kg)</th><td colSpan={2} className="rack-result-value">{calculated ? formatRackKg(calculated.option2Kg) : ""}</td></tr>
+        {!e2 && <tr><th colSpan={2} className="rack-shaded rack-option-label">800 N: (kg)</th><td colSpan={2} className="rack-result-value">81.7</td></tr>}
+        <tr><th colSpan={3} className="rack-shaded">Actual additional force applied downwards through the center of gravity for 1 min (kg):</th><td className="rack-actual-force-value" /></tr>
       </tbody>
     </table></div>
   </div>;
