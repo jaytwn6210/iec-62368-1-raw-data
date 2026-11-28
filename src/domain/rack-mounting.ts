@@ -34,36 +34,40 @@ export function calculateRackMounting(weightKg: string, edition: Edition, actual
   const scale = weight.digits + 1;
   const weightUnits = weight.coefficient * 10n;
   const option1Units = weight.coefficient * 5n + 337n * constantScale;
-  const option2Units = edition === "2"
-    ? weight.coefficient * 5n + (weightUnits < 541n * constantScale ? weightUnits : 541n * constantScale)
-    : weight.coefficient * 15n < 541n * constantScale ? weight.coefficient * 15n : 541n * constantScale;
+  const option2Units = weight.coefficient * 5n + (weightUnits < 541n * constantScale ? weightUnits : 541n * constantScale);
   const larger = option1Units > option2Units ? option1Units : option2Units;
   const selectedUnits = edition === "2" ? larger : larger < 817n * constantScale ? larger : 817n * constantScale;
   const selectedOption = edition !== "2" && larger > 817n * constantScale ? 3 : option1Units >= option2Units ? 1 : 2;
   return {
-    ruleVersion: edition === "2" ? "rack-811-e2-v2" : "rack-811-e34-v1",
+    ruleVersion: edition === "2" ? "rack-811-e2-v2" : "rack-811-e34-v2",
     inputSnapshot: { weightKg, actualAdditionalForceKg }, generatedAt,
     option1Kg: decimalString(option1Units, scale),
     option2Kg: decimalString(option2Units, scale),
     selectedOption,
     selectedKg: decimalString(selectedUnits, scale),
-    suggestedAdditionalForceKg: decimalString(edition === "2" ? selectedUnits : selectedUnits - weightUnits, scale),
+    suggestedAdditionalForceKg: decimalString(selectedUnits, scale),
   };
 }
 
-export function upgradeRackMountingE2Rule(project: ProjectState): ProjectState {
+export function upgradeRackMountingRules(project: ProjectState): ProjectState {
   const groups = project.groupsByTestItem[RACK_MOUNTING_ID];
   if (!groups?.length) return project;
   let changed = false;
   const upgraded = groups.map((group) => {
     const data = group.rackMounting;
-    if (!data || !isValidRackWeight(data.weightKgE2) || data.resultE2?.ruleVersion === "rack-811-e2-v2") return group;
-    const resultE2 = calculateRackMounting(data.weightKgE2, "2", data.actualAdditionalForceKgE2);
+    if (!data) return group;
+    const upgradeE2 = isValidRackWeight(data.weightKgE2) && data.resultE2?.ruleVersion !== "rack-811-e2-v2";
+    const upgradeE34 = isValidRackWeight(data.weightKgE34) && data.resultE34?.ruleVersion !== "rack-811-e34-v2";
+    if (!upgradeE2 && !upgradeE34) return group;
     changed = true;
-    return { ...group, rackMounting: { ...data, resultE2 } };
+    return { ...group, rackMounting: {
+      ...data,
+      resultE2: upgradeE2 ? calculateRackMounting(data.weightKgE2, "2", data.actualAdditionalForceKgE2) : data.resultE2,
+      resultE34: upgradeE34 ? calculateRackMounting(data.weightKgE34, "3", data.actualAdditionalForceKgE34) : data.resultE34,
+    } };
   });
   if (!changed) return project;
-  return audit({ ...project, groupsByTestItem: { ...project.groupsByTestItem, [RACK_MOUNTING_ID]: upgraded } }, "calculation.rule-updated", RACK_MOUNTING_ID, "8.11 E2 規則更新至 rack-811-e2-v2；請儲存專案");
+  return audit({ ...project, groupsByTestItem: { ...project.groupsByTestItem, [RACK_MOUNTING_ID]: upgraded } }, "calculation.rule-updated", RACK_MOUNTING_ID, "8.11 計算規則已更新；請儲存專案");
 }
 
 export function formatRackKg(value: string | undefined): string {
@@ -98,12 +102,9 @@ function withResults(data: RackMountingData, generatedAt: string): RackMountingD
 
 export type RackMountingField = "weightKg" | "actualAdditionalForceKg";
 
-export function updateRackMountingData(data: RackMountingData, field: RackMountingField, edition: Edition, value: string, selectedEditions: Edition[], at = new Date().toISOString()): RackMountingData {
-  const linkedToE2 = selectedEditions.includes("2") && (selectedEditions.includes("3") || selectedEditions.includes("4"));
+export function updateRackMountingData(data: RackMountingData, field: RackMountingField, edition: Edition, value: string, _selectedEditions: Edition[], at = new Date().toISOString()): RackMountingData {
   if (field === "weightKg") {
-    if (linkedToE2 && edition === "2") return withResults({ ...data, weightKgE2: value, weightKgE34: value }, at);
-    if (linkedToE2 && isValidRackWeight(data.weightKgE2)) return data;
-    return withResults({ ...data, [edition === "2" ? "weightKgE2" : "weightKgE34"]: value }, at);
+    return withResults({ ...data, weightKgE2: value, weightKgE34: value }, at);
   }
   return withResults({ ...data, [edition === "2" ? "actualAdditionalForceKgE2" : "actualAdditionalForceKgE34"]: value }, at);
 }

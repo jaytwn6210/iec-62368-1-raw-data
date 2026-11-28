@@ -454,10 +454,8 @@ button { cursor: pointer; }
 .rack-input-with-unit:focus-within { border-color: var(--green); box-shadow: 0 0 0 3px rgba(23, 107, 82, .12); }
 .rack-input-with-unit .input { min-height: 46px; border: 0; box-shadow: none; background: transparent; font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .rack-input-with-unit .input:focus { box-shadow: none; }
-.rack-input-with-unit .input[readonly] { color: #4a6556; cursor: default; }
 .rack-input-with-unit > span { color: #4c6556; font-size: 13px; font-weight: 700; }
-.rack-field-message, .rack-field-error { margin: 8px 0 0; font-size: 12px; }
-.rack-field-message { color: var(--green); }
+.rack-field-error { margin: 8px 0 0; font-size: 12px; }
 .rack-field-error { color: #a43535; }
 .rack-options-grid, .rack-decision-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .rack-options-grid.three-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }

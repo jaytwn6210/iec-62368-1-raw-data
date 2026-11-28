@@ -145,7 +145,7 @@ export interface MeasurementGroup {
 }
 
 export interface RackMountingResult {
-  ruleVersion: "rack-811-e2-v1" | "rack-811-e2-v2" | "rack-811-e34-v1";
+  ruleVersion: "rack-811-e2-v1" | "rack-811-e2-v2" | "rack-811-e34-v1" | "rack-811-e34-v2";
   inputSnapshot: { weightKg: string; actualAdditionalForceKg: string };
   generatedAt: string;
   option1Kg: string;

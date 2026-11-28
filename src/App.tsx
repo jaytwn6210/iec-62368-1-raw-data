@@ -8,7 +8,7 @@ import { TEMPLATE_REGISTRY } from "./templates/registry";
 import { atxInputError } from "./templates/atx-formula/calculations";
 import { MainPageTemplate, type WorkspaceTab } from "./layouts/MainPageTemplate";
 import { WordExportPanel } from "./word-export/WordExportPanel";
-import { RACK_MOUNTING_ID, emptyRackMountingData, reconcileRackMountingEditions, updateRackMountingData, upgradeRackMountingE2Rule } from "./domain/rack-mounting";
+import { RACK_MOUNTING_ID, emptyRackMountingData, reconcileRackMountingEditions, updateRackMountingData, upgradeRackMountingRules } from "./domain/rack-mounting";
 
 const EDITIONS: Edition[] = ["2", "3", "4"];
 type View = "editions" | "items" | "workspace";
@@ -66,7 +66,7 @@ export function App() {
         return;
       }
       if (!stored) return;
-      const upgraded = upgradeRackMountingE2Rule(stored);
+      const upgraded = upgradeRackMountingRules(stored);
       setProject(upgraded);
       if (upgraded !== stored) setDirty(true);
       setRackEdition(stored.selectedEditions[0] ?? "2");
@@ -98,7 +98,7 @@ export function App() {
 
   async function importSnapshot(file?: File) {
     if (!file) return;
-    const loaded = upgradeRackMountingE2Rule(deserializeProject(await file.text()));
+    const loaded = upgradeRackMountingRules(deserializeProject(await file.text()));
     setProject(loaded);
     setRackEdition(loaded.selectedEditions[0] ?? "2");
     setView(loaded.selectedTestItemIds.length ? "workspace" : loaded.selectedEditions.length ? "items" : "editions");

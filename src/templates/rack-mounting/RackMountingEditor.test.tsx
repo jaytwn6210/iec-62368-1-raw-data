@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { uid, type Edition, type MeasurementGroup } from "../../domain/model";
+import { newProject, uid, type Edition, type MeasurementGroup } from "../../domain/model";
 import { RackMountingEditor, RackMountingResults } from "./RackMountingEditor";
 
 afterEach(cleanup);
@@ -36,7 +36,8 @@ describe("8.11 result table", () => {
     const table = resultFor("3");
     expect(table.textContent).toContain("800N");
     expect(table.textContent).toContain("81.7 kg");
-    expect(table.textContent).toContain("-18 kg");
+    expect(table.textContent).toContain("82 kg");
+    expect(table.textContent).toContain("104.1 kg");
     expect(table.textContent).not.toContain("Actual additional force");
   });
 });
@@ -65,15 +66,40 @@ describe("8.11 test data fields", () => {
   it.each(["3", "4"] as Edition[])("shows E%s's 800 N cap on the test data page", (edition) => {
     const container = dataFor(edition);
     const values = Array.from(container.querySelectorAll("output"), (output) => output.textContent);
-    expect(values).toEqual(["83.7 kg", "54.1 kg", "81.7 kg", "81.7 kg", "-18 kg"]);
-    expect(container.querySelector<HTMLInputElement>('input[aria-label="Weight of equipment (Kg)"]')?.readOnly).toBe(true);
+    expect(values).toEqual(["83.7 kg", "104.1 kg", "81.7 kg", "81.7 kg", "82 kg"]);
+    expect(container.querySelector<HTMLInputElement>('input[aria-label="Weight of equipment (Kg)"]')?.readOnly).toBe(false);
+    expect(container.textContent).toContain("任一版本修改，E2／E3／E4 同步更新");
     expect(container.querySelector(".rack-options-grid [data-selected='true']")?.textContent).toContain("第3選項");
-    expect(container.querySelector(".rack-criteria")?.textContent).toContain("E3／E4：選定值 = min(max(");
+    expect(container.querySelector(".rack-criteria")?.textContent).toContain("E3／E4：建議額外施力 = min(max(0.5 × W + 33.7 kg，0.5 × W + min(W，54.1 kg))，81.7 kg)");
   });
 
   it("keeps calculated fields blank until weight is valid", () => {
     const container = dataFor("2", "invalid");
     expect(Array.from(container.querySelectorAll("output"), (output) => output.textContent)).toEqual(["—", "—", "—", "—"]);
     expect(container.querySelector(".rack-options-grid [data-selected='true']")).toBeNull();
+  });
+
+  it("updates the weight shown in E2 and E4 after editing E3", () => {
+    let project = newProject();
+    project.selectedEditions = ["2", "3", "4"];
+    const group: MeasurementGroup = {
+      id: uid(), name: "Test Run 1", sortOrder: 0, rows: [],
+      rackMounting: { weightKgE2: "100", weightKgE34: "100", actualAdditionalForceKgE2: "", actualAdditionalForceKgE34: "" },
+    };
+    project.groupsByTestItem["family-rack-mounting"] = [group];
+    let view: ReturnType<typeof render>;
+    const editor = (edition: Edition) => <RackMountingEditor
+      group={project.groupsByTestItem["family-rack-mounting"][0]}
+      activeItemId="family-rack-mounting" selectedEditions={project.selectedEditions}
+      activeEdition={edition} onEditionChange={vi.fn()}
+      update={(fn) => { project = fn(project); view.rerender(editor(edition)); }}
+    />;
+    view = render(editor("3"));
+    fireEvent.change(within(view.container).getByRole("textbox", { name: "Weight of equipment (Kg)" }), { target: { value: "80" } });
+    expect(project.groupsByTestItem["family-rack-mounting"][0].rackMounting).toMatchObject({ weightKgE2: "80", weightKgE34: "80" });
+    view.rerender(editor("2"));
+    expect(within(view.container).getByRole("textbox", { name: "Weight of equipment (Kg)" }).getAttribute("value")).toBe("80");
+    view.rerender(editor("4"));
+    expect(within(view.container).getByRole("textbox", { name: "Weight of equipment (Kg)" }).getAttribute("value")).toBe("80");
   });
 });
