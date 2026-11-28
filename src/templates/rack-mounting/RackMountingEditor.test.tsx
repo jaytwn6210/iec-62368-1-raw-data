@@ -25,6 +25,8 @@ describe("8.11 result table", () => {
     expect(rows[1].querySelectorAll("th")[1].rowSpan).toBe(3);
     expect(within(table).getByText("建議額外施力:")).toBeTruthy();
     expect(table.textContent).toContain("83.7 kg");
+    expect(table.textContent).toContain("104.1 kg");
+    expect(table.textContent).toContain("50% weight of SRME plus the lesser of SRME weight or 530 N");
     expect(table.textContent).not.toContain("800N");
     expect(table.textContent).not.toContain("Actual additional force");
   });
@@ -50,10 +52,10 @@ describe("8.11 test data fields", () => {
   it("shows E2's two calculated options, larger selection, and suggested force", () => {
     const container = dataFor("2");
     const values = Array.from(container.querySelectorAll("output"), (output) => output.textContent);
-    expect(values).toEqual(["83.7 kg", "54.1 kg", "83.7 kg", "-16.3 kg"]);
+    expect(values).toEqual(["83.7 kg", "104.1 kg", "104.1 kg", "104.1 kg"]);
     expect(container.textContent).not.toContain("第3選項");
     expect(container.querySelector('input[aria-label="Actual additional force (Kg)"]')).toBeNull();
-    expect(container.querySelector(".rack-options-grid [data-selected='true']")?.textContent).toContain("第1選項");
+    expect(container.querySelector(".rack-options-grid [data-selected='true']")?.textContent).toContain("第2選項");
     expect(container.querySelectorAll(".rack-options-grid [data-selected='true']")).toHaveLength(1);
   });
 

@@ -12,7 +12,7 @@ describe("8.11 full-program preview", () => {
     const project = previewRackMountingProject();
     expect(project.activeTestItemId).toBe("family-rack-mounting");
     expect(project.selectedEditions).toEqual(["2", "3", "4"]);
-    expect(project.groupsByTestItem["family-rack-mounting"][0].rackMounting?.resultE2?.selectedKg).toBe("83.7");
+    expect(project.groupsByTestItem["family-rack-mounting"][0].rackMounting?.resultE2?.selectedKg).toBe("104.1");
     expect(project.groupsByTestItem["family-rack-mounting"][0].rackMounting?.resultE34?.selectedKg).toBe("81.7");
   });
 });

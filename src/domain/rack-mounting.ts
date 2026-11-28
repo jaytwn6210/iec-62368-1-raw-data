@@ -1,4 +1,4 @@
-import type { Edition, ProjectState, RackMountingData, RackMountingResult } from "./model";
+import { audit, type Edition, type ProjectState, type RackMountingData, type RackMountingResult } from "./model";
 
 export const RACK_MOUNTING_ID = "family-rack-mounting";
 
@@ -34,19 +34,36 @@ export function calculateRackMounting(weightKg: string, edition: Edition, actual
   const scale = weight.digits + 1;
   const weightUnits = weight.coefficient * 10n;
   const option1Units = weight.coefficient * 5n + 337n * constantScale;
-  const option2Units = weight.coefficient * 15n < 541n * constantScale ? weight.coefficient * 15n : 541n * constantScale;
+  const option2Units = edition === "2"
+    ? weight.coefficient * 5n + (weightUnits < 541n * constantScale ? weightUnits : 541n * constantScale)
+    : weight.coefficient * 15n < 541n * constantScale ? weight.coefficient * 15n : 541n * constantScale;
   const larger = option1Units > option2Units ? option1Units : option2Units;
   const selectedUnits = edition === "2" ? larger : larger < 817n * constantScale ? larger : 817n * constantScale;
   const selectedOption = edition !== "2" && larger > 817n * constantScale ? 3 : option1Units >= option2Units ? 1 : 2;
   return {
-    ruleVersion: edition === "2" ? "rack-811-e2-v1" : "rack-811-e34-v1",
+    ruleVersion: edition === "2" ? "rack-811-e2-v2" : "rack-811-e34-v1",
     inputSnapshot: { weightKg, actualAdditionalForceKg }, generatedAt,
     option1Kg: decimalString(option1Units, scale),
     option2Kg: decimalString(option2Units, scale),
     selectedOption,
     selectedKg: decimalString(selectedUnits, scale),
-    suggestedAdditionalForceKg: decimalString(selectedUnits - weightUnits, scale),
+    suggestedAdditionalForceKg: decimalString(edition === "2" ? selectedUnits : selectedUnits - weightUnits, scale),
   };
+}
+
+export function upgradeRackMountingE2Rule(project: ProjectState): ProjectState {
+  const groups = project.groupsByTestItem[RACK_MOUNTING_ID];
+  if (!groups?.length) return project;
+  let changed = false;
+  const upgraded = groups.map((group) => {
+    const data = group.rackMounting;
+    if (!data || !isValidRackWeight(data.weightKgE2) || data.resultE2?.ruleVersion === "rack-811-e2-v2") return group;
+    const resultE2 = calculateRackMounting(data.weightKgE2, "2", data.actualAdditionalForceKgE2);
+    changed = true;
+    return { ...group, rackMounting: { ...data, resultE2 } };
+  });
+  if (!changed) return project;
+  return audit({ ...project, groupsByTestItem: { ...project.groupsByTestItem, [RACK_MOUNTING_ID]: upgraded } }, "calculation.rule-updated", RACK_MOUNTING_ID, "8.11 E2 規則更新至 rack-811-e2-v2；請儲存專案");
 }
 
 export function formatRackKg(value: string | undefined): string {

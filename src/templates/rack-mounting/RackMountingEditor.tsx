@@ -49,12 +49,12 @@ export function RackMountingEditor(props: TemplateEditorProps) {
         <div className="rack-card-heading"><span className="rack-step">02</span><div><h3 id="rack-options-heading">施力選項</h3><p>依設備重量計算，採用第 1、2 選項中較大的數值{edition === "2" ? "。" : "，最高 81.7 kg。"}</p></div></div>
         <div className={`rack-options-grid${edition === "2" ? "" : " three-options"}`}>
           <CalculatedRow number="01" label="第1選項 - 50% weight of SRME plus 330 N:" value={calculated?.option1Kg} selected={calculated?.selectedOption === 1} />
-          <CalculatedRow number="02" label="第2選項 - 150% weight of SRME or 530N (whichever is less):" value={calculated?.option2Kg} selected={calculated?.selectedOption === 2} />
+          <CalculatedRow number="02" label={edition === "2" ? "第2選項 - 50% weight of SRME plus the lesser of SRME weight or 530 N:" : "第2選項 - 150% weight of SRME or 530N (whichever is less):"} value={calculated?.option2Kg} selected={calculated?.selectedOption === 2} />
           {edition !== "2" && <CalculatedRow number="03" label="第3選項 - 800 N (81.7 kg):" value="81.7" selected={calculated?.selectedOption === 3} />}
         </div>
       </section>
       <section className="rack-data-card rack-decision-card" aria-labelledby="rack-decision-heading">
-        <div className="rack-card-heading"><span className="rack-step">03</span><div><h3 id="rack-decision-heading">計算建議</h3><p>依選定值扣除設備重量。</p></div></div>
+        <div className="rack-card-heading"><span className="rack-step">03</span><div><h3 id="rack-decision-heading">計算建議</h3><p>{edition === "2" ? "額外施力等於第 1、2 選項中的較大值。" : "依選定值扣除設備重量。"}</p></div></div>
         <div className="rack-decision-grid">
           <CalculatedRow label={edition === "2" ? "判定後選定值（第1、2選項取較大者）:" : "判定後選定值（第1、2選項取較大者，封頂第3選項）:"} value={calculated?.selectedKg} emphasized />
           <CalculatedRow label="建議額外施力:" value={calculated?.suggestedAdditionalForceKg} emphasized />
@@ -97,7 +97,7 @@ export function RackMountingResults(props: TemplateEditorProps) {
           <p>Calculate additional force applied downwards through the center of gravity for 1 min.</p>
           <p><strong>(Whichever is greater{edition === "2" ? "" : ", but not more than 800N"})</strong></p>
           <div className="rack-option"><span>50% weight of SRME plus 330 N:</span><DisplayKg value={calculated?.option1Kg} /></div>
-          <div className="rack-option"><span>150% weight of SRME or 530N (whichever is less):</span><DisplayKg value={calculated?.option2Kg} /></div>
+          <div className="rack-option"><span>{edition === "2" ? "50% weight of SRME plus the lesser of SRME weight or 530 N:" : "150% weight of SRME or 530N (whichever is less):"}</span><DisplayKg value={calculated?.option2Kg} /></div>
           {edition !== "2" && <div className="rack-option"><span>800N</span><DisplayKg value="81.7" /></div>}
         </td></tr>
         <tr><th colSpan={2}>建議額外施力:</th><td><DisplayKg value={calculated?.suggestedAdditionalForceKg} /></td></tr>

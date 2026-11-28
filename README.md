@@ -19,6 +19,7 @@ Windows 單機、離線優先的 IEC 62368-1 測試資料管理桌面程式。�
 - ATX Formula：選取測項時預設建立 Test Run 1；固定五路輸出，輸入額定電流、總瓦數與 3.3 Vdc／5 Vdc 共用瓦數後，顯示 A／B／C 三組示範配置。Condition C 依 5 Vsb、−12 Vdc、3.3 Vdc 順序補足 12 V 不足的功率；結果電流可手動調整，表格可圈選複製至 Word。計算與警示不可用於 IEC 合規判定。
 - Annex M.4.4 Drop test：每個 Test Run 保存獨立 Manufacturer、Type，並以 Type 同步 Test Run 清單名稱。測試資料頁以一致的 Card UI 顯示 Manufacturer／Type 與六個計算結果欄位；Open Circuit Voltage 依 Initial、Max. difference during 24 h period 分組，百分比與 Pass／Fail 另列摘要，再提供 Battery to be Dropped 與 Reference Battery 兩個單檔 Excel／CSV 匯入口，支援按鈕選檔與桌面拖放。系統只保存檔名、大小、SHA-256 等必要來源資訊，不保存原始檔或完整 RAW DATA。計算結果頁以八欄彙總表顯示全部未作廢 Test Run。已建立使用者提供的 T0／24 小時成對資料與電壓差示範計算核心；工作表與欄位位置待提供，因此目前不解析數據或產生判定，後續需重新匯入來源檔案。
 - 8.11 Mounting means for rack mounted equipment：測試資料頁以設備重量、施力選項與計算建議三區卡片呈現；桌面寬度採緊湊雙欄排列，選定選項以琥珀色背景及「已選定」標記顯示。實際施力欄位已移除。E2 顯示兩項計算值，E3／E4 另顯示 81.7 kg 封頂選項；E2 有效設備重量連動至 E3／E4。E2 取兩選項較大值，E3／E4 再以 81.7 kg 封頂。結果頁保留對應的 Downward force test 表格，保存完整十進位精度、規則版本與輸入快照；Verdict 暫留空白，不可用於合規判定。既有專案保存過的實際施力值保留於資料中，不再於畫面顯示。
+- E2 的第 2 選項依提供的原文改為 `0.5 × 設備重量 + min(設備重量, 54.1 kg)`；第 03 區建議額外施力直接等於兩選項較大值。E3／E4 的選項公式及 81.7 kg 封頂維持原設定。舊 E2 計算結果載入後以 v2 規則重算並留下稽核紀錄，儲存專案後保存新結果。
 - 其餘尚未提供欄位、公式與限制值的測項可建立獨立 Test Run，並以「模板待設計」安全提示呈現，不預設合規邏輯。
 - 測試資料、計算結果、各版本判定、附件及修改歷程頁籤。
 - `.iecproj` 單一 SQLite 專案檔、原子儲存、匯入雜湊及稽核資料表的後端骨架。
