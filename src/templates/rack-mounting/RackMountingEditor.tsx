@@ -1,7 +1,7 @@
 import { Badge } from "../../components/ui";
 import { SequentialInput, SequentialInputGroup } from "../../components/SequentialInput";
 import { audit, type Edition } from "../../domain/model";
-import { calculateRackMounting, emptyRackMountingData, formatRackKg, isValidRackWeight, updateRackMountingData } from "../../domain/rack-mounting";
+import { calculateRackMounting, emptyRackMountingData, formatRackKg, formatRackSuggestedForceKg, isValidRackWeight, updateRackMountingData } from "../../domain/rack-mounting";
 import type { TemplateEditorProps } from "../types";
 
 function EditionSwitcher({ selectedEditions, edition, onEditionChange }: { selectedEditions: Edition[]; edition: Edition; onEditionChange?: (edition: Edition) => void }) {
@@ -58,7 +58,7 @@ export function RackMountingEditor(props: TemplateEditorProps) {
         <div className="rack-card-heading"><span className="rack-step">03</span><div><h3 id="rack-decision-heading">計算建議</h3><p>{edition === "2" ? "額外施力等於第 1、2 選項中的較大值。" : "依選定值扣除設備重量。"}</p></div></div>
         <div className="rack-decision-grid">
           <CalculatedRow label={edition === "2" ? "判定後選定值（第1、2選項取較大者）:" : "判定後選定值（第1、2選項取較大者，封頂第3選項）:"} value={calculated?.selectedKg} emphasized />
-          <CalculatedRow label="建議額外施力:" value={calculated?.suggestedAdditionalForceKg} emphasized />
+          <CalculatedRow label="建議額外施力:" value={calculated?.suggestedAdditionalForceKg} emphasized roundUpToInteger />
         </div>
       </section>
       <aside className="rack-criteria" aria-label="判定條件">
@@ -68,20 +68,20 @@ export function RackMountingEditor(props: TemplateEditorProps) {
           : "E3／E4：選定值 = min(max(0.5 × W + 33.7 kg，min(1.5 × W，54.1 kg))，81.7 kg)；建議額外施力 = 選定值 − W。"} W 為設備重量。</span>
       </aside>
     </SequentialInputGroup>
-    <p className="rack-data-footnote">E2 設備重量輸入後連動至 E3／E4。結果以完整精度計算，畫面顯示至小數第一位。<strong>demo・不可用於合規判定</strong></p>
+    <p className="rack-data-footnote">E2 設備重量輸入後連動至 E3／E4。計算保留完整精度；建議額外施力顯示時無條件進位至整數，其餘數值顯示至小數第一位。<strong>demo・不可用於合規判定</strong></p>
   </div>;
 }
 
-function CalculatedRow({ number, label, value, emphasized = false, selected = false }: { number?: string; label: string; value: string | undefined; emphasized?: boolean; selected?: boolean }) {
+function CalculatedRow({ number, label, value, emphasized = false, selected = false, roundUpToInteger = false }: { number?: string; label: string; value: string | undefined; emphasized?: boolean; selected?: boolean; roundUpToInteger?: boolean }) {
   return <div className={`rack-value-card${emphasized ? " emphasized" : ""}${selected ? " selected" : ""}`} data-selected={selected ? "true" : undefined}>
     <div className="rack-value-card-top">{number && <span className="rack-option-number">選項 {number}</span>}<span className={selected ? "rack-selected-tag" : "rack-calculated-tag"}>{selected ? "✓ 已選定" : "計算值"}</span></div>
     <span className="rack-value-label">{label}</span>
-    <output aria-label={label}><DisplayKg value={value} /></output>
+    <output aria-label={label}><DisplayKg value={value} roundUpToInteger={roundUpToInteger} /></output>
   </div>;
 }
 
-function DisplayKg({ value }: { value: string | undefined }) {
-  const display = formatRackKg(value);
+function DisplayKg({ value, roundUpToInteger = false }: { value: string | undefined; roundUpToInteger?: boolean }) {
+  const display = roundUpToInteger ? formatRackSuggestedForceKg(value) : formatRackKg(value);
   return <span className="rack-value">{display}{display !== "—" && <span> kg</span>}</span>;
 }
 
@@ -107,7 +107,7 @@ export function RackMountingResults(props: TemplateEditorProps) {
           <div className="rack-option"><span>{edition === "2" ? "50% weight of SRME plus the lesser of SRME weight or 530 N:" : "150% weight of SRME or 530N (whichever is less):"}</span><DisplayKg value={calculated?.option2Kg} /></div>
           {edition !== "2" && <div className="rack-option"><span>800N</span><DisplayKg value="81.7" /></div>}
         </td></tr>
-        <tr><th colSpan={2}>建議額外施力:</th><td><DisplayKg value={calculated?.suggestedAdditionalForceKg} /></td></tr>
+        <tr><th colSpan={2}>建議額外施力:</th><td><DisplayKg value={calculated?.suggestedAdditionalForceKg} roundUpToInteger /></td></tr>
       </tbody>
     </table></div>
   </div>;

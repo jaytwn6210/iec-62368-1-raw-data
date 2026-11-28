@@ -77,6 +77,16 @@ export function formatRackKg(value: string | undefined): string {
   return `${match[1] && tenths !== 0n ? "-" : ""}${tenths / 10n}.${tenths % 10n}`;
 }
 
+export function formatRackSuggestedForceKg(value: string | undefined): string {
+  if (value === undefined || value.trim() === "") return "—";
+  const match = /^(-?)(?:(\d+)(?:\.(\d+))?|\.(\d+))$/.exec(value.trim());
+  if (!match) return "—";
+  const fraction = match[3] ?? match[4] ?? "";
+  const coefficient = BigInt(`${match[2] ?? "0"}${fraction}`);
+  const denominator = 10n ** BigInt(fraction.length);
+  return (match[1] ? -(coefficient / denominator) : (coefficient + denominator - 1n) / denominator).toString();
+}
+
 function withResults(data: RackMountingData, generatedAt: string): RackMountingData {
   const { resultE2: _oldE2, resultE34: _oldE34, ...inputs } = data;
   return {

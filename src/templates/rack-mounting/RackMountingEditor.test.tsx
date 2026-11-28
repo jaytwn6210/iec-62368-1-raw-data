@@ -26,6 +26,7 @@ describe("8.11 result table", () => {
     expect(within(table).getByText("建議額外施力:")).toBeTruthy();
     expect(table.textContent).toContain("83.7 kg");
     expect(table.textContent).toContain("104.1 kg");
+    expect(table.textContent).toContain("105 kg");
     expect(table.textContent).toContain("50% weight of SRME plus the lesser of SRME weight or 530 N");
     expect(table.textContent).not.toContain("800N");
     expect(table.textContent).not.toContain("Actual additional force");
@@ -35,7 +36,7 @@ describe("8.11 result table", () => {
     const table = resultFor("3");
     expect(table.textContent).toContain("800N");
     expect(table.textContent).toContain("81.7 kg");
-    expect(table.textContent).toContain("-18.3 kg");
+    expect(table.textContent).toContain("-18 kg");
     expect(table.textContent).not.toContain("Actual additional force");
   });
 });
@@ -52,7 +53,7 @@ describe("8.11 test data fields", () => {
   it("shows E2's two calculated options, larger selection, and suggested force", () => {
     const container = dataFor("2");
     const values = Array.from(container.querySelectorAll("output"), (output) => output.textContent);
-    expect(values).toEqual(["83.7 kg", "104.1 kg", "104.1 kg", "104.1 kg"]);
+    expect(values).toEqual(["83.7 kg", "104.1 kg", "104.1 kg", "105 kg"]);
     expect(container.textContent).not.toContain("第3選項");
     expect(container.querySelector('input[aria-label="Actual additional force (Kg)"]')).toBeNull();
     expect(container.querySelector(".rack-options-grid [data-selected='true']")?.textContent).toContain("第2選項");
@@ -64,7 +65,7 @@ describe("8.11 test data fields", () => {
   it.each(["3", "4"] as Edition[])("shows E%s's 800 N cap on the test data page", (edition) => {
     const container = dataFor(edition);
     const values = Array.from(container.querySelectorAll("output"), (output) => output.textContent);
-    expect(values).toEqual(["83.7 kg", "54.1 kg", "81.7 kg", "81.7 kg", "-18.3 kg"]);
+    expect(values).toEqual(["83.7 kg", "54.1 kg", "81.7 kg", "81.7 kg", "-18 kg"]);
     expect(container.querySelector<HTMLInputElement>('input[aria-label="Weight of equipment (Kg)"]')?.readOnly).toBe(true);
     expect(container.querySelector(".rack-options-grid [data-selected='true']")?.textContent).toContain("第3選項");
     expect(container.querySelector(".rack-criteria")?.textContent).toContain("E3／E4：選定值 = min(max(");

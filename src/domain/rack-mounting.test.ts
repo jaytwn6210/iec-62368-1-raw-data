@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { deserializeProject, serializeProject } from "../data/project-store";
 import { newProject, uid } from "./model";
-import { calculateRackMounting, emptyRackMountingData, formatRackKg, RACK_MOUNTING_ID, reconcileRackMountingEditions, updateRackMountingData, upgradeRackMountingE2Rule } from "./rack-mounting";
+import { calculateRackMounting, emptyRackMountingData, formatRackKg, formatRackSuggestedForceKg, RACK_MOUNTING_ID, reconcileRackMountingEditions, updateRackMountingData, upgradeRackMountingE2Rule } from "./rack-mounting";
 
 describe("8.11 rack mounting", () => {
   it("uses exact decimal inputs, selects the larger option, and caps only E3/E4", () => {
@@ -20,6 +20,11 @@ describe("8.11 rack mounting", () => {
     expect(calculateRackMounting("2.27", "2")?.option1Kg).toBe("34.835");
     expect(formatRackKg("1.25")).toBe("1.3");
     expect(formatRackKg("-1.25")).toBe("-1.3");
+    expect(formatRackSuggestedForceKg("104.1")).toBe("105");
+    expect(formatRackSuggestedForceKg("104")).toBe("104");
+    expect(formatRackSuggestedForceKg("0.0001")).toBe("1");
+    expect(formatRackSuggestedForceKg("-18.3")).toBe("-18");
+    expect(formatRackSuggestedForceKg("invalid")).toBe("—");
     expect(calculateRackMounting("0", "2")).toBeUndefined();
     expect(calculateRackMounting("1.", "2")).toBeUndefined();
   });
