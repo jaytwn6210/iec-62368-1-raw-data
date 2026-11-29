@@ -14,6 +14,7 @@
 - `Minimum Clearances/Creepage distance` 已依附件建立八欄、28 列的測試資料表格。各欄保存原始文字；支援從 Word 複製單欄或多欄表格，從選取的儲存格貼入，超出現有列數時自動增加行。可手動增加行；計算、判定及 Word 匯出映射待提供。
 - `ATX Formula` 選取時預設建立 Test Run 1，固定 3.3 Vdc、5 Vdc、12 V、−12 Vdc、5 Vsb 五路及 3.3 Vdc／5 Vdc 共用瓦數條件。七個輸入完整且有效後才產生 A／B／C 結果與參考值；Condition C 以 5 Vsb、−12 Vdc、3.3 Vdc 順序補足 12 V 不足的總功率。計算電流向上進位至小數第 2 位，再以顯示電流計算瓦數。結果電流可手動覆寫並重算總瓦數及參考值；結果儲存格可圈選複製至 Word 表格。這是 demo 配置計算，正式條款與合規規則待提供。
 - `Annex M.4.4 Drop test of equipment containing a secondary lithium battery` 選取時建立 Test Run 1。每組 Test Run 具備獨立 Manufacturer、Type，並以 Type 同步 Test Run 清單名稱。測試資料頁以一致的 Card UI 顯示 Manufacturer／Type 與六個計算結果欄位；Open Circuit Voltage 依 Initial、Max. difference during 24 h period 分組，Voltage difference 與 Pass／Fail 另列摘要。Battery to be Dropped 與 Reference Battery 各有一個單檔 Excel／CSV 匯入口，支援按鈕選檔與桌面拖放。兩份檔案均選妥後才一次驗證、計算並取代舊結果；失敗時保留既有有效資料。已依使用者提供的 CP950 儀器 CSV 實檔，以欄名辨識 `Time` 與 `Voltage`，略過前置儀器資訊列。來源以角色與 SHA-256 去重，只保存必要追溯資訊、計算結果與判定，不保存原始檔或完整 RAW DATA；複製 Test Run 時不帶來源資訊。計算結果頁以八欄表顯示全部未作廢 Test Run 彙總。各檔先從原始資料選出首筆與該檔後續 9 筆誤差皆 ≤ 0.1% 的合格候選，再取兩檔候選 Time 相同的最早者為共同 T0，只計入 T0 至 T0＋24 小時的有效配對資料。Excel 欄位格式尚無實檔可驗證；Word mapping 待提供。
+- `Annex B.2.5 Input test (驗算)` 選取時建立 Test Run 1 與八列資料。資料頁依 AC／DC 輸入切換 P (W)：AC 手動輸入，DC 預設為 U × I 並可逐列覆寫；VA = U × I。完整精度值用於 I > 1.1 × I rated 的紅色 FAIL 提示，以及 VA > P、P > Rated Output 的嚴格大於判定。支援 Word 多行貼上與自動擴行，資料頁與結果頁共用列增刪。結果頁依 `B.2.docx` 的 B.2.5／TABLE: Input test 九欄、灰色表頭與欄寬比例呈現，另加最右刪除欄。Hz 在 AC 可輸入、DC 顯示 `--`；Fuse 勾選後可設定共用 Fuse No，U 空白列的 Fuse No 仍空白，逐列可覆寫 Fuse No／I fuse，後者預設等於 I；未勾選時兩欄顯示 `--`。Condition/status 可逐列輸入。P rated (W) 暫對應資料頁的 Rated Output (W)。此為驗算 demo，不可用於合規判定；Word 匯出 mapping 待提供。
 - 其餘測項已納入版本選擇、測項選擇、左側清單與獨立 TEST RUN 流程。
 - 其餘未取得測項欄位、公式、限制值與 Word 寫入位置的項目，編輯區顯示「模板待設計」，只呈現適用版本及來源備註，不建立推測性的計算或判定。
 
@@ -33,7 +34,7 @@
 | Criteria for telephone ringing signals - Method A Europe | E2／E3／E4 | 共用 |
 | Drop test of equipment containing a secondary lithium battery | E2／E3／E4 | 共用；Test Run、Excel 附件及結果表格已建立，Excel 欄位對應待提供 |
 | Limited power source | E2／E3／E4 | 共用量測資料；E2 與 E3／E4 使用不同輸出表格，規則待提供 |
-| Input test (驗算) | E2／E3／E4 | 共用 |
+| Input test (驗算) | E2／E3／E4 | 共用；資料頁與 B.2.5 結果表已實作，規則為 demo |
 | Transformer Construction | E2／E3／E4 | 已套用八欄量測表格、28 列及 Word 貼上；來源未提供條款，待確認 |
 | Minimum Clearances/Creepage distance | E2／E3／E4 | 八欄量測表格與 Word 貼上已建立；對應 5.4.2.2／5.4.2.4／5.4.3，章節欄位待確認 |
 | ATX Formula | E2／E3／E4 | 固定五路輸出與 A／B／C 示範計算已建立；來源未提供條款，待確認 |

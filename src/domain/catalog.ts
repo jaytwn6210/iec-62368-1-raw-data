@@ -82,7 +82,7 @@ export const TEST_CATALOG: TestItemDefinition[] = [
   },
   {
     id: "family-input-test-verification", code: "Annex B.2.5", name: "Input test (驗算)", chapter: "Annex B.2.5",
-    editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "awaiting_design", isDemo: true,
+    editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "implemented", isDemo: true,
     revisions: shared("Annex B.2.5", "Input test (驗算)"),
   },
   {

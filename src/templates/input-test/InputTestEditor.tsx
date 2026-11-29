@@ -1,0 +1,167 @@
+import { useEffect, type ClipboardEvent } from "react";
+import { Plus, Trash2 } from "lucide-react";
+import { SequentialInput, SequentialInputGroup } from "../../components/SequentialInput";
+import { Badge, Button } from "../../components/ui";
+import { getTestItemDefinition } from "../../domain/catalog";
+import { audit, type InputTestRowData, type InputTestSettings, type MeasurementGroup, type MeasurementRow } from "../../domain/model";
+import { calculateApparentPower } from "../power-source-circuit/calculations";
+import type { TemplateEditorProps } from "../types";
+import { calculateInputTestResult, createInitialInputTestRows, createInputTestRow, defaultInputTestSettings, emptyInputTestData, inputTestFuseNo, inputTestIFuse, isValidInputTestNumber, pasteInputTestCells, readInputTestClipboard, recalculateInputTestRow } from "./calculations";
+
+const ENTRY_FIELDS = ["uV", "iA", "iRatedA", "pW"] as const;
+
+function updateRun(props: TemplateEditorProps, change: (run: MeasurementGroup) => MeasurementGroup, action: string, detail: string) {
+  props.update((state) => audit({
+    ...state,
+    groupsByTestItem: {
+      ...state.groupsByTestItem,
+      [props.activeItemId]: (state.groupsByTestItem[props.activeItemId] ?? []).map((run) => run.id === props.group.id ? change(run) : run),
+    },
+  }, action, props.group.id, detail));
+}
+
+function useInitializeInputTest(props: TemplateEditorProps) {
+  useEffect(() => {
+    if (props.group.inputTestSettings) return;
+    const settings = defaultInputTestSettings();
+    updateRun(props, (run) => ({
+      ...run,
+      inputTestSettings: settings,
+      rows: (run.rows.length ? run.rows : createInitialInputTestRows()).map((row) => recalculateInputTestRow(row, settings)),
+    }), "measurement.rows-initialized", "Annex B.2.5：建立 Test Run 設定與 8 列量測資料");
+  }, [props.group.id, props.group.inputTestSettings]);
+}
+
+function rowHasData(row: MeasurementRow): boolean {
+  const data = row.inputTest;
+  if (!data) return false;
+  return [data.uV, data.iA, data.iRatedA, data.pAcW, data.pDcOverrideW, data.ratedOutputW, data.hz, data.fuseNoOverride, data.iFuseOverrideA, data.conditionStatus].some((value) => Boolean(value?.trim()));
+}
+
+function deleteInputRow(props: TemplateEditorProps, row: MeasurementRow) {
+  if (rowHasData(row) && !window.confirm(`確定刪除第 ${row.sequence} 行及其輸入與計算結果？`)) return;
+  updateRun(props, (run) => ({ ...run, rows: run.rows.filter((candidate) => candidate.id !== row.id).map((candidate, index) => ({ ...candidate, sequence: index + 1 })) }), "measurement.row-deleted", `Annex B.2.5：刪除第 ${row.sequence} 行`);
+}
+
+function addInputRow(props: TemplateEditorProps) {
+  updateRun(props, (run) => ({ ...run, rows: [...run.rows, recalculateInputTestRow(createInputTestRow(run.rows.length + 1), run.inputTestSettings ?? defaultInputTestSettings())] }), "measurement.row-created", "Annex B.2.5：新增一列");
+}
+
+function editInputRow(props: TemplateEditorProps, rowId: string, patch: Partial<InputTestRowData>, detail: string) {
+  updateRun(props, (run) => {
+    const settings = run.inputTestSettings ?? defaultInputTestSettings();
+    return { ...run, rows: run.rows.map((row) => row.id === rowId ? recalculateInputTestRow({ ...row, inputTest: { ...(row.inputTest ?? emptyInputTestData()), ...patch } }, settings) : row) };
+  }, "measurement.updated", detail);
+}
+
+function changeSettings(props: TemplateEditorProps, patch: Partial<InputTestSettings>, detail: string) {
+  updateRun(props, (run) => {
+    const settings = { ...(run.inputTestSettings ?? defaultInputTestSettings()), ...patch };
+    return { ...run, inputTestSettings: settings, rows: patch.mode === undefined ? run.rows : run.rows.map((row) => recalculateInputTestRow(row, settings)) };
+  }, "measurement.settings-updated", detail);
+}
+
+function verdict(value: "PASS" | "FAIL" | undefined) {
+  return <span className={`input-test-verdict ${value?.toLowerCase() ?? "pending"}`}>{value ?? "—"}</span>;
+}
+
+export function InputTestEditor(props: TemplateEditorProps) {
+  useInitializeInputTest(props);
+  const { group, activeItemId } = props;
+  const settings = group.inputTestSettings ?? defaultInputTestSettings();
+  const itemName = getTestItemDefinition(activeItemId)?.name ?? "Input test (驗算)";
+
+  function pasteBlock(event: ClipboardEvent<HTMLInputElement>, rowIndex: number, columnIndex: number) {
+    const grid = readInputTestClipboard(event.clipboardData.getData("text/plain"), event.clipboardData.getData("text/html"));
+    if (!grid) return;
+    event.preventDefault();
+    updateRun(props, (run) => ({ ...run, rows: pasteInputTestCells(run.rows, rowIndex, columnIndex, grid, run.inputTestSettings ?? defaultInputTestSettings()) }), "measurement.rows-pasted", `Annex B.2.5：貼上 ${grid.length} 行`);
+  }
+
+  const failedRows = group.rows.filter((row) => (row.inputTest?.result ?? calculateInputTestResult(row.inputTest ?? emptyInputTestData(), settings)).currentVerdict === "FAIL");
+
+  return <div className="input-test-editor">
+    <div className="table-title"><div><h2>{group.name}</h2><p>Annex B.2.5 {itemName}</p></div><Badge tone="warning">demo／不可用於合規判定</Badge></div>
+    <div className="input-test-mode" role="group" aria-label="輸入電源類型">
+      <strong>輸入電源</strong>
+      <label><input type="checkbox" checked={settings.mode === "ac"} onChange={() => changeSettings(props, { mode: "ac" }, "切換 AC 輸入")} />AC 輸入</label>
+      <label><input type="checkbox" checked={settings.mode === "dc"} onChange={() => changeSettings(props, { mode: "dc" }, "切換 DC 輸入")} />DC 輸入</label>
+    </div>
+    <p className="clearance-paste-hint">可從 Word 複製單欄或多列表格，點選起始欄位後貼上；超出目前行數時自動新增。</p>
+    <div className="input-test-table-wrap"><SequentialInputGroup>
+      <table className="input-test-data-table">
+        <thead><tr><th>#</th><th>U<br />(V)</th><th>I<br />(A)</th><th>I rated<br />(A)</th><th>P<br />(W){settings.mode === "dc" && <small>U × I · 可修改</small>}</th><th>VA<br />U × I</th><th>VA &gt; P (W)</th><th>Rated Output<br />(W)</th><th>P (W) &gt;<br />Rated Output (W)</th><th aria-label="刪除行" /></tr></thead>
+        <tbody>{group.rows.map((row, rowIndex) => {
+          const data = row.inputTest ?? emptyInputTestData();
+          const result = data.result ?? calculateInputTestResult(data, settings);
+          return <tr key={row.id}>
+            <td className="row-number">{rowIndex + 1}</td>
+            {ENTRY_FIELDS.map((field, columnIndex) => {
+              const value = field === "pW" ? result.effectivePowerW : data[field];
+              const invalid = Boolean(value.trim() && !isValidInputTestNumber(value, field === "iRatedA"));
+              const currentFail = field === "iA" && result.currentVerdict === "FAIL";
+              const cell = <SequentialInput
+                className={`numeric-input ${currentFail ? "input-test-current-fail" : ""}`}
+                aria-label={`第 ${rowIndex + 1} 行 ${field === "pW" ? "P (W)" : field}`}
+                aria-invalid={invalid}
+                inputMode="decimal"
+                isValidForAutoAdvance={(text) => isValidInputTestNumber(text, field === "iRatedA")}
+                value={value}
+                onChange={(event) => editInputRow(props, row.id, field === "pW" ? (settings.mode === "dc" ? { pDcOverrideW: event.target.value || undefined } : { pAcW: event.target.value }) : { [field]: event.target.value }, `Annex B.2.5：第 ${rowIndex + 1} 行 ${field}`)}
+                onPaste={(event) => pasteBlock(event, rowIndex, columnIndex)}
+              />;
+              return <td key={field}>{cell}</td>;
+            })}
+            <td className="input-test-calculated">{result.vaExact || "—"}</td>
+            <td>{verdict(result.vaPowerVerdict)}</td>
+            <td><SequentialInput className="numeric-input" aria-label={`第 ${rowIndex + 1} 行 Rated Output (W)`} aria-invalid={Boolean(data.ratedOutputW.trim() && !isValidInputTestNumber(data.ratedOutputW))} inputMode="decimal" isValidForAutoAdvance={isValidInputTestNumber} value={data.ratedOutputW} onChange={(event) => editInputRow(props, row.id, { ratedOutputW: event.target.value }, `Annex B.2.5：第 ${rowIndex + 1} 行 Rated Output`)} onPaste={(event) => pasteBlock(event, rowIndex, 4)} /></td>
+            <td>{verdict(result.powerRatedVerdict)}</td>
+            <td className="input-test-action"><Button type="button" className="icon-button danger" aria-label={`刪除第 ${rowIndex + 1} 行`} onClick={() => deleteInputRow(props, row)}><Trash2 size={14} /></Button></td>
+          </tr>;
+        })}</tbody>
+      </table>
+    </SequentialInputGroup></div>
+    {failedRows.length > 0 && <div className="input-test-fail-notice" role="alert">{failedRows.map((row) => <p key={row.id}>第 {row.sequence} 行 FAIL：I = {row.inputTest?.iA} A，大於 1.1 × I rated = {calculateApparentPower("1.1", row.inputTest?.iRatedA ?? "").exactVa} A。</p>)}</div>}
+    <div className="input-test-add-row"><Button type="button" className="button-ghost" onClick={() => addInputRow(props)}><Plus size={15} />新增一列</Button></div>
+    <p className="precision-note">VA 與判定使用完整精度；空白或無效數值暫不判定。此為驗算示範，不可用於合規判定。</p>
+  </div>;
+}
+
+export function InputTestResults(props: TemplateEditorProps) {
+  useInitializeInputTest(props);
+  const { group } = props;
+  const settings = group.inputTestSettings ?? defaultInputTestSettings();
+
+  function changeResultField(row: MeasurementRow, patch: Partial<InputTestRowData>, detail: string) {
+    editInputRow(props, row.id, patch, detail);
+  }
+
+  return <div className="input-test-results">
+    <div className="table-title"><div><h2>{group.name}</h2><p>Annex B.2.5 Input test (驗算) · 計算結果</p></div><Badge tone="warning">demo／不可用於合規判定</Badge></div>
+    <div className="input-test-fuse-controls">
+      <label><input type="checkbox" checked={settings.considerFuse} onChange={(event) => changeSettings(props, { considerFuse: event.target.checked }, "切換 Fuse 欄位")} />考量 Fuse No &amp; I fuse (A) 欄位</label>
+      <label>Fuse No: <SequentialInput autoAdvance={false} aria-label="共用 Fuse No" value={settings.commonFuseNo} disabled={!settings.considerFuse} onChange={(event) => changeSettings(props, { commonFuseNo: event.target.value }, "更新共用 Fuse No")} /></label>
+    </div>
+    <div className="input-test-results-wrap"><SequentialInputGroup>
+      <table className="input-test-results-table">
+        <colgroup><col className="input-test-result-u" /><col className="input-test-result-hz" /><col className="input-test-result-i" /><col className="input-test-result-rated-i" /><col className="input-test-result-p" /><col className="input-test-result-rated-p" /><col className="input-test-result-fuse" /><col className="input-test-result-ifuse" /><col className="input-test-result-condition" /><col className="input-test-result-action" /></colgroup>
+        <thead><tr className="input-test-result-title"><td>B.2.5</td><td colSpan={8}>TABLE: Input test</td><td className="input-test-action" /></tr><tr><th>U (V)</th><th>Hz</th><th>I (A)</th><th>I rated (A)</th><th>P (W)</th><th>P rated (W)</th><th>Fuse No</th><th>I fuse (A)</th><th>Condition/status</th><th className="input-test-action" /></tr></thead>
+        <tbody>{group.rows.map((row, index) => {
+          const data = row.inputTest ?? emptyInputTestData();
+          const result = data.result ?? calculateInputTestResult(data, settings);
+          const fuseNo = inputTestFuseNo(data, settings);
+          return <tr key={row.id}>
+            <td>{data.uV}</td>
+            <td>{settings.mode === "dc" ? "--" : <SequentialInput aria-label={`第 ${index + 1} 行 Hz`} value={data.hz} inputMode="decimal" aria-invalid={Boolean(data.hz.trim() && !isValidInputTestNumber(data.hz))} isValidForAutoAdvance={isValidInputTestNumber} onChange={(event) => changeResultField(row, { hz: event.target.value }, `第 ${index + 1} 行 Hz`)} />}</td>
+            <td>{data.iA}</td><td>{data.iRatedA}</td><td>{result.effectivePowerW}</td><td>{data.ratedOutputW}</td>
+            <td>{!settings.considerFuse ? "--" : !data.uV.trim() ? "" : <SequentialInput aria-label={`第 ${index + 1} 行 Fuse No`} value={fuseNo} onChange={(event) => changeResultField(row, { fuseNoOverride: event.target.value }, `第 ${index + 1} 行 Fuse No`)} />}</td>
+            <td>{!settings.considerFuse ? "--" : <SequentialInput aria-label={`第 ${index + 1} 行 I fuse (A)`} value={inputTestIFuse(data, settings)} inputMode="decimal" aria-invalid={Boolean(data.iFuseOverrideA?.trim() && !isValidInputTestNumber(data.iFuseOverrideA))} isValidForAutoAdvance={isValidInputTestNumber} onChange={(event) => changeResultField(row, { iFuseOverrideA: event.target.value }, `第 ${index + 1} 行 I fuse`)} />}</td>
+            <td><SequentialInput aria-label={`第 ${index + 1} 行 Condition/status`} value={data.conditionStatus} onChange={(event) => changeResultField(row, { conditionStatus: event.target.value }, `第 ${index + 1} 行 Condition/status`)} /></td>
+            <td className="input-test-action"><Button type="button" className="icon-button danger" aria-label={`刪除第 ${index + 1} 行`} onClick={() => deleteInputRow(props, row)}><Trash2 size={14} /></Button></td>
+          </tr>;
+        })}</tbody>
+      </table>
+    </SequentialInputGroup></div>
+    <div className="input-test-add-row"><Button type="button" className="button-ghost" onClick={() => addInputRow(props)}><Plus size={15} />新增一列</Button></div>
+  </div>;
+}

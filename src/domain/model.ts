@@ -65,6 +65,7 @@ export interface TestItemDefinition {
 export interface MeasurementRow {
   id: string;
   sequence: number;
+  inputTest?: InputTestRowData;
   fanOperatingCondition?: string;
   fanMassG?: string;
   fanRadiusMm?: string;
@@ -126,6 +127,7 @@ export interface PowerSourceTable {
 export interface MeasurementGroup {
   id: string;
   name: string;
+  inputTestSettings?: InputTestSettings;
   m44Model?: string;
   m44Manufacturer?: string;
   m44Type?: string;
@@ -142,6 +144,45 @@ export interface MeasurementGroup {
   voidedAt?: string;
   voidedBy?: string;
   voidReason?: string;
+}
+
+export interface InputTestSettings {
+  mode: "ac" | "dc";
+  considerFuse: boolean;
+  commonFuseNo: string;
+}
+
+export interface InputTestRowData {
+  uV: string;
+  iA: string;
+  iRatedA: string;
+  pAcW: string;
+  pDcOverrideW?: string;
+  ratedOutputW: string;
+  hz: string;
+  fuseNoOverride?: string;
+  iFuseOverrideA?: string;
+  conditionStatus: string;
+  result?: InputTestResult;
+}
+
+export interface InputTestResult {
+  ruleVersion: "annex-b25-verification-demo-v1";
+  generatedAt: string;
+  inputSnapshot: {
+    mode: "ac" | "dc";
+    uV: string;
+    iA: string;
+    iRatedA: string;
+    pAcW: string;
+    pDcOverrideW?: string;
+    ratedOutputW: string;
+  };
+  vaExact: string;
+  effectivePowerW: string;
+  currentVerdict?: "PASS" | "FAIL";
+  vaPowerVerdict?: "PASS" | "FAIL";
+  powerRatedVerdict?: "PASS" | "FAIL";
 }
 
 export interface RackMountingResult {

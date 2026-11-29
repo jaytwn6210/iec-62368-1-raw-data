@@ -1,0 +1,83 @@
+import { describe, expect, it } from "vitest";
+import { deserializeProject, serializeProject } from "../../data/project-store";
+import { newProject } from "../../domain/model";
+import { calculateInputTestResult, createInitialInputTestRows, defaultInputTestSettings, emptyInputTestData, inputTestFuseNo, inputTestIFuse, pasteInputTestCells, readInputTestClipboard } from "./calculations";
+
+describe("Annex B.2.5 verification calculations", () => {
+  it("compares exact values and treats equality as FAIL for strict greater-than rules", () => {
+    const settings = defaultInputTestSettings();
+    const data = { ...emptyInputTestData(), uV: "0.333", iA: "3", iRatedA: "3", pAcW: "0.998", ratedOutputW: "0.997" };
+    const result = calculateInputTestResult(data, settings, "2026-11-29T00:00:00.000Z");
+    expect(result.vaExact).toBe("0.999");
+    expect(result.vaPowerVerdict).toBe("PASS");
+    expect(result.powerRatedVerdict).toBe("PASS");
+    expect(calculateInputTestResult({ ...data, pAcW: "0.999", ratedOutputW: "0.999" }, settings).vaPowerVerdict).toBe("FAIL");
+    expect(calculateInputTestResult({ ...data, pAcW: "0.999", ratedOutputW: "0.999" }, settings).powerRatedVerdict).toBe("FAIL");
+  });
+
+  it("flags current only above 110 percent and leaves invalid or missing comparisons undecided", () => {
+    const settings = defaultInputTestSettings();
+    const data = { ...emptyInputTestData(), iA: "1.1", iRatedA: "1" };
+    expect(calculateInputTestResult(data, settings).currentVerdict).toBe("PASS");
+    expect(calculateInputTestResult({ ...data, iA: "1.1000000000001" }, settings).currentVerdict).toBe("FAIL");
+    expect(calculateInputTestResult({ ...data, iRatedA: "0" }, settings).currentVerdict).toBeUndefined();
+    expect(calculateInputTestResult({ ...data, iA: "bad" }, settings).currentVerdict).toBeUndefined();
+  });
+
+  it("fills DC P from U × I until a row has a manual override", () => {
+    const settings = { ...defaultInputTestSettings(), mode: "dc" as const };
+    const data = { ...emptyInputTestData(), uV: "230", iA: "0.8", pAcW: "150", ratedOutputW: "120" };
+    const auto = calculateInputTestResult(data, settings);
+    expect(auto.effectivePowerW).toBe("184");
+    expect(auto.vaPowerVerdict).toBe("FAIL");
+    expect(calculateInputTestResult({ ...data, pDcOverrideW: "175" }, settings).vaPowerVerdict).toBe("PASS");
+    expect(calculateInputTestResult(data, { ...settings, mode: "ac" }).effectivePowerW).toBe("150");
+  });
+
+  it("applies the common fuse only to rows with U and allows independent overrides", () => {
+    const settings = { ...defaultInputTestSettings(), considerFuse: true, commonFuseNo: "F1" };
+    const data = { ...emptyInputTestData(), uV: "230", iA: "0.8" };
+    expect(inputTestFuseNo(data, settings)).toBe("F1");
+    expect(inputTestIFuse(data, settings)).toBe("0.8");
+    expect(inputTestIFuse({ ...data, iFuseOverrideA: "1.2" }, settings)).toBe("1.2");
+    expect(inputTestFuseNo({ ...data, fuseNoOverride: "F2" }, settings)).toBe("F2");
+    expect(inputTestFuseNo({ ...data, uV: "" }, settings)).toBe("");
+    expect(inputTestFuseNo(data, { ...settings, considerFuse: false })).toBe("--");
+    expect(inputTestIFuse(data, { ...settings, considerFuse: false })).toBe("--");
+  });
+
+  it("expands rows for multi-line paste while preserving prior cells and stores only selected inputs", () => {
+    const settings = defaultInputTestSettings();
+    const original = createInitialInputTestRows();
+    original[7].inputTest = { ...emptyInputTestData(), iRatedA: "9" };
+    const grid = readInputTestClipboard("230\t0.8\t1\t150\t120\n240\t0.9\t1\t170\t140", "");
+    expect(grid).toHaveLength(2);
+    const pasted = pasteInputTestCells(original, 7, 0, grid!, settings);
+    expect(pasted).toHaveLength(9);
+    expect(pasted[7].inputTest?.uV).toBe("230");
+    expect(pasted[7].inputTest?.ratedOutputW).toBe("120");
+    expect(pasted[8].inputTest?.result?.vaExact).toBe("216");
+    expect(original[7].inputTest?.iRatedA).toBe("9");
+  });
+
+  it("skips copied headers and ignores calculated columns in a full Word table", () => {
+    const settings = defaultInputTestSettings();
+    const grid = readInputTestClipboard("U (V)\tI (A)\tI rated (A)\tP (W)\tVA\tVA > P\tRated Output (W)\tVerdict\n230\t0.8\t1\t150\t9999\tFAIL\t120\tPASS", "");
+    expect(grid).toHaveLength(1);
+    const result = pasteInputTestCells(createInitialInputTestRows(), 0, 0, grid!, settings)[0].inputTest!;
+    expect(result.uV).toBe("230");
+    expect(result.ratedOutputW).toBe("120");
+    expect(result.result?.vaExact).toBe("184");
+    expect(JSON.stringify(result)).not.toContain("9999");
+  });
+
+  it("round-trips optional inputs and exact results through the project snapshot", () => {
+    const project = newProject();
+    const settings = defaultInputTestSettings();
+    const rows = createInitialInputTestRows();
+    rows[0] = { ...rows[0], inputTest: { ...emptyInputTestData(), uV: "0.333", iA: "3", result: calculateInputTestResult({ ...emptyInputTestData(), uV: "0.333", iA: "3" }, settings) } };
+    project.groupsByTestItem["family-input-test-verification"] = [{ id: "run-1", name: "Test Run 1", sortOrder: 0, rows, inputTestSettings: settings }];
+    const reopened = deserializeProject(serializeProject(project));
+    expect(reopened.groupsByTestItem["family-input-test-verification"][0].rows[0].inputTest?.result?.vaExact).toBe("0.999");
+  });
+});

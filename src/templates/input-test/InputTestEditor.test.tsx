@@ -1,0 +1,71 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { useState } from "react";
+import { afterEach, describe, expect, it } from "vitest";
+import { newProject, uid, type ProjectState } from "../../domain/model";
+import { InputTestEditor, InputTestResults } from "./InputTestEditor";
+import { createInitialInputTestRows } from "./calculations";
+
+afterEach(cleanup);
+
+function Harness() {
+  const [project, setProject] = useState<ProjectState>(() => {
+    const initial = newProject();
+    initial.groupsByTestItem["family-input-test-verification"] = [{ id: uid(), name: "Test Run 1", sortOrder: 0, rows: createInitialInputTestRows() }];
+    return initial;
+  });
+  const [page, setPage] = useState<"data" | "results">("data");
+  const group = project.groupsByTestItem["family-input-test-verification"][0];
+  const props = { group, activeItemId: "family-input-test-verification", selectedEditions: ["2", "3", "4"] as Array<"2" | "3" | "4">, update: setProject };
+  return <>
+    <button onClick={() => setPage(page === "data" ? "results" : "data")}>切換頁面</button>
+    {page === "data" ? <InputTestEditor {...props} /> : <InputTestResults {...props} />}
+    <output data-testid="row-count">{group.rows.length}</output>
+  </>;
+}
+
+describe("Annex B.2.5 verification pages", () => {
+  it("links the input and result pages, applies DC auto power, and preserves manual fuse values", () => {
+    const view = render(<Harness />);
+    expect(screen.getByTestId("row-count").textContent).toBe("8");
+    fireEvent.change(screen.getByLabelText("第 1 行 uV"), { target: { value: "230" } });
+    fireEvent.change(screen.getByLabelText("第 1 行 iA"), { target: { value: "1.2" } });
+    fireEvent.change(screen.getByLabelText("第 1 行 iRatedA"), { target: { value: "1" } });
+    expect(screen.getByRole("alert").textContent).toContain("第 1 行 FAIL");
+    fireEvent.click(screen.getByLabelText("DC 輸入"));
+    expect((screen.getByLabelText("第 1 行 P (W)") as HTMLInputElement).value).toBe("276");
+    fireEvent.change(screen.getByLabelText("第 1 行 P (W)"), { target: { value: "250" } });
+    expect(view.container.querySelectorAll(".input-test-verdict.pass")).toHaveLength(1);
+
+    fireEvent.click(screen.getByText("切換頁面"));
+    const first = view.container.querySelector<HTMLTableRowElement>(".input-test-results-table tbody tr")!;
+    expect(first.cells[0].textContent).toBe("230");
+    expect(first.cells[1].textContent).toBe("--");
+    expect(first.cells[4].textContent).toBe("250");
+    expect(first.cells[6].textContent).toBe("--");
+    expect(first.cells[7].textContent).toBe("--");
+    fireEvent.click(screen.getByLabelText("考量 Fuse No & I fuse (A) 欄位"));
+    fireEvent.change(screen.getByLabelText("共用 Fuse No"), { target: { value: "F1" } });
+    expect((within(first as HTMLElement).getByLabelText("第 1 行 Fuse No") as HTMLInputElement).value).toBe("F1");
+    expect((within(first as HTMLElement).getByLabelText("第 1 行 I fuse (A)") as HTMLInputElement).value).toBe("1.2");
+    fireEvent.change(within(first as HTMLElement).getByLabelText("第 1 行 I fuse (A)"), { target: { value: "1.5" } });
+    fireEvent.click(screen.getByLabelText("考量 Fuse No & I fuse (A) 欄位"));
+    fireEvent.click(screen.getByLabelText("考量 Fuse No & I fuse (A) 欄位"));
+    expect((screen.getByLabelText("第 1 行 I fuse (A)") as HTMLInputElement).value).toBe("1.5");
+  });
+
+  it("extends on multi-row Word paste and keeps row controls synchronized between pages", () => {
+    const view = render(<Harness />);
+    fireEvent.paste(screen.getByLabelText("第 8 行 uV"), { clipboardData: { getData: (type: string) => type === "text/plain" ? "230\t0.8\t1\t150\t120\n240\t0.9\t1\t170\t140" : "" } });
+    expect(screen.getByTestId("row-count").textContent).toBe("9");
+    expect((screen.getByLabelText("第 9 行 uV") as HTMLInputElement).value).toBe("240");
+    fireEvent.click(screen.getByText("切換頁面"));
+    expect(view.container.querySelectorAll(".input-test-results-table tbody tr")).toHaveLength(9);
+    fireEvent.click(screen.getByRole("button", { name: "新增一列" }));
+    expect(screen.getByTestId("row-count").textContent).toBe("10");
+    fireEvent.click(screen.getByRole("button", { name: "刪除第 10 行" }));
+    expect(screen.getByTestId("row-count").textContent).toBe("9");
+    fireEvent.click(screen.getByText("切換頁面"));
+    expect(view.container.querySelectorAll(".input-test-data-table tbody tr")).toHaveLength(9);
+  });
+});

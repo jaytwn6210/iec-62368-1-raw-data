@@ -13,6 +13,8 @@ import { createInitialClearanceRows } from "./clearance/table-data";
 import { AtxFormulaEditor, AtxFormulaResults } from "./atx-formula/AtxFormulaEditor";
 import { AnnexM44Editor, AnnexM44Results } from "./annex-m44/AnnexM44Editor";
 import { RackMountingEditor, RackMountingResults } from "./rack-mounting/RackMountingEditor";
+import { InputTestEditor, InputTestResults } from "./input-test/InputTestEditor";
+import { createInitialInputTestRows } from "./input-test/calculations";
 
 // 各章節可在獨立目錄完成後，僅於此處註冊到共用工作區。
 export const TEMPLATE_REGISTRY: Record<string, TestTemplateModule> = {
@@ -27,6 +29,12 @@ export const TEMPLATE_REGISTRY: Record<string, TestTemplateModule> = {
     editor: PendingTestEditor,
     createInitialRows: () => [],
   }])),
+  "family-input-test-verification": {
+    familyId: "family-input-test-verification",
+    editor: InputTestEditor,
+    resultEditor: InputTestResults,
+    createInitialRows: createInitialInputTestRows,
+  },
   "family-plug-torque": {
     familyId: "family-plug-torque",
     editor: PlugTorqueEditor,

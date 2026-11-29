@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import { TEMPLATE_REGISTRY } from "./registry";
 
 describe("test template registry", () => {
-  it("keeps the removed Input test editor available for existing projects", () => {
-    expect(TEMPLATE_REGISTRY["family-input-test"].editor).toBe(TEMPLATE_REGISTRY["family-input-test-verification"].editor);
+  it("keeps the removed Input test available only for old projects and registers the verification editor", () => {
+    expect(TEMPLATE_REGISTRY["family-input-test"].editor).toBeDefined();
+    expect(TEMPLATE_REGISTRY["family-input-test-verification"].editor).not.toBe(TEMPLATE_REGISTRY["family-input-test"].editor);
+    expect(TEMPLATE_REGISTRY["family-input-test-verification"].resultEditor).toBeDefined();
+    expect(TEMPLATE_REGISTRY["family-input-test-verification"].createInitialRows?.()).toHaveLength(8);
   });
   it("registers the 8.11 data and result templates", () => {
     const template = TEMPLATE_REGISTRY["family-rack-mounting"];
