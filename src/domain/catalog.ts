@@ -52,11 +52,6 @@ export const TEST_CATALOG: TestItemDefinition[] = [
     ],
   },
   {
-    id: "family-input-test", code: "Annex B.2.5", name: "Input test", chapter: "Annex B.2.5",
-    editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "awaiting_design", isDemo: true,
-    revisions: shared("Annex B.2.5", "Input test"),
-  },
-  {
     id: "family-tubing-compatibility", code: "Annex G.15", name: "Tubing and fittings compatibility test", chapter: "Annex G.15",
     editions: ["2", "3", "4"], sharingMode: "edition_specific", groupLabel: "Test Run", templateStatus: "awaiting_design", isDemo: true,
     revisions: [
@@ -107,8 +102,15 @@ export const TEST_CATALOG: TestItemDefinition[] = [
   },
 ];
 
+// 僅供舊專案讀取；不再提供於新案件的測項選單。
+export const LEGACY_TEST_CATALOG: TestItemDefinition[] = [{
+  id: "family-input-test", code: "Annex B.2.5", name: "Input test", chapter: "Annex B.2.5",
+  editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "awaiting_design", isDemo: true,
+  revisions: shared("Annex B.2.5", "Input test"),
+}];
+
 export function getTestItemDefinition(familyId: string): TestItemDefinition | undefined {
-  return TEST_CATALOG.find((item) => item.id === familyId);
+  return [...TEST_CATALOG, ...LEGACY_TEST_CATALOG].find((item) => item.id === familyId);
 }
 
 export function getApplicableRevisions(item: TestItemDefinition, editions: Edition[]): TestItemRevisionDefinition[] {

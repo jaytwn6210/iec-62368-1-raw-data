@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Archive, ChevronLeft, ChevronRight, Copy, FlaskConical, GripVertical, History, MoreHorizontal, Plus, Search, Trash2 } from "lucide-react";
-import { TEST_CATALOG } from "./domain/catalog";
+import { getTestItemDefinition, LEGACY_TEST_CATALOG, TEST_CATALOG } from "./domain/catalog";
 import { audit, duplicateMeasurementGroup, newProject, previewProject, uid, type Edition, type MeasurementGroup, type ProjectState, type TestItemDefinition } from "./domain/model";
 import { deserializeProject, loadProject, saveProject, serializeProject } from "./data/project-store";
 import { Badge, Button, EmptyState, Input } from "./components/ui";
@@ -105,7 +105,8 @@ export function App() {
     setDirty(true);
   }
 
-  const activeItem = TEST_CATALOG.find((item) => item.id === project.activeTestItemId) ?? TEST_CATALOG.find((item) => project.selectedTestItemIds.includes(item.id));
+  const workspaceCatalog = [...TEST_CATALOG, ...LEGACY_TEST_CATALOG];
+  const activeItem = workspaceCatalog.find((item) => item.id === project.activeTestItemId) ?? workspaceCatalog.find((item) => project.selectedTestItemIds.includes(item.id));
   const groups = activeItem ? project.groupsByTestItem[activeItem.id] ?? [] : [];
   const activeGroup = groups.find((group) => group.id === project.activeGroupId && !group.voidedAt) ?? groups.find((group) => !group.voidedAt);
   const activeRackEdition = project.selectedEditions.includes(rackEdition) ? rackEdition : project.selectedEditions[0] ?? "2";
@@ -122,7 +123,7 @@ export function App() {
 
       {view === "editions" && <EditionStep project={project} update={update} activeRackEdition={activeRackEdition} next={() => setView("items")} />}
       {view === "items" && <ItemStep project={project} update={update} back={() => setView("editions")} next={() => {
-        const item = TEST_CATALOG.find((candidate) => candidate.id === project.activeTestItemId);
+        const item = getTestItemDefinition(project.activeTestItemId ?? "");
         if (item) update((state) => selectTestItem(state, item));
         setView("workspace");
       }} />}
@@ -132,7 +133,7 @@ export function App() {
           editions={project.selectedEditions}
           dirty={dirty}
           savedAt={savedAt}
-          testItems={TEST_CATALOG.filter((item) => project.selectedTestItemIds.includes(item.id))}
+          testItems={workspaceCatalog.filter((item) => project.selectedTestItemIds.includes(item.id))}
           activeItem={activeItem}
           activeTab={tab}
           secondarySidebar={<GroupSidebar project={project} activeItemId={activeItem?.id} groups={groups} update={update} />}
@@ -177,7 +178,7 @@ function ItemStep({ project, update, back, next }: { project: ProjectState; upda
 export function GroupSidebar({ project, activeItemId, groups, update }: { project: ProjectState; activeItemId?: string; groups: MeasurementGroup[]; update: (fn: (p: ProjectState) => ProjectState) => void }) {
   const [count, setCount] = useState(1);
   const sidebarRef = useRef<HTMLElement>(null);
-  const activeItem = TEST_CATALOG.find((item) => item.id === activeItemId);
+  const activeItem = getTestItemDefinition(activeItemId ?? "");
   const active = groups.filter((group) => !group.voidedAt);
   useEffect(() => {
     function closeMenus(event: PointerEvent) {

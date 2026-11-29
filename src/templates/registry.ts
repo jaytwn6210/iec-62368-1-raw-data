@@ -1,5 +1,5 @@
 import type { TestTemplateModule } from "./types";
-import { TEST_CATALOG } from "../domain/catalog";
+import { LEGACY_TEST_CATALOG, TEST_CATALOG } from "../domain/catalog";
 import { PendingTestEditor } from "./pending/PendingTestEditor";
 import { PlugTorqueEditor, UlDirectPlugInEditor } from "./plug-torque/PlugTorqueEditor";
 import { createInitialPlugTorqueRows, createInitialUlPlugPinRows } from "./plug-torque/calculations";
@@ -22,7 +22,7 @@ export const TEMPLATE_REGISTRY: Record<string, TestTemplateModule> = {
     resultEditor: RackMountingResults,
     createInitialRows: () => [],
   },
-  ...Object.fromEntries(TEST_CATALOG.filter((item) => item.templateStatus === "awaiting_design").map((item) => [item.id, {
+  ...Object.fromEntries([...TEST_CATALOG, ...LEGACY_TEST_CATALOG].filter((item) => item.templateStatus === "awaiting_design").map((item) => [item.id, {
     familyId: item.id,
     editor: PendingTestEditor,
     createInitialRows: () => [],

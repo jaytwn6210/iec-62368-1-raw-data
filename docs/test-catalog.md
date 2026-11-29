@@ -2,6 +2,8 @@
 
 本目錄依 `測試項目.xlsx` 的「工作表1」A3:D39 建立。每個測試概念使用固定的 family ID，並在 family 下保存 E2、E3、E4 各自的條款、顯示名稱、表格版本與待確認事項。
 
+測項選單已移除 `Annex B.2.5 Input test`。舊專案若已選取該測項，仍可讀取原有資料；`Input test (驗算)` 保留在選單中。
+
 ## 實作狀態
 
 - `4.7 Direct plug-in equipment-moment test` 已具備完整 TEST RUN 表格、即時計算、PASS／FAIL 與 Word 欄位映射。
@@ -26,7 +28,6 @@
 | Power source circuit classification | E2／E3／E4 | 測試方法相同；E2 輸出格式獨立，E3／E4 輸出格式相同 |
 | Mechanical energy source classifications (Plastic Fan) | E2／E3／E4 | 暫以共用版面及 demo 算式實作；正式逐版差異待審核 |
 | Mounting means for rack mounted equipment | E2／E3／E4 | 8.11 已實作；E2 表格與計算獨立，E3／E4 共用表格及 81.7 kg 封頂；Verdict 待定 |
-| Input test | E2／E3／E4 | 共用 |
 | Tubing and fittings compatibility test | E2／E3／E4 | 條款、名稱與表格版本不同 |
 | Tubing and fittings compatibility test (For modular LFC) | E4 | 僅 E4 適用 |
 | Criteria for telephone ringing signals - Method A Europe | E2／E3／E4 | 共用 |

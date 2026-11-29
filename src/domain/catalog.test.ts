@@ -1,14 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { TEST_CATALOG } from "./catalog";
+import { getTestItemDefinition, TEST_CATALOG } from "./catalog";
 import { previewProject } from "./model";
 
 describe("provided test item catalog", () => {
-  it("contains 17 stable families with matching edition revisions", () => {
-    expect(TEST_CATALOG).toHaveLength(17);
-    expect(new Set(TEST_CATALOG.map((item) => item.id)).size).toBe(17);
+  it("contains 16 selectable families with matching edition revisions", () => {
+    expect(TEST_CATALOG).toHaveLength(16);
+    expect(new Set(TEST_CATALOG.map((item) => item.id)).size).toBe(16);
     for (const item of TEST_CATALOG) {
       expect(item.revisions.map((revision) => revision.edition).sort()).toEqual([...item.editions].sort());
     }
+  });
+
+  it("removes the plain Annex B.2.5 Input test from selection while retaining old project lookup", () => {
+    expect(TEST_CATALOG.some((item) => item.id === "family-input-test")).toBe(false);
+    expect(TEST_CATALOG.find((item) => item.id === "family-input-test-verification")?.name).toBe("Input test (驗算)");
+    expect(getTestItemDefinition("family-input-test")?.name).toBe("Input test");
   });
 
   it("marks all three completed 4.7 templates as implemented", () => {
