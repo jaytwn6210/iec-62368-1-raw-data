@@ -11,6 +11,7 @@ import { WordExportPanel } from "./word-export/WordExportPanel";
 import { RACK_MOUNTING_ID, emptyRackMountingData, reconcileRackMountingEditions, updateRackMountingData, upgradeRackMountingRules } from "./domain/rack-mounting";
 
 const EDITIONS: Edition[] = ["2", "3", "4"];
+const INPUT_TEST_VERIFICATION_ID = "family-input-test-verification";
 type View = "editions" | "items" | "workspace";
 
 export function previewRackMountingProject(): ProjectState {
@@ -25,6 +26,20 @@ export function previewRackMountingProject(): ProjectState {
     activeTestItemId: RACK_MOUNTING_ID,
     activeGroupId: groupId,
     groupsByTestItem: { [RACK_MOUNTING_ID]: [{ id: groupId, name: "Test Run 1", sortOrder: 0, rows: [], rackMounting }] },
+  };
+}
+
+export function previewInputTestProject(): ProjectState {
+  const project = newProject();
+  const groupId = uid();
+  return {
+    ...project,
+    fileName: "IEC-62368-1-B.2.5-預覽.iecproj",
+    selectedEditions: ["2", "3", "4"],
+    selectedTestItemIds: [INPUT_TEST_VERIFICATION_ID],
+    activeTestItemId: INPUT_TEST_VERIFICATION_ID,
+    activeGroupId: groupId,
+    groupsByTestItem: { [INPUT_TEST_VERIFICATION_ID]: [{ id: groupId, name: "Test Run 1", sortOrder: 0, rows: TEMPLATE_REGISTRY[INPUT_TEST_VERIFICATION_ID].createInitialRows?.() ?? [] }] },
   };
 }
 
@@ -55,6 +70,11 @@ export function App() {
 
   useEffect(() => {
     void loadProject().then((stored) => {
+      if (["b.2", "b.2.5"].includes(new URLSearchParams(window.location.search).get("preview") ?? "")) {
+        setProject(previewInputTestProject());
+        setView("workspace");
+        return;
+      }
       if (new URLSearchParams(window.location.search).get("preview") === "8.11") {
         setProject(previewRackMountingProject());
         setView("workspace");

@@ -1,11 +1,21 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GroupSidebar, previewRackMountingProject, selectTestItem } from "./App";
+import { GroupSidebar, previewInputTestProject, previewRackMountingProject, selectTestItem } from "./App";
 import { previewProject } from "./domain/model";
 import { getTestItemDefinition } from "./domain/catalog";
 
 afterEach(cleanup);
+
+describe("B.2.5 verification preview", () => {
+  it("opens the verification data page with Test Run 1 and eight rows on reload", () => {
+    const project = previewInputTestProject();
+    expect(project.activeTestItemId).toBe("family-input-test-verification");
+    expect(project.selectedTestItemIds).toEqual(["family-input-test-verification"]);
+    expect(project.groupsByTestItem["family-input-test-verification"][0].name).toBe("Test Run 1");
+    expect(project.groupsByTestItem["family-input-test-verification"][0].rows).toHaveLength(8);
+  });
+});
 
 describe("8.11 full-program preview", () => {
   it("opens a populated Test Run for E2/E3/E4", () => {

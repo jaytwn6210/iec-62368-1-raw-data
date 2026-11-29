@@ -83,6 +83,12 @@ http://127.0.0.1:1420/?preview=main
 http://127.0.0.1:1420/?preview=8.11
 ```
 
+Annex B.2.5 Input test（驗算）獨立預覽，重新整理後仍停留在該測項的測試資料頁：
+
+```text
+http://127.0.0.1:1420/?preview=b.2.5
+```
+
 安裝完整 Windows toolchain 後啟動桌面模式：
 
 ```powershell
