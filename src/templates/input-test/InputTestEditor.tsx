@@ -10,26 +10,32 @@ import { calculateInputTestResult, createInitialInputTestRows, createInputTestRo
 
 const ENTRY_FIELDS = ["uV", "iA", "iRatedA", "pW"] as const;
 
-function updateRun(props: TemplateEditorProps, change: (run: MeasurementGroup) => MeasurementGroup, action: string, detail: string) {
+function updateRun(props: TemplateEditorProps, change: (run: MeasurementGroup) => MeasurementGroup, action: string, detail: string, runId = props.group.id) {
   props.update((state) => audit({
     ...state,
     groupsByTestItem: {
       ...state.groupsByTestItem,
-      [props.activeItemId]: (state.groupsByTestItem[props.activeItemId] ?? []).map((run) => run.id === props.group.id ? change(run) : run),
+      [props.activeItemId]: (state.groupsByTestItem[props.activeItemId] ?? []).map((run) => run.id === runId ? change(run) : run),
     },
-  }, action, props.group.id, detail));
+  }, action, runId, detail));
 }
 
 function useInitializeInputTest(props: TemplateEditorProps) {
   useEffect(() => {
-    if (props.group.inputTestSettings) return;
-    const settings = defaultInputTestSettings();
-    updateRun(props, (run) => ({
-      ...run,
-      inputTestSettings: settings,
-      rows: (run.rows.length ? run.rows : createInitialInputTestRows()).map((row) => recalculateInputTestRow(row, settings)),
-    }), "measurement.rows-initialized", "Annex B.2.5：建立 Test Run 設定與 8 列量測資料");
-  }, [props.group.id, props.group.inputTestSettings]);
+    const runs = props.groups ?? [props.group];
+    if (!runs.some((run) => !run.voidedAt && !run.inputTestSettings)) return;
+    props.update((state) => audit({
+      ...state,
+      groupsByTestItem: {
+        ...state.groupsByTestItem,
+        [props.activeItemId]: (state.groupsByTestItem[props.activeItemId] ?? []).map((run) => {
+          if (run.voidedAt || run.inputTestSettings) return run;
+          const settings = defaultInputTestSettings();
+          return { ...run, inputTestSettings: settings, rows: (run.rows.length ? run.rows : createInitialInputTestRows()).map((row) => recalculateInputTestRow(row, settings)) };
+        }),
+      },
+    }, "measurement.rows-initialized", props.group.id, "Annex B.2.5：補齊 Test Run 設定與預設量測列"));
+  }, [props.activeItemId, props.group, props.groups]);
 }
 
 function rowHasData(row: MeasurementRow): boolean {
@@ -38,20 +44,20 @@ function rowHasData(row: MeasurementRow): boolean {
   return [data.uV, data.iA, data.iRatedA, data.pAcW, data.pDcOverrideW, data.ratedOutputW, data.hz, data.fuseNoOverride, data.iFuseOverrideA, data.conditionStatus].some((value) => Boolean(value?.trim()));
 }
 
-function deleteInputRow(props: TemplateEditorProps, row: MeasurementRow) {
+function deleteInputRow(props: TemplateEditorProps, row: MeasurementRow, runId = props.group.id) {
   if (rowHasData(row) && !window.confirm(`確定刪除第 ${row.sequence} 行及其輸入與計算結果？`)) return;
-  updateRun(props, (run) => ({ ...run, rows: run.rows.filter((candidate) => candidate.id !== row.id).map((candidate, index) => ({ ...candidate, sequence: index + 1 })) }), "measurement.row-deleted", `Annex B.2.5：刪除第 ${row.sequence} 行`);
+  updateRun(props, (run) => ({ ...run, rows: run.rows.filter((candidate) => candidate.id !== row.id).map((candidate, index) => ({ ...candidate, sequence: index + 1 })) }), "measurement.row-deleted", `Annex B.2.5：刪除第 ${row.sequence} 行`, runId);
 }
 
 function addInputRow(props: TemplateEditorProps) {
   updateRun(props, (run) => ({ ...run, rows: [...run.rows, recalculateInputTestRow(createInputTestRow(run.rows.length + 1), run.inputTestSettings ?? defaultInputTestSettings())] }), "measurement.row-created", "Annex B.2.5：新增一列");
 }
 
-function editInputRow(props: TemplateEditorProps, rowId: string, patch: Partial<InputTestRowData>, detail: string) {
+function editInputRow(props: TemplateEditorProps, rowId: string, patch: Partial<InputTestRowData>, detail: string, runId = props.group.id) {
   updateRun(props, (run) => {
     const settings = run.inputTestSettings ?? defaultInputTestSettings();
     return { ...run, rows: run.rows.map((row) => row.id === rowId ? recalculateInputTestRow({ ...row, inputTest: { ...(row.inputTest ?? emptyInputTestData()), ...patch } }, settings) : row) };
-  }, "measurement.updated", detail);
+  }, "measurement.updated", detail, runId);
 }
 
 function changeSettings(props: TemplateEditorProps, patch: Partial<InputTestSettings>, detail: string) {
@@ -131,14 +137,17 @@ export function InputTestResults(props: TemplateEditorProps) {
   useInitializeInputTest(props);
   const { group } = props;
   const settings = group.inputTestSettings ?? defaultInputTestSettings();
+  const runs = [...(props.groups ?? [group])].filter((run) => !run.voidedAt).sort((a, b) => a.sortOrder - b.sortOrder);
+  const totalRows = runs.reduce((count, run) => count + run.rows.length, 0);
 
-  function changeResultField(row: MeasurementRow, patch: Partial<InputTestRowData>, detail: string) {
-    editInputRow(props, row.id, patch, detail);
+  function changeResultField(run: MeasurementGroup, row: MeasurementRow, patch: Partial<InputTestRowData>, detail: string) {
+    editInputRow(props, row.id, patch, detail, run.id);
   }
 
   return <div className="input-test-results">
-    <div className="table-title"><div><h2>{group.name}</h2><p>Annex B.2.5 Input test (驗算) · 計算結果</p></div><Badge tone="warning">demo／不可用於合規判定</Badge></div>
+    <div className="table-title"><div><h2>計算結果</h2><p>Annex B.2.5 Input test (驗算) · {runs.length} 組 Test Run／{totalRows} 行</p></div><Badge tone="warning">demo／不可用於合規判定</Badge></div>
     <div className="input-test-fuse-controls">
+      <strong>目前設定：{group.name}</strong>
       <label><input type="checkbox" checked={settings.considerFuse} onChange={(event) => changeSettings(props, { considerFuse: event.target.checked }, "切換 Fuse 欄位")} />考量 Fuse No &amp; I fuse (A) 欄位</label>
       <label>Fuse No: <SequentialInput autoAdvance={false} aria-label="共用 Fuse No" value={settings.commonFuseNo} disabled={!settings.considerFuse} onChange={(event) => changeSettings(props, { commonFuseNo: event.target.value }, "更新共用 Fuse No")} /></label>
     </div>
@@ -146,22 +155,29 @@ export function InputTestResults(props: TemplateEditorProps) {
       <table className="input-test-results-table">
         <colgroup><col className="input-test-result-u" /><col className="input-test-result-hz" /><col className="input-test-result-i" /><col className="input-test-result-rated-i" /><col className="input-test-result-p" /><col className="input-test-result-rated-p" /><col className="input-test-result-fuse" /><col className="input-test-result-ifuse" /><col className="input-test-result-condition" /><col className="input-test-result-action" /></colgroup>
         <thead><tr className="input-test-result-title"><td>B.2.5</td><td colSpan={8}>TABLE: Input test</td><td className="input-test-action" /></tr><tr><th>U (V)</th><th>Hz</th><th>I (A)</th><th>I rated (A)</th><th>P (W)</th><th>P rated (W)</th><th>Fuse No</th><th>I fuse (A)</th><th>Condition/status</th><th className="input-test-action" /></tr></thead>
-        <tbody>{group.rows.map((row, index) => {
-          const data = row.inputTest ?? emptyInputTestData();
-          const result = data.result ?? calculateInputTestResult(data, settings);
-          const fuseNo = inputTestFuseNo(data, settings);
-          return <tr key={row.id}>
-            <td>{data.uV}</td>
-            <td>{settings.mode === "dc" ? "--" : <SequentialInput aria-label={`第 ${index + 1} 行 Hz`} value={data.hz} inputMode="decimal" aria-invalid={Boolean(data.hz.trim() && !isValidInputTestNumber(data.hz))} isValidForAutoAdvance={isValidInputTestNumber} onChange={(event) => changeResultField(row, { hz: event.target.value }, `第 ${index + 1} 行 Hz`)} />}</td>
-            <td>{data.iA}</td><td>{data.iRatedA}</td><td>{result.effectivePowerW}</td><td>{data.ratedOutputW}</td>
-            <td>{!settings.considerFuse ? "--" : !data.uV.trim() ? "" : <SequentialInput aria-label={`第 ${index + 1} 行 Fuse No`} value={fuseNo} onChange={(event) => changeResultField(row, { fuseNoOverride: event.target.value }, `第 ${index + 1} 行 Fuse No`)} />}</td>
-            <td>{!settings.considerFuse ? "--" : <SequentialInput aria-label={`第 ${index + 1} 行 I fuse (A)`} value={inputTestIFuse(data, settings)} inputMode="decimal" aria-invalid={Boolean(data.iFuseOverrideA?.trim() && !isValidInputTestNumber(data.iFuseOverrideA))} isValidForAutoAdvance={isValidInputTestNumber} onChange={(event) => changeResultField(row, { iFuseOverrideA: event.target.value }, `第 ${index + 1} 行 I fuse`)} />}</td>
-            <td><SequentialInput aria-label={`第 ${index + 1} 行 Condition/status`} value={data.conditionStatus} onChange={(event) => changeResultField(row, { conditionStatus: event.target.value }, `第 ${index + 1} 行 Condition/status`)} /></td>
-            <td className="input-test-action"><Button type="button" className="icon-button danger" aria-label={`刪除第 ${index + 1} 行`} onClick={() => deleteInputRow(props, row)}><Trash2 size={14} /></Button></td>
-          </tr>;
-        })}</tbody>
+        {runs.map((run) => {
+          const runSettings = run.inputTestSettings ?? defaultInputTestSettings();
+          return <tbody key={run.id}>
+            <tr className="input-test-run-divider"><th colSpan={10} scope="rowgroup">{run.name} · {run.rows.length} 行</th></tr>
+            {run.rows.map((row, index) => {
+              const data = row.inputTest ?? emptyInputTestData();
+              const result = data.result ?? calculateInputTestResult(data, runSettings);
+              const fuseNo = inputTestFuseNo(data, runSettings);
+              const rowLabel = `${run.name} 第 ${index + 1} 行`;
+              return <tr key={row.id}>
+                <td>{data.uV}</td>
+                <td>{runSettings.mode === "dc" ? "--" : <SequentialInput aria-label={`${rowLabel} Hz`} value={data.hz} inputMode="decimal" aria-invalid={Boolean(data.hz.trim() && !isValidInputTestNumber(data.hz))} isValidForAutoAdvance={isValidInputTestNumber} onChange={(event) => changeResultField(run, row, { hz: event.target.value }, `${rowLabel} Hz`)} />}</td>
+                <td>{data.iA}</td><td>{data.iRatedA}</td><td>{result.effectivePowerW}</td><td>{data.ratedOutputW}</td>
+                <td>{!runSettings.considerFuse ? "--" : !data.uV.trim() ? "" : <SequentialInput aria-label={`${rowLabel} Fuse No`} value={fuseNo} onChange={(event) => changeResultField(run, row, { fuseNoOverride: event.target.value }, `${rowLabel} Fuse No`)} />}</td>
+                <td>{!runSettings.considerFuse ? "--" : <SequentialInput aria-label={`${rowLabel} I fuse (A)`} value={inputTestIFuse(data, runSettings)} inputMode="decimal" aria-invalid={Boolean(data.iFuseOverrideA?.trim() && !isValidInputTestNumber(data.iFuseOverrideA))} isValidForAutoAdvance={isValidInputTestNumber} onChange={(event) => changeResultField(run, row, { iFuseOverrideA: event.target.value }, `${rowLabel} I fuse`)} />}</td>
+                <td><SequentialInput aria-label={`${rowLabel} Condition/status`} value={data.conditionStatus} onChange={(event) => changeResultField(run, row, { conditionStatus: event.target.value }, `${rowLabel} Condition/status`)} /></td>
+                <td className="input-test-action"><Button type="button" className="icon-button danger" aria-label={`刪除 ${rowLabel}`} onClick={() => deleteInputRow(props, row, run.id)}><Trash2 size={14} /></Button></td>
+              </tr>;
+            })}
+          </tbody>;
+        })}
       </table>
     </SequentialInputGroup></div>
-    <div className="input-test-add-row"><Button type="button" className="button-ghost" onClick={() => addInputRow(props)}><Plus size={15} />新增一列</Button></div>
+    <div className="input-test-add-row"><Button type="button" className="button-ghost" title={`新增至 ${group.name}`} onClick={() => addInputRow(props)}><Plus size={15} />新增一列</Button></div>
   </div>;
 }

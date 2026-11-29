@@ -151,6 +151,7 @@ button { cursor: pointer; }
 .numeric-input[aria-invalid="true"] { border-color: #c34646; background: #fff5f5; }
 .input-test-mode, .input-test-fuse-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 22px; margin: 0 0 15px; }
 .input-test-mode strong { font-size: 13px; }
+.input-test-fuse-controls strong { font-size: 13px; }
 .input-test-mode label, .input-test-fuse-controls label { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; }
 .input-test-mode input[type="checkbox"], .input-test-fuse-controls input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--green); }
 .input-test-fuse-controls .input { width: 180px; text-align: center; }
@@ -187,6 +188,7 @@ button { cursor: pointer; }
 .input-test-results-table col.input-test-result-action { width: 5.5%; }
 .input-test-results-table th, .input-test-results-table td { height: 41px; border: 1px solid #111; padding: 4px; text-align: center; vertical-align: middle; }
 .input-test-results-table th { background: #e0e0e0; font-weight: 400; white-space: nowrap; }
+.input-test-results-table .input-test-run-divider th { height: 31px; background: #f1f3f1; text-align: left; font-family: Arial, "Microsoft JhengHei", sans-serif; font-size: 12px; font-weight: 700; }
 .input-test-results-table .input-test-result-title td { height: 30px; }
 .input-test-results-table .input-test-result-title td:nth-child(2), .input-test-results-table tbody td:nth-child(9) { text-align: left; }
 .input-test-results-table .input { width: 100%; height: 30px; min-height: 30px; padding: 3px 5px; text-align: center; }

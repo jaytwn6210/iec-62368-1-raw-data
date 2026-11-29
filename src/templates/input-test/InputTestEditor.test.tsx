@@ -15,12 +15,16 @@ function Harness() {
     return initial;
   });
   const [page, setPage] = useState<"data" | "results">("data");
-  const group = project.groupsByTestItem["family-input-test-verification"][0];
-  const props = { group, activeItemId: "family-input-test-verification", selectedEditions: ["2", "3", "4"] as Array<"2" | "3" | "4">, update: setProject };
+  const [activeIndex, setActiveIndex] = useState(0);
+  const groups = project.groupsByTestItem["family-input-test-verification"];
+  const group = groups[activeIndex];
+  const props = { group, groups, activeItemId: "family-input-test-verification", selectedEditions: ["2", "3", "4"] as Array<"2" | "3" | "4">, update: setProject };
   return <>
     <button onClick={() => setPage(page === "data" ? "results" : "data")}>切換頁面</button>
+    <button onClick={() => { setProject((state) => ({ ...state, groupsByTestItem: { ...state.groupsByTestItem, "family-input-test-verification": [...state.groupsByTestItem["family-input-test-verification"], { id: uid(), name: `Test Run ${groups.length + 1}`, sortOrder: groups.length, rows: createInitialInputTestRows() }] } })); setActiveIndex(groups.length); }}>新增 Test Run</button>
     {page === "data" ? <InputTestEditor {...props} /> : <InputTestResults {...props} />}
     <output data-testid="row-count">{group.rows.length}</output>
+    <output data-testid="all-row-count">{groups.reduce((count, run) => count + run.rows.length, 0)}</output>
   </>;
 }
 
@@ -38,7 +42,7 @@ describe("Annex B.2.5 verification pages", () => {
     expect(view.container.querySelectorAll(".input-test-verdict.pass")).toHaveLength(1);
 
     fireEvent.click(screen.getByText("切換頁面"));
-    const first = view.container.querySelector<HTMLTableRowElement>(".input-test-results-table tbody tr")!;
+    const first = view.container.querySelector<HTMLTableRowElement>(".input-test-results-table tbody tr:not(.input-test-run-divider)")!;
     expect(first.cells[0].textContent).toBe("230");
     expect(first.cells[1].textContent).toBe("--");
     expect(first.cells[4].textContent).toBe("250");
@@ -46,12 +50,12 @@ describe("Annex B.2.5 verification pages", () => {
     expect(first.cells[7].textContent).toBe("--");
     fireEvent.click(screen.getByLabelText("考量 Fuse No & I fuse (A) 欄位"));
     fireEvent.change(screen.getByLabelText("共用 Fuse No"), { target: { value: "F1" } });
-    expect((within(first as HTMLElement).getByLabelText("第 1 行 Fuse No") as HTMLInputElement).value).toBe("F1");
-    expect((within(first as HTMLElement).getByLabelText("第 1 行 I fuse (A)") as HTMLInputElement).value).toBe("1.2");
-    fireEvent.change(within(first as HTMLElement).getByLabelText("第 1 行 I fuse (A)"), { target: { value: "1.5" } });
+    expect((within(first as HTMLElement).getByLabelText("Test Run 1 第 1 行 Fuse No") as HTMLInputElement).value).toBe("F1");
+    expect((within(first as HTMLElement).getByLabelText("Test Run 1 第 1 行 I fuse (A)") as HTMLInputElement).value).toBe("1.2");
+    fireEvent.change(within(first as HTMLElement).getByLabelText("Test Run 1 第 1 行 I fuse (A)"), { target: { value: "1.5" } });
     fireEvent.click(screen.getByLabelText("考量 Fuse No & I fuse (A) 欄位"));
     fireEvent.click(screen.getByLabelText("考量 Fuse No & I fuse (A) 欄位"));
-    expect((screen.getByLabelText("第 1 行 I fuse (A)") as HTMLInputElement).value).toBe("1.5");
+    expect((screen.getByLabelText("Test Run 1 第 1 行 I fuse (A)") as HTMLInputElement).value).toBe("1.5");
   });
 
   it("extends on multi-row Word paste and keeps row controls synchronized between pages", () => {
@@ -60,12 +64,29 @@ describe("Annex B.2.5 verification pages", () => {
     expect(screen.getByTestId("row-count").textContent).toBe("9");
     expect((screen.getByLabelText("第 9 行 uV") as HTMLInputElement).value).toBe("240");
     fireEvent.click(screen.getByText("切換頁面"));
-    expect(view.container.querySelectorAll(".input-test-results-table tbody tr")).toHaveLength(9);
+    expect(view.container.querySelectorAll(".input-test-results-table tbody tr:not(.input-test-run-divider)")).toHaveLength(9);
     fireEvent.click(screen.getByRole("button", { name: "新增一列" }));
     expect(screen.getByTestId("row-count").textContent).toBe("10");
-    fireEvent.click(screen.getByRole("button", { name: "刪除第 10 行" }));
+    fireEvent.click(screen.getByRole("button", { name: "刪除 Test Run 1 第 10 行" }));
     expect(screen.getByTestId("row-count").textContent).toBe("9");
     fireEvent.click(screen.getByText("切換頁面"));
     expect(view.container.querySelectorAll(".input-test-data-table tbody tr")).toHaveLength(9);
+  });
+
+  it("adds each new Test Run's rows to one result table and edits the correct run", () => {
+    const view = render(<Harness />);
+    fireEvent.click(screen.getByText("切換頁面"));
+    expect(view.container.querySelectorAll(".input-test-results-table tbody tr:not(.input-test-run-divider)")).toHaveLength(8);
+    fireEvent.click(screen.getByText("新增 Test Run"));
+    expect(screen.getByTestId("all-row-count").textContent).toBe("16");
+    expect(view.container.querySelectorAll(".input-test-results-table tbody tr:not(.input-test-run-divider)")).toHaveLength(16);
+    expect(view.container.querySelectorAll(".input-test-run-divider")).toHaveLength(2);
+    fireEvent.change(screen.getByLabelText("Test Run 2 第 1 行 Condition/status"), { target: { value: "Run 2 only" } });
+    expect((screen.getByLabelText("Test Run 1 第 1 行 Condition/status") as HTMLInputElement).value).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "刪除 Test Run 2 第 8 行" }));
+    expect(screen.getByTestId("all-row-count").textContent).toBe("15");
+    expect(view.container.querySelectorAll(".input-test-results-table tbody tr:not(.input-test-run-divider)")).toHaveLength(15);
+    expect(view.container.querySelectorAll(".input-test-run-divider")[0].textContent).toContain("8 行");
+    expect(view.container.querySelectorAll(".input-test-run-divider")[1].textContent).toContain("7 行");
   });
 });
