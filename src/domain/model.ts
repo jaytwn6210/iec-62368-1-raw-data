@@ -148,6 +148,7 @@ export interface MeasurementGroup {
 
 export interface InputTestSettings {
   inputCategory?: "other" | "atx";
+  atxTemplateInitialized?: boolean;
   mode: "ac" | "dc";
   atxRatedInputCurrentA?: string;
   atxRatedOutputW?: string;

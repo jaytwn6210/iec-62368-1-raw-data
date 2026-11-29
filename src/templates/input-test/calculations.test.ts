@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { deserializeProject, serializeProject } from "../../data/project-store";
 import { newProject } from "../../domain/model";
-import { calculateInputTestResult, createInitialInputTestRows, defaultInputTestSettings, effectiveInputTestRatedCurrent, effectiveInputTestRatedOutput, emptyInputTestData, inputTestFuseNo, inputTestIFuse, isValidInputTestRatedCurrent, parseAtxRatedCurrent, pasteInputTestCells, readInputTestClipboard, recalculateInputTestRows } from "./calculations";
+import { applyAtxInputTestTemplate, calculateInputTestResult, createInitialInputTestRows, defaultInputTestSettings, effectiveInputTestRatedCurrent, effectiveInputTestRatedOutput, emptyInputTestData, inputTestFuseNo, inputTestIFuse, isValidInputTestRatedCurrent, parseAtxRatedCurrent, pasteInputTestCells, readInputTestClipboard, recalculateInputTestRows } from "./calculations";
 
 describe("Annex B.2.5 verification calculations", () => {
   it("compares exact values and treats equality as FAIL for strict greater-than rules", () => {
@@ -132,6 +132,19 @@ describe("Annex B.2.5 verification calculations", () => {
     const reopened = deserializeProject(serializeProject(project));
     expect(reopened.groupsByTestItem["family-input-test-verification"][0].inputTestSettings).toEqual(settings);
     expect(defaultInputTestSettings().inputCategory).toBe("other");
+  });
+
+  it("keeps the ATX voltage and condition defaults after saving and reopening", () => {
+    const project = newProject();
+    const settings = { ...defaultInputTestSettings(), inputCategory: "atx" as const, atxTemplateInitialized: true };
+    const rows = applyAtxInputTestTemplate(createInitialInputTestRows(), settings);
+    project.groupsByTestItem["family-input-test-verification"] = [{ id: "run-1", name: "Test Run 1", sortOrder: 0, rows, inputTestSettings: settings }];
+    const reopened = deserializeProject(serializeProject(project)).groupsByTestItem["family-input-test-verification"][0];
+    expect(reopened.inputTestSettings?.atxTemplateInitialized).toBe(true);
+    expect(reopened.rows).toHaveLength(30);
+    expect([0, 10, 20].map((index) => reopened.rows[index].inputTest?.conditionStatus)).toEqual(["Load condition A", "Load condition B", "Load condition C"]);
+    expect(reopened.rows[29].inputTest?.uV).toBe("264");
+    expect(reopened.rows[29].inputTest?.conditionStatus).toBe("ditto");
   });
 
   it("uses ATX ratings as row defaults while retaining individual overrides", () => {

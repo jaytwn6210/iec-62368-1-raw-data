@@ -3,6 +3,8 @@ import { calculateApparentPower, compareDecimalValues } from "../power-source-ci
 
 export const INPUT_TEST_DEFAULT_ROWS = 8;
 export const INPUT_TEST_RULE_VERSION = "annex-b25-verification-demo-v1" as const;
+const ATX_VOLTAGES_PER_CONDITION = [90, 90, 100, 100, 240, 240, 254, 254, 264, 264];
+export const ATX_INPUT_VOLTAGES = Array.from({ length: 3 }, () => ATX_VOLTAGES_PER_CONDITION.map(String)).flat();
 
 export function emptyInputTestData(): InputTestRowData {
   return { uV: "", iA: "", iRatedA: "", pAcW: "", ratedOutputW: "", hz: "", conditionStatus: "" };
@@ -18,6 +20,17 @@ export function createInputTestRow(sequence: number): MeasurementRow {
 
 export function createInitialInputTestRows(): MeasurementRow[] {
   return Array.from({ length: INPUT_TEST_DEFAULT_ROWS }, (_, index) => createInputTestRow(index + 1));
+}
+
+export function applyAtxInputTestTemplate(rows: MeasurementRow[], settings: InputTestSettings): MeasurementRow[] {
+  const next = Array.from({ length: Math.max(ATX_INPUT_VOLTAGES.length, rows.length) }, (_, index) => {
+    const row = rows[index] ?? createInputTestRow(index + 1);
+    const data = row.inputTest ?? emptyInputTestData();
+    const conditionIndex = Math.floor(index / ATX_VOLTAGES_PER_CONDITION.length);
+    const conditionStatus = index < ATX_INPUT_VOLTAGES.length ? index % ATX_VOLTAGES_PER_CONDITION.length === 0 ? `Load condition ${"ABC"[conditionIndex]}` : "ditto" : "";
+    return { ...row, sequence: index + 1, inputTest: { ...data, uV: data.uV || ATX_INPUT_VOLTAGES[index] || "", conditionStatus: data.conditionStatus || conditionStatus } };
+  });
+  return recalculateInputTestRows(next, settings);
 }
 
 export function isValidInputTestNumber(value: string, positive = false): boolean {

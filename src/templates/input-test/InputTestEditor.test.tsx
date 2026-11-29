@@ -29,6 +29,23 @@ function Harness() {
 }
 
 describe("Annex B.2.5 verification pages", () => {
+  it("creates the 30 ATX voltage rows and three result conditions only once", () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByLabelText("ATX Power"));
+    expect(screen.getByTestId("row-count").textContent).toBe("30");
+    const expectedVoltages = Array(3).fill([90, 90, 100, 100, 240, 240, 254, 254, 264, 264]).flat().map(String);
+    expect(expectedVoltages.map((_, index) => (screen.getByLabelText(`第 ${index + 1} 行 uV`) as HTMLInputElement).value)).toEqual(expectedVoltages);
+    fireEvent.change(screen.getByLabelText("第 1 行 uV"), { target: { value: "91" } });
+    fireEvent.click(screen.getByLabelText("其它"));
+    fireEvent.click(screen.getByLabelText("ATX Power"));
+    expect(screen.getByTestId("row-count").textContent).toBe("30");
+    expect((screen.getByLabelText("第 1 行 uV") as HTMLInputElement).value).toBe("91");
+    fireEvent.click(screen.getByText("切換頁面"));
+    expect(screen.getByText("Test Run 1 · 30 行")).toBeTruthy();
+    const expectedStatuses = ["A", "B", "C"].flatMap((letter) => [`Load condition ${letter}`, ...Array(9).fill("ditto")]);
+    expect(expectedStatuses.map((_, index) => (screen.getByLabelText(`Test Run 1 第 ${index + 1} 行 Condition/status`) as HTMLInputElement).value)).toEqual(expectedStatuses);
+  });
+
   it("shows ATX Power rating fields and restores the Other AC/DC controls", () => {
     render(<Harness />);
     expect((screen.getByLabelText("其它") as HTMLInputElement).checked).toBe(true);
@@ -47,7 +64,7 @@ describe("Annex B.2.5 verification pages", () => {
     fireEvent.change(screen.getByLabelText("第 2 行 uV"), { target: { value: "240" } });
     expect((screen.getByLabelText("第 1 行 iRatedA") as HTMLInputElement).value).toBe("10");
     expect((screen.getByLabelText("第 2 行 iRatedA") as HTMLInputElement).value).toBe("10");
-    expect((screen.getByLabelText("第 3 行 iRatedA") as HTMLInputElement).value).toBe("--");
+    expect((screen.getByLabelText("第 7 行 iRatedA") as HTMLInputElement).value).toBe("--");
     expect((screen.getByLabelText("第 1 行 Rated Output (W)") as HTMLInputElement).value).toBe("500");
     expect((screen.getByLabelText("第 2 行 Rated Output (W)") as HTMLInputElement).value).toBe("500");
     fireEvent.change(screen.getByLabelText("第 2 行 iRatedA"), { target: { value: "8" } });

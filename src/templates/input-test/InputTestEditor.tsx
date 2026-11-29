@@ -6,7 +6,7 @@ import { getTestItemDefinition } from "../../domain/catalog";
 import { audit, type InputTestRowData, type InputTestSettings, type MeasurementGroup, type MeasurementRow } from "../../domain/model";
 import { calculateApparentPower } from "../power-source-circuit/calculations";
 import type { TemplateEditorProps } from "../types";
-import { calculateInputTestResult, createInitialInputTestRows, createInputTestRow, defaultInputTestSettings, effectiveInputTestRatedCurrent, effectiveInputTestRatedOutput, emptyInputTestData, inputTestFuseNo, inputTestIFuse, isValidInputTestNumber, isValidInputTestRatedCurrent, parseAtxRatedCurrent, pasteInputTestCells, readInputTestClipboard, recalculateInputTestRows } from "./calculations";
+import { applyAtxInputTestTemplate, calculateInputTestResult, createInitialInputTestRows, createInputTestRow, defaultInputTestSettings, effectiveInputTestRatedCurrent, effectiveInputTestRatedOutput, emptyInputTestData, inputTestFuseNo, inputTestIFuse, isValidInputTestNumber, isValidInputTestRatedCurrent, parseAtxRatedCurrent, pasteInputTestCells, readInputTestClipboard, recalculateInputTestRows } from "./calculations";
 
 const ENTRY_FIELDS = ["uV", "iA", "iRatedA", "pW"] as const;
 
@@ -24,6 +24,7 @@ function runNeedsInputTestRecalculation(run: MeasurementGroup): boolean {
   if (run.voidedAt) return false;
   if (!run.inputTestSettings) return true;
   const settings = run.inputTestSettings;
+  if (settings.inputCategory === "atx" && !settings.atxTemplateInitialized) return true;
   return run.rows.some((row, index) => row.inputTest?.result?.inputSnapshot.ratedOutputW !== effectiveInputTestRatedOutput(run.rows, index, settings)
     || row.inputTest?.result?.inputSnapshot.iRatedA !== effectiveInputTestRatedCurrent(run.rows, index, settings));
 }
@@ -38,8 +39,11 @@ function useInitializeInputTest(props: TemplateEditorProps) {
         ...state.groupsByTestItem,
         [props.activeItemId]: (state.groupsByTestItem[props.activeItemId] ?? []).map((run) => {
           if (!runNeedsInputTestRecalculation(run)) return run;
-          const settings = run.inputTestSettings ?? defaultInputTestSettings();
-          return { ...run, inputTestSettings: settings, rows: recalculateInputTestRows(run.rows.length ? run.rows : createInitialInputTestRows(), settings) };
+          const currentSettings = run.inputTestSettings ?? defaultInputTestSettings();
+          const needsAtxTemplate = currentSettings.inputCategory === "atx" && !currentSettings.atxTemplateInitialized;
+          const settings = needsAtxTemplate ? { ...currentSettings, atxTemplateInitialized: true } : currentSettings;
+          const rows = run.rows.length ? run.rows : createInitialInputTestRows();
+          return { ...run, inputTestSettings: settings, rows: needsAtxTemplate ? applyAtxInputTestTemplate(rows, settings) : recalculateInputTestRows(rows, settings) };
         }),
       },
     }, "measurement.rows-initialized", props.group.id, "Annex B.2.5：補齊 Test Run 設定與預設量測列"));
@@ -81,9 +85,11 @@ function editInputRow(props: TemplateEditorProps, rowId: string, patch: Partial<
 
 function changeSettings(props: TemplateEditorProps, patch: Partial<InputTestSettings>, detail: string) {
   updateRun(props, (run) => {
-    const settings = { ...(run.inputTestSettings ?? defaultInputTestSettings()), ...patch };
+    const mergedSettings = { ...(run.inputTestSettings ?? defaultInputTestSettings()), ...patch };
+    const needsAtxTemplate = mergedSettings.inputCategory === "atx" && !mergedSettings.atxTemplateInitialized;
+    const settings = needsAtxTemplate ? { ...mergedSettings, atxTemplateInitialized: true } : mergedSettings;
     const recalculates = patch.mode !== undefined || patch.inputCategory !== undefined || patch.atxRatedInputCurrentA !== undefined || patch.atxRatedOutputW !== undefined;
-    return { ...run, inputTestSettings: settings, rows: recalculates ? recalculateInputTestRows(run.rows, settings) : run.rows };
+    return { ...run, inputTestSettings: settings, rows: needsAtxTemplate ? applyAtxInputTestTemplate(run.rows, settings) : recalculates ? recalculateInputTestRows(run.rows, settings) : run.rows };
   }, "measurement.settings-updated", detail);
 }
 
