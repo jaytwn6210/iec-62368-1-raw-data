@@ -201,6 +201,7 @@ button { cursor: pointer; }
 .input-test-results-table .input { width: 100%; height: 30px; min-height: 30px; padding: 3px 5px; text-align: center; }
 .input-test-results-table tbody td:nth-child(9) .input { text-align: left; }
 .input-test-results-table .input-test-action { border: 0; border-left: 1px solid #111; }
+.input-test-results-table thead .input-test-action, .input-test-results-table .input-test-run-divider .input-test-action { background: #fff; }
 .input-test-results-table .input-test-run-divider .input-test-action { height: 31px; }
 .fan-blades-editor, .fan-blades-results { display: grid; gap: 12px; }
 .fan-table-wrap { max-width: 100%; overflow-x: auto; background: #fff; }
