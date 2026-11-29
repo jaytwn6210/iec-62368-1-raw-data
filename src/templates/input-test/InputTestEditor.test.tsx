@@ -36,10 +36,17 @@ describe("Annex B.2.5 verification pages", () => {
     const expectedVoltages = Array(3).fill([90, 90, 100, 100, 240, 240, 254, 254, 264, 264]).flat().map(String);
     expect(expectedVoltages.map((_, index) => (screen.getByLabelText(`第 ${index + 1} 行 uV`) as HTMLInputElement).value)).toEqual(expectedVoltages);
     fireEvent.change(screen.getByLabelText("第 1 行 uV"), { target: { value: "91" } });
+    fireEvent.change(screen.getByLabelText("第 1 行 iA"), { target: { value: "1" } });
     fireEvent.click(screen.getByLabelText("其它"));
+    expect(expectedVoltages.map((_, index) => (screen.getByLabelText(`第 ${index + 1} 行 uV`) as HTMLInputElement).value)).toEqual(Array(30).fill(""));
+    expect((screen.getByLabelText("第 1 行 iA") as HTMLInputElement).value).toBe("1");
+    fireEvent.click(screen.getByText("切換頁面"));
+    expect(document.querySelector(".input-test-results-table tbody tr:not(.input-test-run-divider) td")?.textContent).toBe("");
+    fireEvent.click(screen.getByText("切換頁面"));
     fireEvent.click(screen.getByLabelText("ATX Power"));
     expect(screen.getByTestId("row-count").textContent).toBe("30");
-    expect((screen.getByLabelText("第 1 行 uV") as HTMLInputElement).value).toBe("91");
+    expect((screen.getByLabelText("第 1 行 uV") as HTMLInputElement).value).toBe("90");
+    expect((screen.getByLabelText("第 1 行 iA") as HTMLInputElement).value).toBe("1");
     fireEvent.click(screen.getByText("切換頁面"));
     expect(screen.getByText("Test Run 1 · 30 行")).toBeTruthy();
     const expectedStatuses = ["A", "B", "C"].flatMap((letter) => [`Load condition ${letter}`, ...Array(9).fill("ditto")]);
@@ -102,6 +109,8 @@ describe("Annex B.2.5 verification pages", () => {
     fireEvent.click(screen.getByLabelText("ATX Power"));
     expect((screen.getByLabelText("輸入額定電流 (A)") as HTMLInputElement).value).toBe("11");
     expect((screen.getByLabelText("輸出額定瓦特數 (W)") as HTMLInputElement).value).toBe("510");
+    fireEvent.change(screen.getByLabelText("第 1 行 uV"), { target: { value: "100" } });
+    fireEvent.change(screen.getByLabelText("第 2 行 uV"), { target: { value: "240" } });
     fireEvent.click(screen.getByText("切換頁面"));
     const resultRows = document.querySelectorAll<HTMLTableRowElement>(".input-test-results-table tbody tr:not(.input-test-run-divider)");
     expect(resultRows[0].cells[3].textContent).toBe("11");

@@ -85,11 +85,13 @@ function editInputRow(props: TemplateEditorProps, rowId: string, patch: Partial<
 
 function changeSettings(props: TemplateEditorProps, patch: Partial<InputTestSettings>, detail: string) {
   updateRun(props, (run) => {
-    const mergedSettings = { ...(run.inputTestSettings ?? defaultInputTestSettings()), ...patch };
+    const leavingAtx = run.inputTestSettings?.inputCategory === "atx" && patch.inputCategory === "other";
+    const mergedSettings = { ...(run.inputTestSettings ?? defaultInputTestSettings()), ...patch, ...(leavingAtx ? { atxTemplateInitialized: false } : {}) };
     const needsAtxTemplate = mergedSettings.inputCategory === "atx" && !mergedSettings.atxTemplateInitialized;
     const settings = needsAtxTemplate ? { ...mergedSettings, atxTemplateInitialized: true } : mergedSettings;
     const recalculates = patch.mode !== undefined || patch.inputCategory !== undefined || patch.atxRatedInputCurrentA !== undefined || patch.atxRatedOutputW !== undefined;
-    return { ...run, inputTestSettings: settings, rows: needsAtxTemplate ? applyAtxInputTestTemplate(run.rows, settings) : recalculates ? recalculateInputTestRows(run.rows, settings) : run.rows };
+    const rows = leavingAtx ? run.rows.map((row) => ({ ...row, inputTest: { ...(row.inputTest ?? emptyInputTestData()), uV: "" } })) : run.rows;
+    return { ...run, inputTestSettings: settings, rows: needsAtxTemplate ? applyAtxInputTestTemplate(rows, settings) : recalculates ? recalculateInputTestRows(rows, settings) : rows };
   }, "measurement.settings-updated", detail);
 }
 
