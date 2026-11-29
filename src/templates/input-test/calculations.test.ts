@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { deserializeProject, serializeProject } from "../../data/project-store";
 import { newProject } from "../../domain/model";
-import { calculateInputTestResult, createInitialInputTestRows, defaultInputTestSettings, emptyInputTestData, inputTestFuseNo, inputTestIFuse, isValidInputTestRatedCurrent, pasteInputTestCells, readInputTestClipboard } from "./calculations";
+import { calculateInputTestResult, createInitialInputTestRows, defaultInputTestSettings, effectiveInputTestRatedOutput, emptyInputTestData, inputTestFuseNo, inputTestIFuse, isValidInputTestRatedCurrent, pasteInputTestCells, readInputTestClipboard, recalculateInputTestRows } from "./calculations";
 
 describe("Annex B.2.5 verification calculations", () => {
   it("compares exact values and treats equality as FAIL for strict greater-than rules", () => {
@@ -44,6 +44,24 @@ describe("Annex B.2.5 verification calculations", () => {
     expect(auto.vaPowerVerdict).toBe("FAIL");
     expect(calculateInputTestResult({ ...data, pDcOverrideW: "175" }, settings).vaPowerVerdict).toBe("PASS");
     expect(calculateInputTestResult(data, { ...settings, mode: "ac" }).effectivePowerW).toBe("150");
+  });
+
+  it("uses the first Rated Output as the run default while preserving row overrides and exact results", () => {
+    const rows = createInitialInputTestRows();
+    rows[0].inputTest = { ...emptyInputTestData(), ratedOutputW: "180" };
+    rows[1].inputTest = { ...emptyInputTestData(), pAcW: "190" };
+    rows[2].inputTest = { ...emptyInputTestData(), pAcW: "190", ratedOutputW: "200" };
+    const calculated = recalculateInputTestRows(rows, defaultInputTestSettings());
+    expect(effectiveInputTestRatedOutput(calculated, 1)).toBe("180");
+    expect(calculated[1].inputTest?.ratedOutputW).toBe("");
+    expect(calculated[1].inputTest?.result?.inputSnapshot.ratedOutputW).toBe("180");
+    expect(calculated[1].inputTest?.result?.powerRatedVerdict).toBe("PASS");
+    expect(calculated[2].inputTest?.result?.powerRatedVerdict).toBe("FAIL");
+    rows[0].inputTest.ratedOutputW = "195";
+    const updated = recalculateInputTestRows(rows, defaultInputTestSettings());
+    expect(updated[1].inputTest?.result?.inputSnapshot.ratedOutputW).toBe("195");
+    expect(updated[1].inputTest?.result?.powerRatedVerdict).toBe("FAIL");
+    expect(effectiveInputTestRatedOutput(updated, 2)).toBe("200");
   });
 
   it("applies the common fuse only to rows with U and allows independent overrides", () => {
@@ -91,5 +109,19 @@ describe("Annex B.2.5 verification calculations", () => {
     project.groupsByTestItem["family-input-test-verification"] = [{ id: "run-1", name: "Test Run 1", sortOrder: 0, rows, inputTestSettings: settings }];
     const reopened = deserializeProject(serializeProject(project));
     expect(reopened.groupsByTestItem["family-input-test-verification"][0].rows[0].inputTest?.result?.vaExact).toBe("0.999");
+  });
+
+  it("reopens inherited Rated Output with only the first raw value saved", () => {
+    const project = newProject();
+    const settings = defaultInputTestSettings();
+    const rows = createInitialInputTestRows();
+    rows[0].inputTest = { ...emptyInputTestData(), ratedOutputW: "180" };
+    rows[1].inputTest = { ...emptyInputTestData(), pAcW: "190" };
+    project.groupsByTestItem["family-input-test-verification"] = [{ id: "run-1", name: "Test Run 1", sortOrder: 0, rows: recalculateInputTestRows(rows, settings), inputTestSettings: settings }];
+    const reopenedRows = deserializeProject(serializeProject(project)).groupsByTestItem["family-input-test-verification"][0].rows;
+    expect(reopenedRows[1].inputTest?.ratedOutputW).toBe("");
+    expect(effectiveInputTestRatedOutput(reopenedRows, 1)).toBe("180");
+    expect(reopenedRows[1].inputTest?.result?.inputSnapshot.ratedOutputW).toBe("180");
+    expect(reopenedRows[1].inputTest?.result?.powerRatedVerdict).toBe("PASS");
   });
 });

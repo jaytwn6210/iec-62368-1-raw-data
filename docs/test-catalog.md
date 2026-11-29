@@ -17,6 +17,7 @@
 - `Annex B.2.5 Input test (驗算)` 選取時建立 Test Run 1 與八列資料。資料頁依 AC／DC 輸入切換 P (W)：AC 手動輸入，DC 預設為 U × I 並可逐列覆寫；VA = U × I。完整精度值用於 I > 1.1 × I rated 的紅色 FAIL 提示，以及 VA > P、P > Rated Output 的嚴格大於判定。支援 Word 多行貼上與自動擴行，資料頁與結果頁共用列增刪。結果頁彙整所有未作廢 Test Run 的資料列，新增 Test Run 時依其預設八列自動延伸；各組列仍維持獨立資料與 Fuse 設定。表格依 `B.2.docx` 的 B.2.5／TABLE: Input test 九欄、灰色表頭與欄寬比例呈現，另加最右刪除欄與 Test Run 分隔列。Hz 在 AC 可輸入、DC 顯示 `--`；Fuse 勾選後可設定共用 Fuse No，U 空白列的 Fuse No 仍空白，逐列可覆寫 Fuse No／I fuse，後者預設等於 I；未勾選時兩欄顯示 `--`。Condition/status 可逐列輸入。P rated (W) 暫對應資料頁的 Rated Output (W)。此為驗算 demo，不可用於合規判定；Word 匯出 mapping 待提供。
 - `Annex B.2.5 Input test (驗算)` 的測試資料頁可直接修改 Test Run 名稱；左側清單與計算結果頁同步顯示新名稱，名稱留空並離開欄位時恢復預設名稱。
 - `I rated (A)` 接受 `--` 作為無額定電流標記；該列不產生 I 與 1.1 × I rated 的 PASS／FAIL，其他具備有效輸入的比較仍照常判定。計算結果表格使用 Arial 字體，Test Run 分隔列顯示資料頁修改後的名稱。
+- 同一 Test Run 的第一行 `Rated Output (W)` 作為後續行的預設值；後續行可個別覆寫，第一行更新時只同步尚未覆寫的行。新增行繼承此預設值；儲存資料保留第一行值及逐行覆寫，計算快照保存各行實際採用值。
 - 其餘測項已納入版本選擇、測項選擇、左側清單與獨立 TEST RUN 流程。
 - 其餘未取得測項欄位、公式、限制值與 Word 寫入位置的項目，編輯區顯示「模板待設計」，只呈現適用版本及來源備註，不建立推測性的計算或判定。
 

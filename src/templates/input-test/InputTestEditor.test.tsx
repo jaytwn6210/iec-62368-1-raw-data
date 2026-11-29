@@ -57,6 +57,25 @@ describe("Annex B.2.5 verification pages", () => {
     expect(document.querySelector(".input-test-results-table tbody tr:not(.input-test-run-divider) td:nth-child(4)")?.textContent).toBe("--");
   });
 
+  it("inherits the first Rated Output within a Test Run and keeps later row edits independent", () => {
+    const view = render(<Harness />);
+    fireEvent.change(screen.getByLabelText("第 2 行 P (W)"), { target: { value: "190" } });
+    fireEvent.change(screen.getByLabelText("第 1 行 Rated Output (W)"), { target: { value: "180" } });
+    expect((screen.getByLabelText("第 2 行 Rated Output (W)") as HTMLInputElement).value).toBe("180");
+    expect(view.container.querySelectorAll(".input-test-verdict.pass")).toHaveLength(1);
+    fireEvent.change(screen.getByLabelText("第 2 行 Rated Output (W)"), { target: { value: "200" } });
+    fireEvent.change(screen.getByLabelText("第 1 行 Rated Output (W)"), { target: { value: "170" } });
+    expect((screen.getByLabelText("第 2 行 Rated Output (W)") as HTMLInputElement).value).toBe("200");
+    expect((screen.getByLabelText("第 3 行 Rated Output (W)") as HTMLInputElement).value).toBe("170");
+    fireEvent.click(screen.getByRole("button", { name: "新增一列" }));
+    expect((screen.getByLabelText("第 9 行 Rated Output (W)") as HTMLInputElement).value).toBe("170");
+    fireEvent.click(screen.getByText("切換頁面"));
+    const resultRows = view.container.querySelectorAll<HTMLTableRowElement>(".input-test-results-table tbody tr:not(.input-test-run-divider)");
+    expect(resultRows[1].cells[5].textContent).toBe("200");
+    expect(resultRows[2].cells[5].textContent).toBe("170");
+    expect(resultRows[8].cells[5].textContent).toBe("170");
+  });
+
   it("links the input and result pages, applies DC auto power, and preserves manual fuse values", () => {
     const view = render(<Harness />);
     expect(screen.getByTestId("row-count").textContent).toBe("8");

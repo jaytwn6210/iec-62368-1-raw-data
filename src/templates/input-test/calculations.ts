@@ -63,9 +63,19 @@ export function calculateInputTestResult(data: InputTestRowData, settings: Input
   };
 }
 
-export function recalculateInputTestRow(row: MeasurementRow, settings: InputTestSettings): MeasurementRow {
+export function effectiveInputTestRatedOutput(rows: MeasurementRow[], index: number): string {
+  const own = rows[index]?.inputTest?.ratedOutputW ?? "";
+  return index === 0 || own !== "" ? own : rows[0]?.inputTest?.ratedOutputW ?? "";
+}
+
+export function recalculateInputTestRow(row: MeasurementRow, settings: InputTestSettings, inheritedRatedOutputW = ""): MeasurementRow {
   const data = row.inputTest ?? emptyInputTestData();
-  return { ...row, inputTest: { ...data, result: calculateInputTestResult(data, settings) } };
+  const effective = { ...data, ratedOutputW: data.ratedOutputW || inheritedRatedOutputW };
+  return { ...row, inputTest: { ...data, result: calculateInputTestResult(effective, settings) } };
+}
+
+export function recalculateInputTestRows(rows: MeasurementRow[], settings: InputTestSettings): MeasurementRow[] {
+  return rows.map((row, index) => recalculateInputTestRow(row, settings, index === 0 ? "" : rows[0]?.inputTest?.ratedOutputW));
 }
 
 export function inputTestFuseNo(data: InputTestRowData, settings: InputTestSettings): string {
@@ -125,7 +135,7 @@ export function pasteInputTestCells(rows: MeasurementRow[], startRow: number, st
         else data.pAcW = value;
       } else data[field] = value;
     });
-    next[target] = recalculateInputTestRow({ ...next[target], inputTest: data }, settings);
+    next[target] = { ...next[target], inputTest: data };
   });
-  return next;
+  return recalculateInputTestRows(next, settings);
 }
