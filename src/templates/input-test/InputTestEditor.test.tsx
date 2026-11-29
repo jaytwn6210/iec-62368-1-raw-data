@@ -29,6 +29,65 @@ function Harness() {
 }
 
 describe("Annex B.2.5 verification pages", () => {
+  it("shows ATX Power rating fields and restores the Other AC/DC controls", () => {
+    render(<Harness />);
+    expect((screen.getByLabelText("其它") as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByLabelText("AC 輸入")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("DC 輸入"));
+    fireEvent.click(screen.getByLabelText("ATX Power"));
+    expect((screen.getByLabelText("ATX Power") as HTMLInputElement).checked).toBe(true);
+    expect(screen.queryByLabelText("AC 輸入")).toBeNull();
+    expect(screen.queryByLabelText("DC 輸入")).toBeNull();
+    const voltage = screen.getByLabelText("輸入電壓 Vac") as HTMLInputElement;
+    expect(voltage.value).toBe("100 - 240");
+    expect(voltage.readOnly).toBe(true);
+    fireEvent.change(screen.getByLabelText("輸入額定電流 (A)"), { target: { value: "10" } });
+    fireEvent.change(screen.getByLabelText("輸出額定瓦特數 (W)"), { target: { value: "500" } });
+    fireEvent.change(screen.getByLabelText("第 1 行 uV"), { target: { value: "100" } });
+    fireEvent.change(screen.getByLabelText("第 2 行 uV"), { target: { value: "240" } });
+    expect((screen.getByLabelText("第 1 行 iRatedA") as HTMLInputElement).value).toBe("10");
+    expect((screen.getByLabelText("第 2 行 iRatedA") as HTMLInputElement).value).toBe("10");
+    expect((screen.getByLabelText("第 3 行 iRatedA") as HTMLInputElement).value).toBe("--");
+    expect((screen.getByLabelText("第 1 行 Rated Output (W)") as HTMLInputElement).value).toBe("500");
+    expect((screen.getByLabelText("第 2 行 Rated Output (W)") as HTMLInputElement).value).toBe("500");
+    fireEvent.change(screen.getByLabelText("第 2 行 iRatedA"), { target: { value: "8" } });
+    fireEvent.change(screen.getByLabelText("第 2 行 Rated Output (W)"), { target: { value: "550" } });
+    fireEvent.change(screen.getByLabelText("輸入額定電流 (A)"), { target: { value: "11" } });
+    fireEvent.change(screen.getByLabelText("輸出額定瓦特數 (W)"), { target: { value: "510" } });
+    expect((screen.getByLabelText("第 1 行 iRatedA") as HTMLInputElement).value).toBe("11");
+    expect((screen.getByLabelText("第 2 行 iRatedA") as HTMLInputElement).value).toBe("8");
+    expect((screen.getByLabelText("第 1 行 Rated Output (W)") as HTMLInputElement).value).toBe("510");
+    expect((screen.getByLabelText("第 2 行 Rated Output (W)") as HTMLInputElement).value).toBe("550");
+    fireEvent.click(screen.getByLabelText("其它"));
+    expect((screen.getByLabelText("AC 輸入") as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByLabelText("ATX Power"));
+    expect((screen.getByLabelText("輸入額定電流 (A)") as HTMLInputElement).value).toBe("11");
+    expect((screen.getByLabelText("輸出額定瓦特數 (W)") as HTMLInputElement).value).toBe("510");
+    fireEvent.click(screen.getByText("切換頁面"));
+    const resultRows = document.querySelectorAll<HTMLTableRowElement>(".input-test-results-table tbody tr:not(.input-test-run-divider)");
+    expect(resultRows[0].cells[3].textContent).toBe("11");
+    expect(resultRows[0].cells[5].textContent).toBe("510");
+    expect(resultRows[1].cells[3].textContent).toBe("8");
+    expect(resultRows[1].cells[5].textContent).toBe("550");
+  });
+
+  it("maps an ATX current range to 100 V and 240 V rows only", () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByLabelText("ATX Power"));
+    fireEvent.change(screen.getByLabelText("輸入額定電流 (A)"), { target: { value: "5 - 2.5" } });
+    fireEvent.change(screen.getByLabelText("第 1 行 uV"), { target: { value: "100" } });
+    fireEvent.change(screen.getByLabelText("第 2 行 uV"), { target: { value: "240" } });
+    fireEvent.change(screen.getByLabelText("第 3 行 uV"), { target: { value: "230" } });
+    expect((screen.getByLabelText("第 1 行 iRatedA") as HTMLInputElement).value).toBe("5");
+    expect((screen.getByLabelText("第 2 行 iRatedA") as HTMLInputElement).value).toBe("2.5");
+    expect((screen.getByLabelText("第 3 行 iRatedA") as HTMLInputElement).value).toBe("--");
+    fireEvent.click(screen.getByText("切換頁面"));
+    const rows = document.querySelectorAll<HTMLTableRowElement>(".input-test-results-table tbody tr:not(.input-test-run-divider)");
+    expect(rows[0].cells[3].textContent).toBe("5");
+    expect(rows[1].cells[3].textContent).toBe("2.5");
+    expect(rows[2].cells[3].textContent).toBe("--");
+  });
+
   it("renames the active Test Run from the data page and reflects it in results", () => {
     render(<Harness />);
     const name = screen.getByRole("textbox", { name: "Test Run 名稱" }) as HTMLInputElement;

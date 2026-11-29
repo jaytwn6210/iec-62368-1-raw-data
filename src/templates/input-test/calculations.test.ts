@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { deserializeProject, serializeProject } from "../../data/project-store";
 import { newProject } from "../../domain/model";
-import { calculateInputTestResult, createInitialInputTestRows, defaultInputTestSettings, effectiveInputTestRatedOutput, emptyInputTestData, inputTestFuseNo, inputTestIFuse, isValidInputTestRatedCurrent, pasteInputTestCells, readInputTestClipboard, recalculateInputTestRows } from "./calculations";
+import { calculateInputTestResult, createInitialInputTestRows, defaultInputTestSettings, effectiveInputTestRatedCurrent, effectiveInputTestRatedOutput, emptyInputTestData, inputTestFuseNo, inputTestIFuse, isValidInputTestRatedCurrent, parseAtxRatedCurrent, pasteInputTestCells, readInputTestClipboard, recalculateInputTestRows } from "./calculations";
 
 describe("Annex B.2.5 verification calculations", () => {
   it("compares exact values and treats equality as FAIL for strict greater-than rules", () => {
@@ -52,7 +52,7 @@ describe("Annex B.2.5 verification calculations", () => {
     rows[1].inputTest = { ...emptyInputTestData(), pAcW: "190" };
     rows[2].inputTest = { ...emptyInputTestData(), pAcW: "190", ratedOutputW: "200" };
     const calculated = recalculateInputTestRows(rows, defaultInputTestSettings());
-    expect(effectiveInputTestRatedOutput(calculated, 1)).toBe("180");
+    expect(effectiveInputTestRatedOutput(calculated, 1, defaultInputTestSettings())).toBe("180");
     expect(calculated[1].inputTest?.ratedOutputW).toBe("");
     expect(calculated[1].inputTest?.result?.inputSnapshot.ratedOutputW).toBe("180");
     expect(calculated[1].inputTest?.result?.powerRatedVerdict).toBe("PASS");
@@ -61,7 +61,7 @@ describe("Annex B.2.5 verification calculations", () => {
     const updated = recalculateInputTestRows(rows, defaultInputTestSettings());
     expect(updated[1].inputTest?.result?.inputSnapshot.ratedOutputW).toBe("195");
     expect(updated[1].inputTest?.result?.powerRatedVerdict).toBe("FAIL");
-    expect(effectiveInputTestRatedOutput(updated, 2)).toBe("200");
+    expect(effectiveInputTestRatedOutput(updated, 2, defaultInputTestSettings())).toBe("200");
   });
 
   it("applies the common fuse only to rows with U and allows independent overrides", () => {
@@ -120,8 +120,57 @@ describe("Annex B.2.5 verification calculations", () => {
     project.groupsByTestItem["family-input-test-verification"] = [{ id: "run-1", name: "Test Run 1", sortOrder: 0, rows: recalculateInputTestRows(rows, settings), inputTestSettings: settings }];
     const reopenedRows = deserializeProject(serializeProject(project)).groupsByTestItem["family-input-test-verification"][0].rows;
     expect(reopenedRows[1].inputTest?.ratedOutputW).toBe("");
-    expect(effectiveInputTestRatedOutput(reopenedRows, 1)).toBe("180");
+    expect(effectiveInputTestRatedOutput(reopenedRows, 1, settings)).toBe("180");
     expect(reopenedRows[1].inputTest?.result?.inputSnapshot.ratedOutputW).toBe("180");
     expect(reopenedRows[1].inputTest?.result?.powerRatedVerdict).toBe("PASS");
+  });
+
+  it("preserves optional ATX Power ratings in a project snapshot", () => {
+    const project = newProject();
+    const settings = { ...defaultInputTestSettings(), inputCategory: "atx" as const, atxRatedInputCurrentA: "10", atxRatedOutputW: "500" };
+    project.groupsByTestItem["family-input-test-verification"] = [{ id: "run-1", name: "Test Run 1", sortOrder: 0, rows: createInitialInputTestRows(), inputTestSettings: settings }];
+    const reopened = deserializeProject(serializeProject(project));
+    expect(reopened.groupsByTestItem["family-input-test-verification"][0].inputTestSettings).toEqual(settings);
+    expect(defaultInputTestSettings().inputCategory).toBe("other");
+  });
+
+  it("uses ATX ratings as row defaults while retaining individual overrides", () => {
+    const settings = { ...defaultInputTestSettings(), inputCategory: "atx" as const, atxRatedInputCurrentA: "10", atxRatedOutputW: "500" };
+    const rows = createInitialInputTestRows();
+    rows[0].inputTest = { ...emptyInputTestData(), uV: "100", iA: "2", pAcW: "520" };
+    rows[1].inputTest = { ...emptyInputTestData(), uV: "240", iA: "2", iRatedA: "--", pAcW: "520", ratedOutputW: "550" };
+    const calculated = recalculateInputTestRows(rows, settings);
+    expect(effectiveInputTestRatedCurrent(calculated, 0, settings)).toBe("10");
+    expect(effectiveInputTestRatedOutput(calculated, 0, settings)).toBe("500");
+    expect(calculated[0].inputTest?.result?.powerRatedVerdict).toBe("PASS");
+    expect(calculated[1].inputTest?.result?.currentVerdict).toBeUndefined();
+    expect(calculated[1].inputTest?.result?.powerRatedVerdict).toBe("FAIL");
+    const changed = { ...settings, atxRatedInputCurrentA: "8", atxRatedOutputW: "510" };
+    const updated = recalculateInputTestRows(calculated, changed);
+    expect(effectiveInputTestRatedCurrent(updated, 0, changed)).toBe("8");
+    expect(effectiveInputTestRatedOutput(updated, 0, changed)).toBe("510");
+    expect(effectiveInputTestRatedCurrent(updated, 1, changed)).toBe("--");
+    expect(effectiveInputTestRatedOutput(updated, 1, changed)).toBe("550");
+  });
+
+  it("maps ATX current input to 100 V and 240 V, leaving other voltages undecided", () => {
+    expect(parseAtxRatedCurrent("5")).toEqual({ at100A: "5", at240A: "5" });
+    expect(parseAtxRatedCurrent("5 - 2.5")).toEqual({ at100A: "5", at240A: "2.5" });
+    expect(parseAtxRatedCurrent("5~2.5")).toEqual({ at100A: "5", at240A: "2.5" });
+    expect(parseAtxRatedCurrent("5 - bad")).toBeUndefined();
+    const rows = createInitialInputTestRows();
+    rows[0].inputTest = { ...emptyInputTestData(), uV: "100", iA: "2" };
+    rows[1].inputTest = { ...emptyInputTestData(), uV: "240.0", iA: "2" };
+    rows[2].inputTest = { ...emptyInputTestData(), uV: "230", iA: "2" };
+    const settings = { ...defaultInputTestSettings(), inputCategory: "atx" as const, atxRatedInputCurrentA: "5 - 2.5" };
+    const calculated = recalculateInputTestRows(rows, settings);
+    expect(effectiveInputTestRatedCurrent(calculated, 0, settings)).toBe("5");
+    expect(effectiveInputTestRatedCurrent(calculated, 1, settings)).toBe("2.5");
+    expect(effectiveInputTestRatedCurrent(calculated, 2, settings)).toBe("--");
+    expect(calculated[2].inputTest?.result?.currentVerdict).toBeUndefined();
+    const single = { ...settings, atxRatedInputCurrentA: "5" };
+    expect(effectiveInputTestRatedCurrent(calculated, 0, single)).toBe("5");
+    expect(effectiveInputTestRatedCurrent(calculated, 1, single)).toBe("5");
+    expect(effectiveInputTestRatedCurrent(calculated, 2, single)).toBe("--");
   });
 });

@@ -9,7 +9,7 @@ export function emptyInputTestData(): InputTestRowData {
 }
 
 export function defaultInputTestSettings(): InputTestSettings {
-  return { mode: "ac", considerFuse: false, commonFuseNo: "" };
+  return { inputCategory: "other", mode: "ac", atxRatedInputCurrentA: "", atxRatedOutputW: "", considerFuse: false, commonFuseNo: "" };
 }
 
 export function createInputTestRow(sequence: number): MeasurementRow {
@@ -28,6 +28,23 @@ export function isValidInputTestNumber(value: string, positive = false): boolean
 
 export function isValidInputTestRatedCurrent(value: string): boolean {
   return value.trim() === "--" || isValidInputTestNumber(value, true);
+}
+
+export function parseAtxRatedCurrent(value: string): { at100A: string; at240A: string } | undefined {
+  const text = value.trim();
+  if (isValidInputTestNumber(text, true)) return { at100A: text, at240A: text };
+  const match = text.match(/^((?:\d+(?:\.\d*)?|\.\d+))\s*(?:-|–|—|－|~|～|至|to)\s*((?:\d+(?:\.\d*)?|\.\d+))$/i);
+  if (!match || !isValidInputTestNumber(match[1], true) || !isValidInputTestNumber(match[2], true)) return undefined;
+  return { at100A: match[1], at240A: match[2] };
+}
+
+function atxRatedCurrentForVoltage(voltage: string, ratedCurrent: string): string {
+  const parsed = parseAtxRatedCurrent(ratedCurrent);
+  if (!parsed) return "";
+  if (!isValidInputTestNumber(voltage)) return "--";
+  if (compareDecimalValues(voltage, "100") === 0) return parsed.at100A;
+  if (compareDecimalValues(voltage, "240") === 0) return parsed.at240A;
+  return "--";
 }
 
 export function effectiveInputTestPower(data: InputTestRowData, settings: InputTestSettings): string {
@@ -63,14 +80,24 @@ export function calculateInputTestResult(data: InputTestRowData, settings: Input
   };
 }
 
-export function effectiveInputTestRatedOutput(rows: MeasurementRow[], index: number): string {
+export function effectiveInputTestRatedCurrent(rows: MeasurementRow[], index: number, settings: InputTestSettings): string {
+  const own = rows[index]?.inputTest?.iRatedA ?? "";
+  return own || (settings.inputCategory === "atx" ? atxRatedCurrentForVoltage(rows[index]?.inputTest?.uV ?? "", settings.atxRatedInputCurrentA ?? "") : "");
+}
+
+export function effectiveInputTestRatedOutput(rows: MeasurementRow[], index: number, settings: InputTestSettings): string {
   const own = rows[index]?.inputTest?.ratedOutputW ?? "";
+  if (settings.inputCategory === "atx") return own || settings.atxRatedOutputW || "";
   return index === 0 || own !== "" ? own : rows[0]?.inputTest?.ratedOutputW ?? "";
 }
 
 export function recalculateInputTestRow(row: MeasurementRow, settings: InputTestSettings, inheritedRatedOutputW = ""): MeasurementRow {
   const data = row.inputTest ?? emptyInputTestData();
-  const effective = { ...data, ratedOutputW: data.ratedOutputW || inheritedRatedOutputW };
+  const effective = {
+    ...data,
+    iRatedA: data.iRatedA || (settings.inputCategory === "atx" ? atxRatedCurrentForVoltage(data.uV, settings.atxRatedInputCurrentA ?? "") : ""),
+    ratedOutputW: data.ratedOutputW || (settings.inputCategory === "atx" ? settings.atxRatedOutputW ?? "" : inheritedRatedOutputW),
+  };
   return { ...row, inputTest: { ...data, result: calculateInputTestResult(effective, settings) } };
 }
 
