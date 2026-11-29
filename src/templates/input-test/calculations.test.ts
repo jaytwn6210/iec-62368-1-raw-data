@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { deserializeProject, serializeProject } from "../../data/project-store";
 import { newProject } from "../../domain/model";
-import { applyAtxInputTestTemplate, calculateInputTestResult, createInitialInputTestRows, defaultInputTestSettings, effectiveInputTestRatedCurrent, effectiveInputTestRatedOutput, emptyInputTestData, inputTestFuseNo, inputTestIFuse, isValidInputTestRatedCurrent, parseAtxRatedCurrent, pasteInputTestCells, readInputTestClipboard, recalculateInputTestRows } from "./calculations";
+import { applyAtxInputTestTemplate, calculateInputTestResult, createInitialInputTestRows, defaultInputTestSettings, effectiveInputTestHz, effectiveInputTestRatedCurrent, effectiveInputTestRatedOutput, emptyInputTestData, inputTestFuseNo, inputTestIFuse, isValidInputTestRatedCurrent, parseAtxFrequency, parseAtxRatedCurrent, pasteInputTestCells, readInputTestClipboard, recalculateInputTestRows } from "./calculations";
 
 describe("Annex B.2.5 verification calculations", () => {
   it("compares exact values and treats equality as FAIL for strict greater-than rules", () => {
@@ -127,7 +127,7 @@ describe("Annex B.2.5 verification calculations", () => {
 
   it("preserves optional ATX Power ratings in a project snapshot", () => {
     const project = newProject();
-    const settings = { ...defaultInputTestSettings(), inputCategory: "atx" as const, atxRatedInputCurrentA: "10", atxRatedOutputW: "500" };
+    const settings = { ...defaultInputTestSettings(), inputCategory: "atx" as const, atxRatedInputCurrentA: "10", atxFrequencyHz: "50-60", atxRatedOutputW: "500" };
     project.groupsByTestItem["family-input-test-verification"] = [{ id: "run-1", name: "Test Run 1", sortOrder: 0, rows: createInitialInputTestRows(), inputTestSettings: settings }];
     const reopened = deserializeProject(serializeProject(project));
     expect(reopened.groupsByTestItem["family-input-test-verification"][0].inputTestSettings).toEqual(settings);
@@ -145,6 +145,21 @@ describe("Annex B.2.5 verification calculations", () => {
     expect([0, 10, 20].map((index) => reopened.rows[index].inputTest?.conditionStatus)).toEqual(["Load condition A", "Load condition B", "Load condition C"]);
     expect(reopened.rows[29].inputTest?.uV).toBe("264");
     expect(reopened.rows[29].inputTest?.conditionStatus).toBe("ditto");
+  });
+
+  it("maps a single ATX frequency to every row and a range to each voltage pair", () => {
+    const rows = applyAtxInputTestTemplate(createInitialInputTestRows(), { ...defaultInputTestSettings(), inputCategory: "atx" });
+    const single = { ...defaultInputTestSettings(), inputCategory: "atx" as const, atxFrequencyHz: "50" };
+    const range = { ...single, atxFrequencyHz: "50-60" };
+    expect(parseAtxFrequency("50")).toEqual(["50"]);
+    expect(parseAtxFrequency("50-60")).toEqual(["50", "60"]);
+    expect(parseAtxFrequency("50-bad")).toBeUndefined();
+    expect(rows.map((_, index) => effectiveInputTestHz(rows, index, single))).toEqual(Array(30).fill("50"));
+    expect(rows.map((_, index) => effectiveInputTestHz(rows, index, range))).toEqual(Array(15).fill(["50", "60"]).flat());
+    expect(rows[0].inputTest?.hz).toBe("");
+    rows[1].inputTest = { ...rows[1].inputTest!, hz: "55" };
+    expect(effectiveInputTestHz(rows, 1, range)).toBe("55");
+    expect(effectiveInputTestHz(rows, 1, { ...range, mode: "dc" })).toBe("--");
   });
 
   it("uses ATX ratings as row defaults while retaining individual overrides", () => {

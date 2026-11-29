@@ -46,6 +46,28 @@ describe("Annex B.2.5 verification pages", () => {
     expect(expectedStatuses.map((_, index) => (screen.getByLabelText(`Test Run 1 第 ${index + 1} 行 Condition/status`) as HTMLInputElement).value)).toEqual(expectedStatuses);
   });
 
+  it("fills ATX result frequencies from one value or a range and preserves a row override", () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByLabelText("ATX Power"));
+    fireEvent.change(screen.getByLabelText("頻率 (Hz)"), { target: { value: "50" } });
+    fireEvent.click(screen.getByText("切換頁面"));
+    expect((screen.getByLabelText("Test Run 1 第 1 行 Hz") as HTMLInputElement).value).toBe("50");
+    expect((screen.getByLabelText("Test Run 1 第 30 行 Hz") as HTMLInputElement).value).toBe("50");
+    fireEvent.click(screen.getByText("切換頁面"));
+    fireEvent.change(screen.getByLabelText("頻率 (Hz)"), { target: { value: "50-60" } });
+    fireEvent.click(screen.getByText("切換頁面"));
+    expect((screen.getByLabelText("Test Run 1 第 1 行 Hz") as HTMLInputElement).value).toBe("50");
+    expect((screen.getByLabelText("Test Run 1 第 2 行 Hz") as HTMLInputElement).value).toBe("60");
+    expect((screen.getByLabelText("Test Run 1 第 29 行 Hz") as HTMLInputElement).value).toBe("50");
+    expect((screen.getByLabelText("Test Run 1 第 30 行 Hz") as HTMLInputElement).value).toBe("60");
+    fireEvent.change(screen.getByLabelText("Test Run 1 第 2 行 Hz"), { target: { value: "55" } });
+    fireEvent.click(screen.getByText("切換頁面"));
+    fireEvent.change(screen.getByLabelText("頻率 (Hz)"), { target: { value: "50-65" } });
+    fireEvent.click(screen.getByText("切換頁面"));
+    expect((screen.getByLabelText("Test Run 1 第 2 行 Hz") as HTMLInputElement).value).toBe("55");
+    expect((screen.getByLabelText("Test Run 1 第 4 行 Hz") as HTMLInputElement).value).toBe("65");
+  });
+
   it("shows ATX Power rating fields and restores the Other AC/DC controls", () => {
     render(<Harness />);
     expect((screen.getByLabelText("其它") as HTMLInputElement).checked).toBe(true);

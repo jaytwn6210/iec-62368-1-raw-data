@@ -51,6 +51,22 @@ export function parseAtxRatedCurrent(value: string): { at100A: string; at240A: s
   return { at100A: match[1], at240A: match[2] };
 }
 
+export function parseAtxFrequency(value: string): [string] | [string, string] | undefined {
+  const text = value.trim();
+  if (isValidInputTestNumber(text, true)) return [text];
+  const match = text.match(/^((?:\d+(?:\.\d*)?|\.\d+))\s*(?:-|–|—|－|~|～|至|to)\s*((?:\d+(?:\.\d*)?|\.\d+))$/i);
+  if (!match || !isValidInputTestNumber(match[1], true) || !isValidInputTestNumber(match[2], true)) return undefined;
+  return [match[1], match[2]];
+}
+
+export function effectiveInputTestHz(rows: MeasurementRow[], index: number, settings: InputTestSettings): string {
+  if (settings.mode === "dc") return "--";
+  const own = rows[index]?.inputTest?.hz ?? "";
+  if (own || settings.inputCategory !== "atx") return own;
+  const frequencies = parseAtxFrequency(settings.atxFrequencyHz ?? "");
+  return frequencies?.[index % frequencies.length] ?? "";
+}
+
 function atxRatedCurrentForVoltage(voltage: string, ratedCurrent: string): string {
   const parsed = parseAtxRatedCurrent(ratedCurrent);
   if (!parsed) return "";

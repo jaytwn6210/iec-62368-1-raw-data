@@ -6,7 +6,7 @@ import { getTestItemDefinition } from "../../domain/catalog";
 import { audit, type InputTestRowData, type InputTestSettings, type MeasurementGroup, type MeasurementRow } from "../../domain/model";
 import { calculateApparentPower } from "../power-source-circuit/calculations";
 import type { TemplateEditorProps } from "../types";
-import { applyAtxInputTestTemplate, calculateInputTestResult, createInitialInputTestRows, createInputTestRow, defaultInputTestSettings, effectiveInputTestRatedCurrent, effectiveInputTestRatedOutput, emptyInputTestData, inputTestFuseNo, inputTestIFuse, isValidInputTestNumber, isValidInputTestRatedCurrent, parseAtxRatedCurrent, pasteInputTestCells, readInputTestClipboard, recalculateInputTestRows } from "./calculations";
+import { applyAtxInputTestTemplate, calculateInputTestResult, createInitialInputTestRows, createInputTestRow, defaultInputTestSettings, effectiveInputTestHz, effectiveInputTestRatedCurrent, effectiveInputTestRatedOutput, emptyInputTestData, inputTestFuseNo, inputTestIFuse, isValidInputTestNumber, isValidInputTestRatedCurrent, parseAtxFrequency, parseAtxRatedCurrent, pasteInputTestCells, readInputTestClipboard, recalculateInputTestRows } from "./calculations";
 
 const ENTRY_FIELDS = ["uV", "iA", "iRatedA", "pW"] as const;
 
@@ -126,6 +126,7 @@ export function InputTestEditor(props: TemplateEditorProps) {
     </div> : <SequentialInputGroup className="input-test-atx-spec" role="group" aria-label="ATX Power 額定資料">
       <label>輸入電壓 Vac<SequentialInput autoAdvance={false} aria-label="輸入電壓 Vac" value="100 - 240" readOnly /></label>
       <label>輸入額定電流 (A)<SequentialInput aria-label="輸入額定電流 (A)" placeholder="例：5 或 5 - 2.5" value={settings.atxRatedInputCurrentA ?? ""} inputMode="text" aria-invalid={Boolean(settings.atxRatedInputCurrentA?.trim() && !parseAtxRatedCurrent(settings.atxRatedInputCurrentA))} isValidForAutoAdvance={(value) => Boolean(parseAtxRatedCurrent(value))} onChange={(event) => changeSettings(props, { atxRatedInputCurrentA: event.target.value }, "更新 ATX 輸入額定電流")} /></label>
+      <label>頻率 (Hz)<SequentialInput aria-label="頻率 (Hz)" placeholder="例：50 或 50-60" value={settings.atxFrequencyHz ?? ""} inputMode="text" aria-invalid={Boolean(settings.atxFrequencyHz?.trim() && !parseAtxFrequency(settings.atxFrequencyHz))} isValidForAutoAdvance={(value) => Boolean(parseAtxFrequency(value))} onChange={(event) => changeSettings(props, { atxFrequencyHz: event.target.value }, "更新 ATX 頻率")} /></label>
       <label>輸出額定瓦特數 (W)<SequentialInput aria-label="輸出額定瓦特數 (W)" value={settings.atxRatedOutputW ?? ""} inputMode="decimal" aria-invalid={Boolean(settings.atxRatedOutputW?.trim() && !isValidInputTestNumber(settings.atxRatedOutputW, true))} isValidForAutoAdvance={(value) => isValidInputTestNumber(value, true)} onChange={(event) => changeSettings(props, { atxRatedOutputW: event.target.value }, "更新 ATX 輸出額定瓦特數")} /></label>
     </SequentialInputGroup>}
     <p className="clearance-paste-hint">可從 Word 複製單欄或多列表格，點選起始欄位後貼上；超出目前行數時自動新增。</p>
@@ -206,7 +207,7 @@ export function InputTestResults(props: TemplateEditorProps) {
               const rowLabel = `${run.name} 第 ${index + 1} 行`;
               return <tr key={row.id}>
                 <td>{data.uV}</td>
-                <td>{runSettings.mode === "dc" ? "--" : <SequentialInput aria-label={`${rowLabel} Hz`} value={data.hz} inputMode="decimal" aria-invalid={Boolean(data.hz.trim() && !isValidInputTestNumber(data.hz))} isValidForAutoAdvance={isValidInputTestNumber} onChange={(event) => changeResultField(run, row, { hz: event.target.value }, `${rowLabel} Hz`)} />}</td>
+                <td>{runSettings.mode === "dc" ? "--" : <SequentialInput aria-label={`${rowLabel} Hz`} value={effectiveInputTestHz(run.rows, index, runSettings)} inputMode="decimal" aria-invalid={Boolean(data.hz.trim() && !isValidInputTestNumber(data.hz))} isValidForAutoAdvance={isValidInputTestNumber} onChange={(event) => changeResultField(run, row, { hz: event.target.value }, `${rowLabel} Hz`)} />}</td>
                 <td>{data.iA}</td><td>{iRatedA}</td><td>{result.effectivePowerW}</td><td>{ratedOutputW}</td>
                 <td>{!runSettings.considerFuse ? "--" : !data.uV.trim() ? "" : <SequentialInput aria-label={`${rowLabel} Fuse No`} value={fuseNo} onChange={(event) => changeResultField(run, row, { fuseNoOverride: event.target.value }, `${rowLabel} Fuse No`)} />}</td>
                 <td>{!runSettings.considerFuse ? "--" : <SequentialInput aria-label={`${rowLabel} I fuse (A)`} value={inputTestIFuse(data, runSettings)} inputMode="decimal" aria-invalid={Boolean(data.iFuseOverrideA?.trim() && !isValidInputTestNumber(data.iFuseOverrideA))} isValidForAutoAdvance={isValidInputTestNumber} onChange={(event) => changeResultField(run, row, { iFuseOverrideA: event.target.value }, `${rowLabel} I fuse`)} />}</td>

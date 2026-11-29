@@ -151,6 +151,7 @@ export interface InputTestSettings {
   atxTemplateInitialized?: boolean;
   mode: "ac" | "dc";
   atxRatedInputCurrentA?: string;
+  atxFrequencyHz?: string;
   atxRatedOutputW?: string;
   considerFuse: boolean;
   commonFuseNo: string;
