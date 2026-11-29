@@ -29,6 +29,20 @@ function Harness() {
 }
 
 describe("Annex B.2.5 verification pages", () => {
+  it("renames the active Test Run from the data page and reflects it in results", () => {
+    render(<Harness />);
+    const name = screen.getByRole("textbox", { name: "Test Run 名稱" }) as HTMLInputElement;
+    expect(name.value).toBe("Test Run 1");
+    fireEvent.change(name, { target: { value: "" } });
+    fireEvent.blur(name);
+    expect(name.value).toBe("Test Run 1");
+    fireEvent.change(name, { target: { value: "AC 230 V" } });
+    expect(name.value).toBe("AC 230 V");
+    fireEvent.click(screen.getByText("切換頁面"));
+    expect(screen.getByText("AC 230 V · 8 行")).toBeTruthy();
+    expect(screen.getByText("目前設定：AC 230 V")).toBeTruthy();
+  });
+
   it("links the input and result pages, applies DC auto power, and preserves manual fuse values", () => {
     const view = render(<Harness />);
     expect(screen.getByTestId("row-count").textContent).toBe("8");

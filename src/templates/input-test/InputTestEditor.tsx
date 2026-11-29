@@ -53,6 +53,11 @@ function addInputRow(props: TemplateEditorProps) {
   updateRun(props, (run) => ({ ...run, rows: [...run.rows, recalculateInputTestRow(createInputTestRow(run.rows.length + 1), run.inputTestSettings ?? defaultInputTestSettings())] }), "measurement.row-created", "Annex B.2.5：新增一列");
 }
 
+function renameInputRun(props: TemplateEditorProps, name: string) {
+  if (name === props.group.name) return;
+  updateRun(props, (run) => ({ ...run, name }), "group.renamed", `${props.group.name} → ${name}`);
+}
+
 function editInputRow(props: TemplateEditorProps, rowId: string, patch: Partial<InputTestRowData>, detail: string, runId = props.group.id) {
   updateRun(props, (run) => {
     const settings = run.inputTestSettings ?? defaultInputTestSettings();
@@ -87,7 +92,7 @@ export function InputTestEditor(props: TemplateEditorProps) {
   const failedRows = group.rows.filter((row) => (row.inputTest?.result ?? calculateInputTestResult(row.inputTest ?? emptyInputTestData(), settings)).currentVerdict === "FAIL");
 
   return <div className="input-test-editor">
-    <div className="table-title"><div><h2>{group.name}</h2><p>Annex B.2.5 {itemName}</p></div><Badge tone="warning">demo／不可用於合規判定</Badge></div>
+    <div className="table-title"><div><SequentialInput className="input-test-run-name" autoAdvance={false} aria-label="Test Run 名稱" value={group.name} placeholder={`Test Run ${group.sortOrder + 1}`} onChange={(event) => renameInputRun(props, event.target.value)} onBlur={(event) => renameInputRun(props, event.target.value.trim() || `Test Run ${group.sortOrder + 1}`)} /><p>Annex B.2.5 {itemName}</p></div><Badge tone="warning">demo／不可用於合規判定</Badge></div>
     <div className="input-test-mode" role="group" aria-label="輸入電源類型">
       <strong>輸入電源</strong>
       <label><input type="checkbox" checked={settings.mode === "ac"} onChange={() => changeSettings(props, { mode: "ac" }, "切換 AC 輸入")} />AC 輸入</label>
