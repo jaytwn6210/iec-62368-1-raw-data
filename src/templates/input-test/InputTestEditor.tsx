@@ -6,7 +6,7 @@ import { getTestItemDefinition } from "../../domain/catalog";
 import { audit, type InputTestRowData, type InputTestSettings, type MeasurementGroup, type MeasurementRow } from "../../domain/model";
 import { calculateApparentPower } from "../power-source-circuit/calculations";
 import type { TemplateEditorProps } from "../types";
-import { applyAtxInputTestTemplate, calculateInputTestResult, createInitialInputTestRows, createInputTestRow, defaultInputTestSettings, effectiveInputTestHz, effectiveInputTestRatedCurrent, effectiveInputTestRatedOutput, emptyInputTestData, inputTestFuseNo, inputTestIFuse, isValidInputTestNumber, isValidInputTestRatedCurrent, parseAtxFrequency, parseAtxRatedCurrent, pasteInputTestCells, readInputTestClipboard, recalculateInputTestRows } from "./calculations";
+import { INPUT_TEST_DEFAULT_ROWS, applyAtxInputTestTemplate, calculateInputTestResult, createInitialInputTestRows, createInputTestRow, defaultInputTestSettings, effectiveInputTestHz, effectiveInputTestRatedCurrent, effectiveInputTestRatedOutput, emptyInputTestData, inputTestFuseNo, inputTestIFuse, isValidInputTestNumber, isValidInputTestRatedCurrent, parseAtxFrequency, parseAtxRatedCurrent, pasteInputTestCells, readInputTestClipboard, recalculateInputTestRows } from "./calculations";
 
 const ENTRY_FIELDS = ["uV", "iA", "iRatedA", "pW"] as const;
 
@@ -90,7 +90,10 @@ function changeSettings(props: TemplateEditorProps, patch: Partial<InputTestSett
     const needsAtxTemplate = mergedSettings.inputCategory === "atx" && !mergedSettings.atxTemplateInitialized;
     const settings = needsAtxTemplate ? { ...mergedSettings, atxTemplateInitialized: true } : mergedSettings;
     const recalculates = patch.mode !== undefined || patch.inputCategory !== undefined || patch.atxRatedInputCurrentA !== undefined || patch.atxRatedOutputW !== undefined;
-    const rows = leavingAtx ? run.rows.map((row) => ({ ...row, inputTest: { ...(row.inputTest ?? emptyInputTestData()), uV: "" } })) : run.rows;
+    const rows = leavingAtx ? Array.from({ length: INPUT_TEST_DEFAULT_ROWS }, (_, index) => {
+      const row = run.rows[index] ?? createInputTestRow(index + 1);
+      return { ...row, sequence: index + 1, inputTest: { ...(row.inputTest ?? emptyInputTestData()), uV: "" } };
+    }) : run.rows;
     return { ...run, inputTestSettings: settings, rows: needsAtxTemplate ? applyAtxInputTestTemplate(rows, settings) : recalculates ? recalculateInputTestRows(rows, settings) : rows };
   }, "measurement.settings-updated", detail);
 }

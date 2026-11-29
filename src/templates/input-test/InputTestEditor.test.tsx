@@ -38,9 +38,12 @@ describe("Annex B.2.5 verification pages", () => {
     fireEvent.change(screen.getByLabelText("第 1 行 uV"), { target: { value: "91" } });
     fireEvent.change(screen.getByLabelText("第 1 行 iA"), { target: { value: "1" } });
     fireEvent.click(screen.getByLabelText("其它"));
-    expect(expectedVoltages.map((_, index) => (screen.getByLabelText(`第 ${index + 1} 行 uV`) as HTMLInputElement).value)).toEqual(Array(30).fill(""));
+    expect(screen.getByTestId("row-count").textContent).toBe("8");
+    expect(Array.from({ length: 8 }, (_, index) => (screen.getByLabelText(`第 ${index + 1} 行 uV`) as HTMLInputElement).value)).toEqual(Array(8).fill(""));
+    expect(screen.queryByLabelText("第 9 行 uV")).toBeNull();
     expect((screen.getByLabelText("第 1 行 iA") as HTMLInputElement).value).toBe("1");
     fireEvent.click(screen.getByText("切換頁面"));
+    expect(screen.getByText("Test Run 1 · 8 行")).toBeTruthy();
     expect(document.querySelector(".input-test-results-table tbody tr:not(.input-test-run-divider) td")?.textContent).toBe("");
     fireEvent.click(screen.getByText("切換頁面"));
     fireEvent.click(screen.getByLabelText("ATX Power"));
