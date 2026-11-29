@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { deserializeProject, serializeProject } from "../../data/project-store";
 import { newProject } from "../../domain/model";
-import { calculateInputTestResult, createInitialInputTestRows, defaultInputTestSettings, emptyInputTestData, inputTestFuseNo, inputTestIFuse, pasteInputTestCells, readInputTestClipboard } from "./calculations";
+import { calculateInputTestResult, createInitialInputTestRows, defaultInputTestSettings, emptyInputTestData, inputTestFuseNo, inputTestIFuse, isValidInputTestRatedCurrent, pasteInputTestCells, readInputTestClipboard } from "./calculations";
 
 describe("Annex B.2.5 verification calculations", () => {
   it("compares exact values and treats equality as FAIL for strict greater-than rules", () => {
@@ -22,6 +22,18 @@ describe("Annex B.2.5 verification calculations", () => {
     expect(calculateInputTestResult({ ...data, iA: "1.1000000000001" }, settings).currentVerdict).toBe("FAIL");
     expect(calculateInputTestResult({ ...data, iRatedA: "0" }, settings).currentVerdict).toBeUndefined();
     expect(calculateInputTestResult({ ...data, iA: "bad" }, settings).currentVerdict).toBeUndefined();
+  });
+
+  it("accepts -- for I rated and skips only the current-limit verdict", () => {
+    const settings = defaultInputTestSettings();
+    const data = { ...emptyInputTestData(), uV: "90", iA: "10", iRatedA: "--", pAcW: "521", ratedOutputW: "500" };
+    const result = calculateInputTestResult(data, settings);
+    expect(isValidInputTestRatedCurrent("--")).toBe(true);
+    expect(isValidInputTestRatedCurrent("- ")).toBe(false);
+    expect(result.inputSnapshot.iRatedA).toBe("--");
+    expect(result.currentVerdict).toBeUndefined();
+    expect(result.vaPowerVerdict).toBe("PASS");
+    expect(result.powerRatedVerdict).toBe("PASS");
   });
 
   it("fills DC P from U × I until a row has a manual override", () => {

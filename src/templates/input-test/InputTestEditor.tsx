@@ -6,7 +6,7 @@ import { getTestItemDefinition } from "../../domain/catalog";
 import { audit, type InputTestRowData, type InputTestSettings, type MeasurementGroup, type MeasurementRow } from "../../domain/model";
 import { calculateApparentPower } from "../power-source-circuit/calculations";
 import type { TemplateEditorProps } from "../types";
-import { calculateInputTestResult, createInitialInputTestRows, createInputTestRow, defaultInputTestSettings, emptyInputTestData, inputTestFuseNo, inputTestIFuse, isValidInputTestNumber, pasteInputTestCells, readInputTestClipboard, recalculateInputTestRow } from "./calculations";
+import { calculateInputTestResult, createInitialInputTestRows, createInputTestRow, defaultInputTestSettings, emptyInputTestData, inputTestFuseNo, inputTestIFuse, isValidInputTestNumber, isValidInputTestRatedCurrent, pasteInputTestCells, readInputTestClipboard, recalculateInputTestRow } from "./calculations";
 
 const ENTRY_FIELDS = ["uV", "iA", "iRatedA", "pW"] as const;
 
@@ -109,14 +109,15 @@ export function InputTestEditor(props: TemplateEditorProps) {
             <td className="row-number">{rowIndex + 1}</td>
             {ENTRY_FIELDS.map((field, columnIndex) => {
               const value = field === "pW" ? result.effectivePowerW : data[field];
-              const invalid = Boolean(value.trim() && !isValidInputTestNumber(value, field === "iRatedA"));
+              const isValid = field === "iRatedA" ? isValidInputTestRatedCurrent : isValidInputTestNumber;
+              const invalid = Boolean(value.trim() && !isValid(value));
               const currentFail = field === "iA" && result.currentVerdict === "FAIL";
               const cell = <SequentialInput
                 className={`numeric-input ${currentFail ? "input-test-current-fail" : ""}`}
                 aria-label={`第 ${rowIndex + 1} 行 ${field === "pW" ? "P (W)" : field}`}
                 aria-invalid={invalid}
-                inputMode="decimal"
-                isValidForAutoAdvance={(text) => isValidInputTestNumber(text, field === "iRatedA")}
+                inputMode={field === "iRatedA" ? "text" : "decimal"}
+                isValidForAutoAdvance={isValid}
                 value={value}
                 onChange={(event) => editInputRow(props, row.id, field === "pW" ? (settings.mode === "dc" ? { pDcOverrideW: event.target.value || undefined } : { pAcW: event.target.value }) : { [field]: event.target.value }, `Annex B.2.5：第 ${rowIndex + 1} 行 ${field}`)}
                 onPaste={(event) => pasteBlock(event, rowIndex, columnIndex)}

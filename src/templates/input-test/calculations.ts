@@ -26,6 +26,10 @@ export function isValidInputTestNumber(value: string, positive = false): boolean
   return compareDecimalValues(text, "0") >= (positive ? 1 : 0);
 }
 
+export function isValidInputTestRatedCurrent(value: string): boolean {
+  return value.trim() === "--" || isValidInputTestNumber(value, true);
+}
+
 export function effectiveInputTestPower(data: InputTestRowData, settings: InputTestSettings): string {
   if (settings.mode === "ac") return data.pAcW;
   if (data.pDcOverrideW !== undefined) return data.pDcOverrideW;

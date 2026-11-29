@@ -43,6 +43,20 @@ describe("Annex B.2.5 verification pages", () => {
     expect(screen.getByText("目前設定：AC 230 V")).toBeTruthy();
   });
 
+  it("treats -- in I rated as a valid entry without a current PASS or FAIL", () => {
+    render(<Harness />);
+    fireEvent.change(screen.getByLabelText("第 1 行 uV"), { target: { value: "90" } });
+    fireEvent.change(screen.getByLabelText("第 1 行 iA"), { target: { value: "10" } });
+    fireEvent.change(screen.getByLabelText("第 1 行 iRatedA"), { target: { value: "--" } });
+    fireEvent.change(screen.getByLabelText("第 1 行 P (W)"), { target: { value: "521" } });
+    fireEvent.change(screen.getByLabelText("第 1 行 Rated Output (W)"), { target: { value: "500" } });
+    expect(screen.getByLabelText("第 1 行 iRatedA").getAttribute("aria-invalid")).toBe("false");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(document.querySelectorAll(".input-test-verdict.pass")).toHaveLength(2);
+    fireEvent.click(screen.getByText("切換頁面"));
+    expect(document.querySelector(".input-test-results-table tbody tr:not(.input-test-run-divider) td:nth-child(4)")?.textContent).toBe("--");
+  });
+
   it("links the input and result pages, applies DC auto power, and preserves manual fuse values", () => {
     const view = render(<Harness />);
     expect(screen.getByTestId("row-count").textContent).toBe("8");
