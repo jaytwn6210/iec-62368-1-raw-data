@@ -197,7 +197,7 @@ export function InputTestResults(props: TemplateEditorProps) {
         {runs.map((run) => {
           const runSettings = run.inputTestSettings ?? defaultInputTestSettings();
           return <tbody key={run.id}>
-            <tr className="input-test-run-divider"><th colSpan={10} scope="rowgroup">{run.name} · {run.rows.length} 行</th></tr>
+            <tr className="input-test-run-divider"><th colSpan={9} scope="rowgroup">{run.name} · {run.rows.length} 行</th><td className="input-test-action" /></tr>
             {run.rows.map((row, index) => {
               const data = row.inputTest ?? emptyInputTestData();
               const iRatedA = effectiveInputTestRatedCurrent(run.rows, index, runSettings);
