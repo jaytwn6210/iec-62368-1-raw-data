@@ -73,7 +73,7 @@ export function recalculateTemperatureData(data: TemperatureData, settings: Temp
       if (!point) continue;
       const targetAmbientC = point.kind === "accessible" || (point.kind === "ambient" && point.ambientTarget === "accessible") ? ACCESSIBLE_TARGET_C : condition.tmaOverrideC?.trim() || settings.tmaC;
       let result: TemperatureMeasurement["result"];
-      if (actualAmbientC && isDecimal(actualAmbientC) && isDecimal(measurement.rawC) && isDecimal(targetAmbientC) && (point.kind === "ambient" || isDecimal(point.limitC))) {
+      if (actualAmbientC && isDecimal(actualAmbientC) && isDecimal(measurement.rawC) && isDecimal(targetAmbientC) && (point.kind === "ambient" || (point.name.trim() && isDecimal(point.limitC)))) {
         const shiftedC = shiftTemperature(measurement.rawC, actualAmbientC, targetAmbientC);
         result = { ruleVersion: "temperature-shift-v1", shiftedC, targetAmbientC, actualAmbientC, limitC: point.limitC, verdict: point.kind === "ambient" ? undefined : isAtOrBelow(shiftedC, point.limitC) ? "PASS" : "FAIL", calculatedAt };
       }
@@ -95,13 +95,15 @@ export function replacePointCategory(
   const existing = data.points.filter((point) => point.kind === kind);
   const byName = new Map<string, TemperaturePoint[]>();
   for (const point of existing) byName.set(point.name.trim(), [...(byName.get(point.name.trim()) ?? []), point]);
+  const unnamed = existing.filter((point) => !point.name.trim());
   const replacement = pasted.map(({ name, limitC }) => {
-    const previous = byName.get(name)?.shift();
+    const previous = byName.get(name)?.shift() ?? unnamed.shift();
     return { id: previous?.id ?? uid(), name, kind, channel: previous?.channel ?? "", limitC };
   });
   const retainedIds = new Set(replacement.map((point) => point.id));
-  const removedIds = new Set(existing.filter((point) => !retainedIds.has(point.id)).map((point) => point.id));
-  const category = (target: "component" | "accessible") => target === kind ? replacement : data.points.filter((point) => point.kind === target);
+  const remainingUnnamed = existing.filter((point) => !point.name.trim() && !retainedIds.has(point.id));
+  const removedIds = new Set(existing.filter((point) => point.name.trim() && !retainedIds.has(point.id)).map((point) => point.id));
+  const category = (target: "component" | "accessible") => target === kind ? [...replacement, ...remainingUnnamed] : data.points.filter((point) => point.kind === target);
   const points = [
     ...category("component"),
     ...data.points.filter((point) => point.kind === "ambient" && point.ambientTarget === "tma"),

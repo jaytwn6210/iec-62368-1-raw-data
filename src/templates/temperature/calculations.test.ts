@@ -64,4 +64,19 @@ describe("Temperature measurements", () => {
     expect(copy.conditions[0].actualAmbientC).toBeUndefined();
     expect(copy.points[0].id).not.toBe(data.points[0].id);
   });
+
+  it("keeps unmatched PDF value rows when fewer point names are pasted", () => {
+    const data = createTemperatureData();
+    data.points.unshift(
+      { id: "blank-1", name: "", kind: "component", channel: "CH0001", limitC: "" },
+      { id: "blank-2", name: "", kind: "component", channel: "CH0002", limitC: "" },
+    );
+    data.conditions[0].measurements = { "blank-1": { rawC: "40.1" }, "blank-2": { rawC: "41.2" } };
+    const updated = replacePointCategory(data, "component", [{ name: "Part A", limitC: "105" }]);
+    expect(updated.points.slice(0, 2)).toMatchObject([
+      { id: "blank-1", name: "Part A", channel: "CH0001" },
+      { id: "blank-2", name: "", channel: "CH0002" },
+    ]);
+    expect(updated.conditions[0].measurements["blank-2"].rawC).toBe("41.2");
+  });
 });

@@ -211,14 +211,6 @@ button { cursor: pointer; }
 .temp-feedback.error { color: #8c2929; background: #fff0f0; }
 .temp-feedback.success { color: #155b45; background: #e9f7f1; }
 .temp-feedback.info { color: #46534d; background: #f1f4f2; }
-.temp-actions { display: flex; gap: 7px; flex-wrap: wrap; }
-.temp-paste-panel { margin: 10px 0; padding: 12px; border: 1px solid #c6dacb; border-radius: 8px; background: #f8fbf9; }
-.temp-paste-head, .temp-paste-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.temp-paste-head strong { font-size: 13px; }
-.temp-paste-panel p { margin: 6px 0 10px; color: var(--muted); font-size: 11px; }
-.temp-paste-panel textarea { box-sizing: border-box; width: 100%; min-height: 104px; padding: 9px 10px; resize: vertical; border: 1px solid #b9cdc0; border-radius: 6px; background: #fff; color: var(--text); font-family: inherit; font-size: 12px; line-height: 1.5; }
-.temp-paste-panel textarea:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
-.temp-paste-foot { justify-content: flex-end; margin-top: 10px; }
 .temp-table-wrap, .temp-results-wrap { overflow-x: auto; max-width: 100%; }
 .temp-grid-row { display: grid; align-items: center; gap: 12px; min-height: 52px; padding: 5px 11px; border-bottom: 1px solid #edf1ee; font-size: 12px; }
 .temp-grid-head { min-height: 39px; background: #f1f6f2; color: #537060; font-size: 11px; font-weight: 700; }
@@ -229,8 +221,9 @@ button { cursor: pointer; }
 .temp-select { width: 100%; border: 0; border-bottom: 1px solid #b9cdc0; background: transparent; min-height: 31px; color: #283e31; font: inherit; }
 .temp-readonly { color: #63776b; font-size: 11px; }
 .temp-value { display: flex; align-items: center; gap: 7px; min-width: 0; border-bottom: 1px solid #d9e9df; min-height: 30px; }
+.temp-value output { color: #205740; font-size: 13px; font-weight: 700; }
 .temp-value small { color: #63776b; font-size: 11px; }
-.temp-value strong { color: #205740; font-size: 13px; }
+.temp-row-actions { display: flex; align-items: center; gap: 2px; }
 .temp-map-list { display: grid; gap: 6px; margin: 10px 0; }
 .temp-map-list label { display: grid; grid-template-columns: minmax(140px,1fr) minmax(180px,1fr); gap: 12px; align-items: center; font-size: 12px; }
 .temp-map-list select { min-height: 32px; border: 1px solid #cadbd0; border-radius: 6px; padding: 4px 7px; background: white; }

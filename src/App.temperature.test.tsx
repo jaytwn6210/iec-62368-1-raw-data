@@ -63,6 +63,6 @@ describe("Temperature Test Run creation", () => {
     fireEvent.click(screen.getByRole("button", { name: "建立 Test Run" }));
     await screen.findByText("Test Run 1 · Temperature measurements");
     expect(screen.getByText("其它客戶")).toBeTruthy();
-    expect(screen.getByText("shift 後")).toBeTruthy();
+    expect(screen.getByText("PDF B 值 / shift")).toBeTruthy();
   });
 });
