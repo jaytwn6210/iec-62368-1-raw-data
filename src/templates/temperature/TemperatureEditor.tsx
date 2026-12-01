@@ -5,10 +5,11 @@ import { Button } from "../../components/ui";
 import { audit, uid, type TemperatureCondition, type TemperatureData, type TemperaturePoint, type TemperatureSettings } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
 import { ACCESSIBLE_TARGET_C, createTemperatureCondition, createTemperatureData, DEFAULT_TEMPERATURE_SETTINGS, isDecimal, parsePointPaste, recalculateTemperatureData, shiftTemperature } from "./calculations";
+import { fillSequentialChannels } from "./channel-mapping";
 import { readTemperaturePdf } from "./pdf-import";
 import type { TemperaturePdfValues } from "./pdf-values";
 
-type Stage = { conditionId: string; fileName: string; parsed: TemperaturePdfValues & { sha256: string; byteLength: number }; mapping: Record<string, string> };
+type Stage = { conditionId: string; fileName: string; parsed: TemperaturePdfValues & { sha256: string; byteLength: number }; previousMapping: Record<string, string>; manualMapping: Record<string, string> };
 type Feedback = { tone: "error" | "success" | "info"; message: string };
 const ITEM_ID = "family-temperature-rise";
 
@@ -133,8 +134,8 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
       const ambientChannel = parsed.channels.at(-1);
       if (!ambientChannel || parsed.channels.length < 2) throw new Error("PDF 缺少量測點或最後的室溫通道。");
       const previous = data.conditions.find((condition) => condition.id === conditionId);
-      const mapping = Object.fromEntries(data.points.filter((point) => point.kind !== "ambient").map((point) => [point.id, previous?.channels?.[point.id] || point.channel]));
-      setStage({ conditionId, fileName: file.name, parsed, mapping });
+      const previousMapping = Object.fromEntries(data.points.filter((point) => point.kind !== "ambient").map((point) => [point.id, previous?.channels?.[point.id] || point.channel]));
+      setStage({ conditionId, fileName: file.name, parsed, previousMapping, manualMapping: {} });
       setFeedback({ tone: "info", message: `已讀取 ${parsed.channels.length} 個通道；最後的 ${ambientChannel} 作為室溫。請確認點位配對後匯入。` });
     } catch (error) { setFeedback({ tone: "error", message: `${error instanceof Error ? error.message : "PDF 匯入失敗"}；既有有效資料未變更。` }); }
     finally { if (fileRef.current) fileRef.current.value = ""; setBusy(false); }
@@ -142,7 +143,8 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
 
   function commitImport() {
     if (!stage) return;
-    const { parsed, mapping, conditionId } = stage;
+    const { parsed, conditionId } = stage;
+    const mapping = fillSequentialChannels(data.points.filter((point) => point.kind !== "ambient").map((point) => point.id), parsed.channels.slice(0, -1), stage.previousMapping, stage.manualMapping);
     const ambientChannel = parsed.channels.at(-1)!;
     const measured = data.points.filter((point) => point.kind !== "ambient");
     if (!measured.length) { setFeedback({ tone: "error", message: "請先建立測點名稱與限制值。" }); return; }
@@ -165,6 +167,7 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
 
   const displayPoints = orderedPoints(data.points);
   const showRaw = settings.customer === "advantech";
+  const stagedMapping = stage ? fillSequentialChannels(data.points.filter((point) => point.kind !== "ambient").map((point) => point.id), stage.parsed.channels.slice(0, -1), stage.previousMapping, stage.manualMapping) : {};
   return <SequentialInputGroup className="temp-editor">
     <div className="table-title"><div><h2>{group.name} · Temperature measurements</h2><p>每個 condition 匯入一份 PDF，取 B 欄；最後一個通道自動作為室溫 Tamb。</p></div></div>
     <section className="temp-panel temp-settings" aria-label="客戶與溫度設定">
@@ -184,8 +187,8 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
       <input ref={fileRef} type="file" accept=".pdf,application/pdf" hidden onChange={(event) => void stagePdf(event.target.files?.[0])} />
       {feedback && <p className={`temp-feedback ${feedback.tone}`} role={feedback.tone === "error" ? "alert" : "status"}>{feedback.message}</p>}
     </section>
-    {stage && <section className="temp-panel temp-mapping" aria-label="PDF 通道配對"><div className="temp-section-head"><div><h3>確認 PDF 通道配對</h3><p>{stage.fileName} · 室溫固定取最後通道 {stage.parsed.channels.at(-1)}（{stage.parsed.values[stage.parsed.channels.at(-1)!]} °C）</p></div><Button className="button-ghost" onClick={() => setStage(null)}>取消</Button></div>
-      <div className="temp-map-list">{data.points.filter((point) => point.kind !== "ambient").map((point) => <label key={point.id}><span>{point.name || "未命名點位"}</span><select value={stage.mapping[point.id] ?? ""} onChange={(event) => setStage({ ...stage, mapping: { ...stage.mapping, [point.id]: event.target.value } })}><option value="">選擇通道</option>{stage.parsed.channels.slice(0, -1).map((channel) => <option key={channel} value={channel}>{channel} · {stage.parsed.values[channel]} °C</option>)}</select></label>)}</div>
+    {stage && <section className="temp-panel temp-mapping" aria-label="PDF 通道配對"><div className="temp-section-head"><div><h3>確認 PDF 通道配對</h3><p>{stage.fileName} · 室溫固定取最後通道 {stage.parsed.channels.at(-1)}（{stage.parsed.values[stage.parsed.channels.at(-1)!]} °C）。選定通道後依序帶入，仍可逐點調整。</p></div><Button className="button-ghost" onClick={() => setStage(null)}>取消</Button></div>
+      <div className="temp-map-list">{data.points.filter((point) => point.kind !== "ambient").map((point) => <label key={point.id}><span>{point.name || "未命名點位"}</span><select value={stagedMapping[point.id] ?? ""} onChange={(event) => setStage((current) => current ? { ...current, manualMapping: { ...current.manualMapping, [point.id]: event.target.value } } : current)}><option value="">選擇通道</option>{stage.parsed.channels.slice(0, -1).map((channel) => <option key={channel} value={channel}>{channel} · {stage.parsed.values[channel]} °C</option>)}</select></label>)}</div>
       <Button onClick={commitImport}>確認配對並更新此 condition</Button>
     </section>}
     <section className="temp-panel" aria-label="溫升點位與數值"><div className="temp-section-head"><div><h3>溫升點位與數值</h3><p>點位名稱及限制值可從 Word 多欄貼上。兩列 Tamb 自動使用 PDF 最後通道。</p></div><div className="temp-actions"><Button className="button-ghost" onClick={() => void pasteFromClipboard()}>貼上點位與限制值</Button><Button className="button-ghost" onClick={addPoint}><Plus size={14} />新增點位</Button></div></div>
