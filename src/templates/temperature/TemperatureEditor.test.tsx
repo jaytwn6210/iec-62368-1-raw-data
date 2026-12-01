@@ -70,6 +70,23 @@ describe("TemperatureEditor table input", () => {
     expect(points().map(({ name }) => name)).toEqual(["Part A", "Part B", "Part C", "Tamb（元件）", "", "Tamb（可碰觸）"]);
     expect(points()[4].kind).toBe("accessible");
   });
+
+  it("accepts Word paste in newly inserted name and limit fields", () => {
+    render(<Harness />);
+    paste(screen.getByDisplayValue("Tamb（元件）"), "Part A\tPart C");
+    paste(screen.getByRole("textbox", { name: "第 1 列限制值" }), "105\t115");
+    fireEvent.click(screen.getByRole("button", { name: "在第 2 列上方插入點位" }));
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "第 2 列點位名稱" }));
+    paste(screen.getByRole("textbox", { name: "第 2 列點位名稱" }), "Part B\tPart D");
+    paste(screen.getByRole("textbox", { name: "第 2 列限制值" }), "110\t120");
+    expect(points().slice(0, 3).map(({ name, limitC }) => [name, limitC])).toEqual([
+      ["Part A", "105"], ["Part B", "110"], ["Part D", "120"],
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "在第 5 列上方插入點位" }));
+    paste(screen.getByRole("textbox", { name: "第 5 列點位名稱" }), "Cover\n");
+    paste(screen.getByRole("textbox", { name: "第 5 列限制值" }), "60\n");
+    expect(points()[4]).toMatchObject({ name: "Cover", kind: "accessible", limitC: "60" });
+  });
 });
 
 describe("TemperatureEditor PDF import", () => {
