@@ -1,22 +1,9 @@
-import { audit, uid, type ProjectState, type TemperatureCondition, type TemperatureData, type TemperatureMeasurement, type TemperaturePoint, type TemperatureSettings } from "../../domain/model";
+import { uid, type TemperatureCondition, type TemperatureData, type TemperatureMeasurement, type TemperaturePoint, type TemperatureSettings } from "../../domain/model";
 
 const DECIMAL = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/;
 export const DEFAULT_TEMPERATURE_SETTINGS: TemperatureSettings = { customer: "other", tmaC: "" };
 export const ACCESSIBLE_TARGET_C = "25";
 export const TEMPERATURE_ITEM_ID = "family-temperature-rise";
-
-export function ensureInitialTemperatureRun(project: ProjectState): ProjectState {
-  if (!project.selectedTestItemIds.includes(TEMPERATURE_ITEM_ID) || (project.groupsByTestItem[TEMPERATURE_ITEM_ID]?.length ?? 0) > 0) return project;
-  const id = uid();
-  return audit({
-    ...project,
-    activeGroupId: id,
-    groupsByTestItem: {
-      ...project.groupsByTestItem,
-      [TEMPERATURE_ITEM_ID]: [{ id, name: "Test Run 1", sortOrder: 0, rows: [], temperature: createTemperatureData() }],
-    },
-  }, "temperature.test-run-created", id, "預留 Test Run 1");
-}
 
 export function isDecimal(value: string): boolean {
   return DECIMAL.test(value.trim());

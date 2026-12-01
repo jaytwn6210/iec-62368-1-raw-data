@@ -41,6 +41,9 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
   const [stage, setStage] = useState<Stage | null>(null);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [pasteKind, setPasteKind] = useState<"component" | "accessible" | null>(null);
+  const [pasteText, setPasteText] = useState("");
+  const [pasteFeedback, setPasteFeedback] = useState<Feedback | null>(null);
 
   useEffect(() => {
     if (group.temperature) return;
@@ -93,22 +96,33 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
     }) }, "temperature.point-removed", point.name);
   }
 
-  function applyPaste(text: string, kind: "component" | "accessible") {
+  function applyPaste(text: string, kind: "component" | "accessible"): boolean {
     const label = kind === "component" ? "元件" : "可碰觸";
     const pasted = parsePointPaste(text).filter((item) => !/^(?:Tamb\b|室溫)/i.test(item.name));
-    if (!pasted.length) { setFeedback({ tone: "error", message: `貼上的內容沒有${label}測點。` }); return; }
+    if (!pasted.length) { setPasteFeedback({ tone: "error", message: `貼上的內容沒有${label}測點。` }); return false; }
     if (pasted.some((item) => !item.name || !isDecimal(item.limitC))) {
-      setFeedback({ tone: "error", message: `請只貼上${label}測點的「名稱、數字限制值」兩欄；資料未變更。` }); return;
+      setPasteFeedback({ tone: "error", message: `請只貼上${label}測點的「名稱、數字限制值」兩欄；資料未變更。` }); return false;
     }
     const existingCount = data.points.filter((point) => point.kind === kind).length;
-    if (existingCount && !confirm(`將以貼上的 ${pasted.length} 筆資料更新現有 ${existingCount} 筆${label}測點；另一類點位及同名點位的既有配對會保留。確定繼續？`)) return;
+    if (existingCount && !confirm(`將以貼上的 ${pasted.length} 筆資料更新現有 ${existingCount} 筆${label}測點；另一類點位及同名點位的既有配對會保留。確定繼續？`)) return false;
     replaceData(replacePointCategory(data, kind, pasted), "temperature.points-pasted", `更新 ${pasted.length} 個${label}點位`);
-    setFeedback({ tone: "success", message: `已更新 ${pasted.length} 個${label}點位；另一類點位保留。` });
+    setPasteFeedback({ tone: "success", message: `已更新 ${pasted.length} 個${label}點位；另一類點位保留。` });
+    return true;
   }
 
-  async function pasteFromClipboard(kind: "component" | "accessible") {
-    try { applyPaste(await navigator.clipboard.readText(), kind); }
-    catch { setFeedback({ tone: "error", message: "無法讀取剪貼簿；可在對應類別的點位或限制值欄按 Ctrl+V 貼上。" }); }
+  function openPaste(kind: "component" | "accessible") {
+    setPasteKind(kind);
+    setPasteText("");
+    setPasteFeedback(null);
+  }
+
+  function closePaste() {
+    setPasteKind(null);
+    setPasteText("");
+  }
+
+  function applyPasteDraft() {
+    if (pasteKind && applyPaste(pasteText, pasteKind)) closePaste();
   }
 
   function onGridPaste(event: ClipboardEvent<HTMLDivElement>) {
@@ -117,7 +131,7 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
     const kind = (event.target as HTMLElement).closest<HTMLElement>("[data-point-kind]")?.dataset.pointKind;
     if (!kind) return;
     event.preventDefault();
-    if (kind === "ambient") { setFeedback({ tone: "error", message: "室溫列由 PDF 自動建立；請在元件或可碰觸測點欄貼上。" }); return; }
+    if (kind === "ambient") { setPasteFeedback({ tone: "error", message: "室溫列由 PDF 自動建立；請在元件或可碰觸測點欄貼上。" }); return; }
     applyPaste(text, kind as "component" | "accessible");
   }
 
@@ -172,7 +186,7 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
   return <SequentialInputGroup className="temp-editor">
     <div className="table-title"><div><h2>{group.name} · Temperature measurements</h2><p>每個 condition 匯入一份 PDF，取 B 欄；最後一個通道自動作為室溫 Tamb。</p></div></div>
     <section className="temp-panel temp-settings" aria-label="客戶與溫度設定">
-      <div className="temp-choice" role="radiogroup" aria-label="客戶類型"><strong>客戶類型</strong><label><input type="radio" name={`temp-customer-${group.id}`} checked={settings.customer === "other"} onChange={() => changeSettings({ ...settings, customer: "other" })} />其它客戶（預設）</label><label><input type="radio" name={`temp-customer-${group.id}`} checked={showRaw} onChange={() => changeSettings({ ...settings, customer: "advantech" })} />研華</label></div>
+      <div className="temp-choice"><strong>客戶類型</strong><output>{showRaw ? "研華" : "其它客戶"}</output></div>
       <label className="temp-line"><span>客戶定義 Tma</span><SequentialInput inputMode="decimal" value={settings.tmaC} aria-label="客戶定義 Tma" aria-invalid={Boolean(settings.tmaC && !isDecimal(settings.tmaC))} isValidForAutoAdvance={isDecimalInputValue} onChange={(event) => changeSettings({ ...settings, tmaC: event.target.value })} /><em>°C</em></label>
       <div className="temp-line"><span>可碰觸點目標溫度</span><output>{ACCESSIBLE_TARGET_C}</output><em>°C</em></div>
     </section>
@@ -192,7 +206,14 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
       <div className="temp-map-list">{measuredPoints.map((point) => <label key={point.id}><span>{point.name || "未命名點位"}</span><select value={stagedMapping[point.id] ?? ""} onChange={(event) => setStage((current) => current ? { ...current, manualMapping: { ...current.manualMapping, [point.id]: event.target.value } } : current)}><option value="">選擇通道</option>{stage.parsed.channels.slice(0, -1).map((channel) => <option key={channel} value={channel}>{channel} · {stage.parsed.values[channel]} °C</option>)}</select></label>)}</div>
       <Button onClick={commitImport}>確認配對並更新此 condition</Button>
     </section>}
-    <section className="temp-panel" aria-label="溫升點位與數值"><div className="temp-section-head"><div><h3>溫升點位與數值</h3><p>元件與可碰觸測點分開貼上「名稱、限制值」兩欄；兩列 Tamb 自動使用 PDF 最後通道。</p></div><div className="temp-actions"><Button className="button-ghost" onClick={() => void pasteFromClipboard("component")}>貼上元件點位與限制值</Button><Button className="button-ghost" onClick={() => void pasteFromClipboard("accessible")}>貼上可碰觸點位與限制值</Button><Button className="button-ghost" onClick={addPoint}><Plus size={14} />新增點位</Button></div></div>
+    <section className="temp-panel" aria-label="溫升點位與數值"><div className="temp-section-head"><div><h3>溫升點位與數值</h3><p>元件與可碰觸測點分開貼上「名稱、限制值」兩欄；兩列 Tamb 自動使用 PDF 最後通道。</p></div><div className="temp-actions"><Button className="button-ghost" onClick={() => openPaste("component")}>貼上元件點位與限制值</Button><Button className="button-ghost" onClick={() => openPaste("accessible")}>貼上可碰觸點位與限制值</Button><Button className="button-ghost" onClick={addPoint}><Plus size={14} />新增點位</Button></div></div>
+      {pasteKind && <div className="temp-paste-panel" role="dialog" aria-label={`${pasteKind === "component" ? "元件" : "可碰觸"}點位與限制值貼上`}>
+        <div className="temp-paste-head"><strong>貼上{pasteKind === "component" ? "元件" : "可碰觸"}點位與限制值</strong><Button className="button-ghost" onClick={closePaste}>取消</Button></div>
+        <p>從 Word 複製兩欄資料後貼在下方：每行依序為點位名稱、限制值。套用後只更新此類別。</p>
+        <textarea autoFocus aria-label={`${pasteKind === "component" ? "元件" : "可碰觸"}點位與限制值資料`} value={pasteText} onChange={(event) => setPasteText(event.target.value)} placeholder={"點位名稱\t限制值\n點位名稱\t限制值"} rows={5} />
+        <div className="temp-paste-foot"><Button disabled={!pasteText.trim()} onClick={applyPasteDraft}>套用{pasteKind === "component" ? "元件" : "可碰觸"}點位</Button></div>
+      </div>}
+      {pasteFeedback && <p className={`temp-feedback ${pasteFeedback.tone}`} role={pasteFeedback.tone === "error" ? "alert" : "status"}>{pasteFeedback.message}</p>}
       <div className="temp-table-wrap" onPaste={onGridPaste}><div className="temp-grid" style={{ minWidth: `${650 + data.conditions.length * (showRaw ? 160 : 125)}px` }}>
         <div className="temp-grid-row temp-grid-head" style={{ gridTemplateColumns: `35px minmax(175px,2fr) 105px 95px 90px repeat(${data.conditions.length},minmax(${showRaw ? 145 : 110}px,1fr)) 36px` }}><span>#</span><span>溫升點位</span><span>類別</span><span>預設通道</span><span>限制值 °C</span>{data.conditions.map((condition, index) => <span key={condition.id}>Condition {index + 1}<small>{showRaw ? "原始 A / shift B" : "shift 後"}</small></span>)}<span /></div>
         {displayPoints.map((point, index) => <div className="temp-grid-row" data-point-kind={point.kind} key={point.id} style={{ gridTemplateColumns: `35px minmax(175px,2fr) 105px 95px 90px repeat(${data.conditions.length},minmax(${showRaw ? 145 : 110}px,1fr)) 36px` }}><span className="temp-index">{index + 1}</span>
