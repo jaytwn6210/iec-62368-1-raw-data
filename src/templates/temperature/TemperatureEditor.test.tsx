@@ -3,17 +3,19 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { newProject, uid, type ProjectState } from "../../domain/model";
-import { createTemperatureData, TEMPERATURE_ITEM_ID } from "./calculations";
+import { createTemperatureCondition, createTemperatureData, TEMPERATURE_ITEM_ID } from "./calculations";
 import { TemperatureEditor } from "./TemperatureEditor";
 import { readTemperaturePdf } from "./pdf-import";
 
 vi.mock("./pdf-import", () => ({ readTemperaturePdf: vi.fn() }));
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
-function Harness() {
+function Harness({ initialConditions = 1, legacyNames = false }: { initialConditions?: number; legacyNames?: boolean }) {
   const [project, setProject] = useState<ProjectState>(() => {
     const initial = newProject();
-    initial.groupsByTestItem[TEMPERATURE_ITEM_ID] = [{ id: uid(), name: "Test Run 1", sortOrder: 0, rows: [], temperature: createTemperatureData() }];
+    const temperature = createTemperatureData();
+    temperature.conditions = Array.from({ length: initialConditions }, (_, index) => ({ ...createTemperatureCondition(index + 1), name: legacyNames ? `Condition ${index + 1}` : "" }));
+    initial.groupsByTestItem[TEMPERATURE_ITEM_ID] = [{ id: uid(), name: "Test Run 1", sortOrder: 0, rows: [], temperature }];
     return initial;
   });
   const group = project.groupsByTestItem[TEMPERATURE_ITEM_ID][0];
@@ -33,6 +35,28 @@ function paste(target: HTMLElement, text: string) {
 }
 
 describe("TemperatureEditor table input", () => {
+  it("keeps up to eight conditions on one equal-width row without visible ordinal labels", () => {
+    const { container } = render(<Harness />);
+    const add = screen.getByRole("button", { name: "新增 condition" });
+    for (let index = 1; index < 8; index += 1) fireEvent.click(add);
+    expect(container.querySelectorAll(".temp-condition")).toHaveLength(8);
+    expect(container.querySelector<HTMLElement>(".temp-conditions")?.style.gridTemplateColumns).toBe("repeat(8, minmax(0, 1fr))");
+    expect(add).toHaveProperty("disabled", true);
+    expect(screen.getAllByPlaceholderText("未命名條件")).toHaveLength(8);
+    fireEvent.change(screen.getByRole("textbox", { name: "第 1 組測試條件名稱" }), { target: { value: "Heating 180 V" } });
+    expect(container.querySelector(".temp-grid-head")?.textContent).toContain("Heating 180 V");
+  });
+
+  it("preserves existing cases with more than eight conditions without showing generated names", () => {
+    const { container } = render(<Harness initialConditions={9} legacyNames />);
+    expect(container.querySelectorAll(".temp-condition")).toHaveLength(9);
+    expect(container.querySelector<HTMLElement>(".temp-conditions")?.style.minWidth).toBe("1098px");
+    expect(screen.getByRole("button", { name: "新增 condition" })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("textbox", { name: "第 1 組測試條件名稱" })).toHaveProperty("value", "");
+    expect(container.querySelector(".temp-conditions")?.textContent).not.toContain("Condition 1");
+    expect(screen.getByTestId("stored-temperature").textContent).toContain('"name":"Condition 1"');
+  });
+
   it("pastes multi-column names and limits downward from the chosen fields", () => {
     render(<Harness />);
     expect(screen.queryByRole("button", { name: "貼上元件點位與限制值" })).toBeNull();
@@ -105,7 +129,7 @@ describe("TemperatureEditor PDF import", () => {
     const { container } = render(<Harness />);
     const file = new File(["%PDF- temporary full file"], "sample.pdf", { type: "application/pdf" });
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
-    fireEvent.click(screen.getByRole("button", { name: "匯入 PDF" }));
+    fireEvent.click(screen.getByRole("button", { name: "匯入 PDF：第 1 組" }));
     fireEvent.change(input, { target: { files: [file] } });
     await waitFor(() => expect(points().map(({ channel }) => channel)).toEqual(["CH0001", "CH0002"]));
     expect(screen.queryByRole("button", { name: "確認配對並更新此 condition" })).toBeNull();
@@ -135,7 +159,7 @@ describe("TemperatureEditor PDF import", () => {
 
     vi.mocked(readTemperaturePdf).mockRejectedValueOnce(new Error("無效 PDF"));
     const beforeFailure = screen.getByTestId("stored-temperature").textContent;
-    fireEvent.click(screen.getByRole("button", { name: "重新匯入" }));
+    fireEvent.click(screen.getByRole("button", { name: "重新匯入 PDF：第 1 組" }));
     fireEvent.change(input, { target: { files: [file] } });
     await screen.findByRole("alert");
     expect(screen.getByTestId("stored-temperature").textContent).toBe(beforeFailure);

@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { createTemperatureData, duplicateTemperatureData, isAtOrBelow, parseWordCells, pastePointColumn, recalculateTemperatureData, shiftTemperature } from "./calculations";
+import { createTemperatureData, duplicateTemperatureData, editableTemperatureConditionName, isAtOrBelow, parseWordCells, pastePointColumn, recalculateTemperatureData, shiftTemperature, temperatureConditionLabel } from "./calculations";
 
 describe("Temperature measurements", () => {
+  it("uses entered condition names and hides old generated defaults without changing stored text", () => {
+    expect(createTemperatureData().conditions[0].name).toBe("");
+    expect(editableTemperatureConditionName("Condition 1")).toBe("");
+    expect(temperatureConditionLabel("Condition 1")).toBe("未命名條件");
+    expect(temperatureConditionLabel("Heating 180 V")).toBe("Heating 180 V");
+  });
   it("shifts with exact decimal values and judges the shifted number", () => {
     expect(createTemperatureData().points).toMatchObject([{ name: "", kind: "component" }]);
     expect(shiftTemperature("61.2", "23.4", "35")).toBe("72.8");

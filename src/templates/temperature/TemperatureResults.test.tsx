@@ -8,7 +8,7 @@ import { TemperatureResults } from "./TemperatureEditor";
 vi.mock("./pdf-import", () => ({ readTemperaturePdf: vi.fn() }));
 afterEach(cleanup);
 
-function renderResults(customer: "other" | "advantech", secondCondition = false) {
+function renderResults(customer: "other" | "advantech", secondCondition = false, legacyName = false) {
   const project = newProject();
   project.temperatureSettings = { customer, tmaC: "35" };
   const data = createTemperatureData();
@@ -18,9 +18,10 @@ function renderResults(customer: "other" | "advantech", secondCondition = false)
     { id: "old-tamb", name: "Tamb（元件）", kind: "ambient", ambientTarget: "tma", channel: "CH0003", limitC: "" },
   ];
   data.conditions[0].actualAmbientC = "23.8";
+  data.conditions[0].name = legacyName ? "Condition 1" : "Heating 180 V";
   data.conditions[0].measurements = { component: { rawC: "50" }, accessible: { rawC: "30" } };
   if (secondCondition) {
-    data.conditions.push({ ...createTemperatureCondition(2), actualAmbientC: "24.1", tmaOverrideC: "40", measurements: { component: { rawC: "51" }, accessible: { rawC: "31" } } });
+    data.conditions.push({ ...createTemperatureCondition(2), name: "Heating 264 V", actualAmbientC: "24.1", tmaOverrideC: "40", measurements: { component: { rawC: "51" }, accessible: { rawC: "31" } } });
   }
   const group = { id: uid(), name: "Test Run 1", sortOrder: 0, rows: [], temperature: recalculateTemperatureData(data, project.temperatureSettings) };
   project.groupsByTestItem[TEMPERATURE_ITEM_ID] = [group];
@@ -58,9 +59,15 @@ describe("Temperature results table", () => {
 
   it("uses each condition's own Tamb and Tma override", () => {
     const rows = renderResults("other", true);
+    expect(Array.from(document.querySelectorAll("thead tr:first-child th")).map((cell) => cell.textContent)).toEqual(["Maximum measured temperature T of part/at", "Heating 180 V", "Heating 264 V", "Allowed Tmax (°C)／文字"]);
     expect(Array.from(rows[1].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["35", "40", "—"]);
     expect(Array.from(rows[2].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["23.8", "24.1", "—"]);
     expect(Array.from(rows[4].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["25.0", "25.0", "—"]);
     expect(Array.from(rows[5].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["23.8", "24.1", "—"]);
+  });
+
+  it("uses an unnamed heading for an old automatically named condition", () => {
+    renderResults("other", false, true);
+    expect(document.querySelectorAll("thead tr:first-child th")[1].textContent).toBe("未命名條件");
   });
 });

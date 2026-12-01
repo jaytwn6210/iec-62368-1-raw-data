@@ -4,6 +4,15 @@ const DECIMAL = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/;
 export const DEFAULT_TEMPERATURE_SETTINGS: TemperatureSettings = { customer: "other", tmaC: "" };
 export const ACCESSIBLE_TARGET_C = "25";
 export const TEMPERATURE_ITEM_ID = "family-temperature-rise";
+export const MAX_TEMPERATURE_CONDITIONS = 8;
+
+export function editableTemperatureConditionName(name: string): string {
+  return /^Condition \d+$/i.test(name.trim()) ? "" : name;
+}
+
+export function temperatureConditionLabel(name: string): string {
+  return editableTemperatureConditionName(name).trim() || "未命名條件";
+}
 
 export function isDecimal(value: string): boolean {
   return DECIMAL.test(value.trim());
@@ -42,8 +51,8 @@ export function isAtOrBelow(value: string, limit: string): boolean {
   return actual <= maximum;
 }
 
-export function createTemperatureCondition(index: number): TemperatureCondition {
-  return { id: uid(), name: `Condition ${index}`, ambientChannel: "", measurements: {} };
+export function createTemperatureCondition(_index: number): TemperatureCondition {
+  return { id: uid(), name: "", ambientChannel: "", measurements: {} };
 }
 
 export function createTemperatureData(): TemperatureData {
