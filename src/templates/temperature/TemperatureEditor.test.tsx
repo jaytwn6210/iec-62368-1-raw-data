@@ -36,22 +36,21 @@ describe("TemperatureEditor table input", () => {
   it("pastes multi-column names and limits downward from the chosen fields", () => {
     render(<Harness />);
     expect(screen.queryByRole("button", { name: "貼上元件點位與限制值" })).toBeNull();
-    paste(screen.getByDisplayValue("Tamb（元件）"), "Part A\tPart B\nPart C\tPart D");
+    expect(screen.queryByDisplayValue("Tamb（元件）")).toBeNull();
+    expect(screen.queryByDisplayValue("Tamb（可碰觸）")).toBeNull();
+    paste(screen.getByRole("textbox", { name: "第 1 列點位名稱" }), "Part A\tPart B\nPart C\tPart D");
     paste(screen.getByRole("textbox", { name: "第 1 列限制值" }), "105\t110\n115\t120");
-    paste(screen.getByDisplayValue("Tamb（可碰觸）"), "Cover\tHandle");
-    paste(screen.getByRole("textbox", { name: "第 6 列限制值" }), "60\t65");
+    fireEvent.change(screen.getByRole("combobox", { name: "第 3 列類別" }), { target: { value: "accessible" } });
+    paste(screen.getByRole("textbox", { name: "第 3 列點位名稱" }), "Cover\tHandle");
+    paste(screen.getByRole("textbox", { name: "第 3 列限制值" }), "60\t65");
     expect(points().map(({ name, kind, limitC }) => ({ name, kind, limitC }))).toEqual([
       { name: "Part A", kind: "component", limitC: "105" },
       { name: "Part B", kind: "component", limitC: "110" },
-      { name: "Part C", kind: "component", limitC: "115" },
-      { name: "Part D", kind: "component", limitC: "120" },
-      { name: "Tamb（元件）", kind: "ambient", limitC: "" },
       { name: "Cover", kind: "accessible", limitC: "60" },
       { name: "Handle", kind: "accessible", limitC: "65" },
-      { name: "Tamb（可碰觸）", kind: "ambient", limitC: "" },
     ]);
-    paste(screen.getByRole("textbox", { name: "第 2 列點位名稱" }), "Middle\tNext");
-    expect(points().slice(0, 4).map(({ name }) => name)).toEqual(["Part A", "Middle", "Next", "Part D"]);
+    paste(screen.getByRole("textbox", { name: "第 3 列點位名稱" }), "Middle\tNext");
+    expect(points().slice(0, 4).map(({ name }) => name)).toEqual(["Part A", "Part B", "Middle", "Next"]);
     paste(screen.getByRole("textbox", { name: "第 1 列限制值" }), "70\tSee note");
     expect(points().slice(0, 2).map(({ limitC }) => limitC)).toEqual(["70", "See note"]);
     fireEvent.change(screen.getByRole("textbox", { name: "第 2 列限制值" }), { target: { value: "依客戶規範" } });
@@ -60,21 +59,30 @@ describe("TemperatureEditor table input", () => {
 
   it("inserts a point before any row within its component or accessible section", () => {
     render(<Harness />);
+    expect(points()).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "在第 1 列上方插入點位" }));
     expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "第 1 列點位名稱" }));
     fireEvent.change(screen.getByRole("textbox", { name: "第 1 列點位名稱" }), { target: { value: "Part A" } });
     fireEvent.click(screen.getByRole("button", { name: "在第 2 列上方插入點位" }));
-    fireEvent.change(screen.getByRole("textbox", { name: "第 2 列點位名稱" }), { target: { value: "Part C" } });
-    fireEvent.click(screen.getByRole("button", { name: "在第 2 列上方插入點位" }));
     fireEvent.change(screen.getByRole("textbox", { name: "第 2 列點位名稱" }), { target: { value: "Part B" } });
-    fireEvent.click(screen.getByRole("button", { name: "在第 5 列上方插入點位" }));
-    expect(points().map(({ name }) => name)).toEqual(["Part A", "Part B", "Part C", "Tamb（元件）", "", "Tamb（可碰觸）"]);
-    expect(points()[4].kind).toBe("accessible");
+    fireEvent.change(screen.getByRole("combobox", { name: "第 2 列類別" }), { target: { value: "accessible" } });
+    fireEvent.click(screen.getByRole("button", { name: "在第 3 列上方插入點位" }));
+    expect(points().map(({ name, kind }) => [name, kind])).toEqual([["Part A", "component"], ["Part B", "accessible"], ["", "accessible"], ["", "accessible"]]);
+  });
+
+  it("can recreate the first point after the last row is removed", () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    render(<Harness />);
+    fireEvent.click(screen.getByRole("button", { name: "刪除 未命名點位" }));
+    expect(points()).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "新增第一個點位" }));
+    expect(points()).toMatchObject([{ name: "", kind: "component" }]);
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "第 1 列點位名稱" }));
   });
 
   it("accepts Word paste in newly inserted name and limit fields", () => {
     render(<Harness />);
-    paste(screen.getByDisplayValue("Tamb（元件）"), "Part A\tPart C");
+    paste(screen.getByRole("textbox", { name: "第 1 列點位名稱" }), "Part A\tPart C");
     paste(screen.getByRole("textbox", { name: "第 1 列限制值" }), "105\t115");
     fireEvent.click(screen.getByRole("button", { name: "在第 2 列上方插入點位" }));
     expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "第 2 列點位名稱" }));
@@ -83,10 +91,11 @@ describe("TemperatureEditor table input", () => {
     expect(points().slice(0, 3).map(({ name, limitC }) => [name, limitC])).toEqual([
       ["Part A", "105"], ["Part B", "110"], ["Part D", "120"],
     ]);
-    fireEvent.click(screen.getByRole("button", { name: "在第 5 列上方插入點位" }));
-    paste(screen.getByRole("textbox", { name: "第 5 列點位名稱" }), "Cover\n");
-    paste(screen.getByRole("textbox", { name: "第 5 列限制值" }), "60\n");
-    expect(points()[4]).toMatchObject({ name: "Cover", kind: "accessible", limitC: "60" });
+    fireEvent.change(screen.getByRole("combobox", { name: "第 3 列類別" }), { target: { value: "accessible" } });
+    fireEvent.click(screen.getByRole("button", { name: "在第 3 列上方插入點位" }));
+    paste(screen.getByRole("textbox", { name: "第 3 列點位名稱" }), "Cover\n");
+    paste(screen.getByRole("textbox", { name: "第 3 列限制值" }), "60\n");
+    expect(points()[2]).toMatchObject({ name: "Cover", kind: "accessible", limitC: "60" });
   });
 });
 
@@ -98,7 +107,7 @@ describe("TemperatureEditor PDF import", () => {
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
     fireEvent.click(screen.getByRole("button", { name: "匯入 PDF" }));
     fireEvent.change(input, { target: { files: [file] } });
-    await waitFor(() => expect(points().map(({ channel }) => channel)).toEqual(["CH0001", "CH0002", "CH0003", "CH0003"]));
+    await waitFor(() => expect(points().map(({ channel }) => channel)).toEqual(["CH0001", "CH0002"]));
     expect(screen.queryByRole("button", { name: "確認配對並更新此 condition" })).toBeNull();
     expect(screen.getByText("40.1")).toBeTruthy();
     expect(screen.getByText("33.3")).toBeTruthy();
@@ -110,13 +119,19 @@ describe("TemperatureEditor PDF import", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "第 2 列類別" }), { target: { value: "accessible" } });
     paste(screen.getByRole("textbox", { name: "第 1 列點位名稱" }), "Part A\n");
     paste(screen.getByRole("textbox", { name: "第 1 列限制值" }), "105\n");
-    paste(screen.getByRole("textbox", { name: "第 3 列點位名稱" }), "Cover\n");
-    paste(screen.getByRole("textbox", { name: "第 3 列限制值" }), "60\n");
+    paste(screen.getByRole("textbox", { name: "第 2 列點位名稱" }), "Cover\n");
+    paste(screen.getByRole("textbox", { name: "第 2 列限制值" }), "60\n");
     expect(points().map(({ name, channel }) => [name, channel])).toEqual([
-      ["Part A", "CH0001"], ["Tamb（元件）", "CH0003"], ["Cover", "CH0002"], ["Tamb（可碰觸）", "CH0003"],
+      ["Part A", "CH0001"], ["Cover", "CH0002"],
     ]);
     fireEvent.change(screen.getByRole("textbox", { name: "客戶定義 Tma" }), { target: { value: "35" } });
     expect(screen.getByTestId("stored-temperature").textContent).toContain('"shiftedC":"51.3"');
+    fireEvent.change(screen.getByRole("combobox", { name: "第 1 列類別" }), { target: { value: "accessible" } });
+    expect(points().map(({ kind }) => kind)).toEqual(["accessible", "accessible"]);
+    expect(screen.getByTestId("stored-temperature").textContent).toContain('"shiftedC":"41.3"');
+    expect(screen.getByTestId("stored-temperature").textContent).toContain('"rawC":"40.1"');
+    fireEvent.change(screen.getByRole("combobox", { name: "第 2 列類別" }), { target: { value: "component" } });
+    expect(points().map(({ kind }) => kind)).toEqual(["component", "component"]);
 
     vi.mocked(readTemperaturePdf).mockRejectedValueOnce(new Error("無效 PDF"));
     const beforeFailure = screen.getByTestId("stored-temperature").textContent;

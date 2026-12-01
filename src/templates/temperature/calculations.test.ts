@@ -3,6 +3,7 @@ import { createTemperatureData, duplicateTemperatureData, isAtOrBelow, parseWord
 
 describe("Temperature measurements", () => {
   it("shifts with exact decimal values and judges the shifted number", () => {
+    expect(createTemperatureData().points).toMatchObject([{ name: "", kind: "component" }]);
     expect(shiftTemperature("61.2", "23.4", "35")).toBe("72.8");
     expect(shiftTemperature("31.2", "23.4", "25")).toBe("32.8");
     expect(shiftTemperature("59.95", "20.05", "25")).toBe("64.9");
@@ -55,11 +56,11 @@ describe("Temperature measurements", () => {
     data.conditions[0].channels = { "component-a": "CH0001", "component-b": "CH0002", "accessible-a": "CH0003" };
 
     const named = pastePointColumn(data, "component", "component-b", "name", ["Part C", "Part D"]);
-    expect(named.points.map((point) => point.kind)).toEqual(["component", "component", "component", "ambient", "accessible", "ambient"]);
-    expect(named.points.slice(0, 3).map((point) => point.name)).toEqual(["Part A", "Part C", "Part D"]);
-    expect(named.points[1]).toMatchObject({ id: "component-b", channel: "CH0002", limitC: "100" });
+    expect(named.points.map((point) => point.kind)).toEqual(["component", "component", "component", "component", "accessible"]);
+    expect(named.points.slice(0, 4).map((point) => point.name)).toEqual(["", "Part A", "Part C", "Part D"]);
+    expect(named.points[2]).toMatchObject({ id: "component-b", channel: "CH0002", limitC: "100" });
     const limited = pastePointColumn(named, "component", "component-a", "limitC", ["105", "110"]);
-    expect(limited.points.slice(0, 3).map((point) => point.limitC)).toEqual(["105", "110", ""]);
+    expect(limited.points.slice(0, 4).map((point) => point.limitC)).toEqual(["", "105", "110", ""]);
     expect(limited.points.find((point) => point.id === "accessible-a")).toMatchObject({ name: "Cover", channel: "CH0003", limitC: "60" });
     expect(limited.conditions[0]).toEqual(data.conditions[0]);
   });

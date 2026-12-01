@@ -85,6 +85,14 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
     replaceData(next, "temperature.point-updated", `更新點位 ${id}`);
   }
 
+  function changePointKind(id: string, kind: "component" | "accessible") {
+    const ordered = orderedPoints(data.points).filter((point) => point.kind !== "ambient");
+    const boundary = ordered.findIndex((point) => point.id === id);
+    if (boundary < 0) return;
+    const affected = new Set(ordered.filter((_, index) => kind === "accessible" ? index >= boundary : index <= boundary).map((point) => point.id));
+    replaceData({ ...data, points: data.points.map((point) => affected.has(point.id) ? { ...point, kind } : point) }, "temperature.point-kind-updated", `從點位 ${id} 調整元件／可碰觸分界`);
+  }
+
   function changeCondition(id: string, patch: Partial<TemperatureCondition>) {
     replaceData({ ...data, conditions: data.conditions.map((condition) => condition.id === id ? { ...condition, ...patch } : condition) }, "temperature.condition-updated", `更新 condition ${id}`);
   }
@@ -140,7 +148,8 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
       const parsed = await readTemperaturePdf(file);
       const ambientChannel = parsed.channels.at(-1);
       if (!ambientChannel || parsed.channels.length < 2) throw new Error("PDF 缺少量測點或最後的室溫通道。");
-      if (!measuredPoints.length) {
+      const unusedStarter = measuredPoints.length === 1 && !measuredPoints[0].name.trim() && !measuredPoints[0].limitC.trim() && !measuredPoints[0].channel && data.conditions.every((condition) => !condition.measurements[measuredPoints[0].id]);
+      if (!measuredPoints.length || unusedStarter) {
         const autoPoints: TemperaturePoint[] = parsed.channels.slice(0, -1).map((channel) => ({ id: uid(), name: "", kind: "component", channel, limitC: "" }));
         const mapping = Object.fromEntries(autoPoints.map((point) => [point.id, point.channel]));
         applyImportedValues(parsed, file.name, conditionId, autoPoints, mapping, autoPoints);
@@ -160,7 +169,8 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
     if (channels.some((channel) => !channel || channel === ambientChannel || !parsed.values[channel])) { setFeedback({ tone: "error", message: "請為每個點位配對一個非室溫通道。" }); return; }
     if (new Set(channels).size !== channels.length) { setFeedback({ tone: "error", message: "同一個 PDF 通道不能對應多個量測點。" }); return; }
     const importedAt = new Date().toISOString();
-    const points = [...autoPoints, ...data.points].map((point) => ({ ...point, channel: point.kind === "ambient" ? ambientChannel : mapping[point.id] }));
+    const unusedStarter = autoPoints.length > 0 && data.points.length === 1 && data.points[0].kind !== "ambient" && !data.points[0].name.trim() && !data.points[0].limitC.trim() && !data.points[0].channel;
+    const points = [...autoPoints, ...data.points.filter((point) => !unusedStarter || point.kind === "ambient")].map((point) => ({ ...point, channel: point.kind === "ambient" ? ambientChannel : mapping[point.id] }));
     const measurements = Object.fromEntries(points.filter((point) => point.kind !== "ambient").map((point) => [point.id, { rawC: parsed.values[mapping[point.id]] }]));
     const conditions = data.conditions.map((condition) => condition.id === conditionId ? { ...condition, ambientChannel, channels: mapping, actualAmbientC: parsed.values[ambientChannel], measurements,
       source: { fileName, byteLength: parsed.byteLength, sha256: parsed.sha256, pageNumber: parsed.pageNumber, importedAt } } : condition);
@@ -175,7 +185,7 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
     applyImportedValues(stage.parsed, stage.fileName, stage.conditionId, measuredPoints, mapping);
   }
 
-  const displayPoints = orderedPoints(data.points);
+  const displayPoints = orderedPoints(data.points).filter((point) => point.kind !== "ambient");
   const showRaw = settings.customer === "advantech";
   const stagedMapping = stage ? fillSequentialChannels(measuredPoints.map((point) => point.id), stage.parsed.channels.slice(0, -1), stage.previousMapping, stage.manualMapping) : {};
   return <SequentialInputGroup className="temp-editor">
@@ -201,13 +211,14 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
       <div className="temp-map-list">{measuredPoints.map((point) => <label key={point.id}><span>{point.name || "未命名點位"}</span><select value={stagedMapping[point.id] ?? ""} onChange={(event) => setStage((current) => current ? { ...current, manualMapping: { ...current.manualMapping, [point.id]: event.target.value } } : current)}><option value="">選擇通道</option>{stage.parsed.channels.slice(0, -1).map((channel) => <option key={channel} value={channel}>{channel} · {stage.parsed.values[channel]} °C</option>)}</select></label>)}</div>
       <Button onClick={commitImport}>確認配對並更新此 condition</Button>
     </section>}
-    <section className="temp-panel" aria-label="溫升點位與數值"><div className="temp-section-head"><div><h3>溫升點位與數值</h3><p>從 Word 複製多欄點位名稱或限制值，在起始欄按 Ctrl+V，即依序往下填入；元件與可碰觸分開貼上。限制值可填數字或文字；文字不自動判定。每列的＋可在該列上方插入點位。</p></div></div>
+    <section className="temp-panel" aria-label="溫升點位與數值"><div className="temp-section-head"><div><h3>溫升點位與數值</h3><p>從 Word 複製多欄點位名稱或限制值，在起始欄按 Ctrl+V，即依序往下填入；元件與可碰觸分開貼上。類別改為可碰觸時，該列及下方點位一同改變。限制值可填數字或文字；文字不自動判定。每列的＋可在該列上方插入點位。</p></div></div>
       {pasteFeedback && <p className={`temp-feedback ${pasteFeedback.tone}`} role={pasteFeedback.tone === "error" ? "alert" : "status"}>{pasteFeedback.message}</p>}
+      {!displayPoints.length && <Button className="button-ghost" onClick={() => { const point: TemperaturePoint = { id: uid(), name: "", kind: "component", channel: "", limitC: "" }; setFocusPointId(point.id); replaceData({ ...data, points: [...data.points, point] }, "temperature.point-created", "新增第一個溫升點位"); }}>新增第一個點位</Button>}
       <div ref={gridRef} className="temp-table-wrap" onPaste={onGridPaste}><div className="temp-grid" style={{ minWidth: `${685 + data.conditions.length * (showRaw ? 160 : 125)}px` }}>
         <div className="temp-grid-row temp-grid-head" style={{ gridTemplateColumns: `35px minmax(175px,2fr) 105px 95px 90px repeat(${data.conditions.length},minmax(${showRaw ? 145 : 110}px,1fr)) 70px` }}><span>#</span><span>溫升點位</span><span>類別</span><span>預設通道</span><span>限制值／文字</span>{data.conditions.map((condition, index) => <span key={condition.id}>Condition {index + 1}<small>{showRaw ? "原始 A / shift B" : "PDF B 值 / shift"}</small></span>)}<span /></div>
         {displayPoints.map((point, index) => <div className="temp-grid-row" data-point-id={point.id} data-paste-kind={point.kind === "ambient" ? (point.ambientTarget === "accessible" ? "accessible" : "component") : point.kind} key={point.id} style={{ gridTemplateColumns: `35px minmax(175px,2fr) 105px 95px 90px repeat(${data.conditions.length},minmax(${showRaw ? 145 : 110}px,1fr)) 70px` }}><span className="temp-index">{index + 1}</span>
           <label className="temp-line"><SequentialInput data-point-column="name" value={point.name} aria-label={`第 ${index + 1} 列點位名稱`} isValidForAutoAdvance={(value) => Boolean(value.trim())} onChange={(event) => changePoint(point.id, { name: event.target.value })} /></label>
-          {point.kind === "ambient" ? <span className="temp-readonly">室溫</span> : <select className="temp-select" value={point.kind} aria-label={`第 ${index + 1} 列類別`} onChange={(event) => changePoint(point.id, { kind: event.target.value as "component" | "accessible" })}><option value="component">元件</option><option value="accessible">可碰觸</option></select>}
+          <select className="temp-select" value={point.kind} aria-label={`第 ${index + 1} 列類別`} onChange={(event) => changePointKind(point.id, event.target.value as "component" | "accessible")}><option value="component">元件</option><option value="accessible">可碰觸</option></select>
           <span className="temp-readonly">{point.kind === "ambient" ? (data.conditions[0]?.ambientChannel || "最後通道") : point.channel || "待配對"}</span>
           {point.kind === "ambient" ? <span className="temp-readonly">—</span> : <label className="temp-line"><SequentialInput data-point-column="limitC" value={point.limitC} aria-label={`第 ${index + 1} 列限制值`} isValidForAutoAdvance={(value) => Boolean(value.trim())} onChange={(event) => changePoint(point.id, { limitC: event.target.value })} /></label>}
           {data.conditions.map((condition) => { const measurement = displayMeasurement(point, condition, settings); return <span className="temp-value" key={condition.id}><output>{measurement.rawC ?? "—"}</output>{measurement.shiftedC && <small>shift {measurement.shiftedC}</small>}</span>; })}
@@ -221,9 +232,9 @@ export function TemperatureResults({ project, group }: TemplateEditorProps) {
   const data = group.temperature;
   const showRaw = (project.temperatureSettings ?? DEFAULT_TEMPERATURE_SETTINGS).customer === "advantech";
   if (!data) return <div className="temp-panel temp-empty">尚無溫升資料。請至「測試資料」新增點位並匯入 PDF。</div>;
-  const points = orderedPoints(data.points);
+  const points = orderedPoints(data.points).filter((point) => point.kind !== "ambient");
   return <div className="temp-results"><div className="table-title"><div><h2>{group.name} · Temperature measurements</h2><p>計算結果使用完整精度；畫面顯示精度待後續定義。</p></div></div><div className="temp-results-wrap"><table style={{ minWidth: `${Math.max(620, 300 + data.conditions.length * (showRaw ? 180 : 110))}px` }}><thead><tr><th rowSpan={2}>Maximum measured temperature T of part/at</th>{data.conditions.map((condition, index) => <th key={condition.id} colSpan={showRaw ? 2 : 1}>Condition {index + 1}<small>{condition.name}</small></th>)}<th rowSpan={2}>Allowed Tmax (°C)／文字</th></tr><tr>{data.conditions.flatMap((condition) => showRaw ? [<th key={`${condition.id}-raw`}>原始 A (°C)</th>, <th key={`${condition.id}-shift`}>shift B (°C)</th>] : [<th key={condition.id}>shift 後 (°C)</th>])}</tr></thead><tbody>
     <tr className="temp-meta"><th>實測 Tamb (°C)</th>{data.conditions.flatMap((condition) => showRaw ? [<td key={`${condition.id}-ambient`}>{condition.actualAmbientC ?? "—"}</td>, <td key={`${condition.id}-ambient-shift`}>—</td>] : [<td key={condition.id}>{condition.actualAmbientC ?? "—"}</td>])}<td>—</td></tr>
     {points.map((point) => <tr key={point.id}><th>{point.name || "未命名點位"}</th>{data.conditions.flatMap((condition) => { const measurement = displayMeasurement(point, condition, project.temperatureSettings ?? DEFAULT_TEMPERATURE_SETTINGS); const shifted = <>{measurement.shiftedC ?? "—"}{measurement.verdict && <small className={measurement.verdict === "FAIL" ? "temp-fail" : "temp-pass"}>{measurement.verdict}</small>}{measurement.shiftedC && point.kind !== "ambient" && point.limitC.trim() && !isDecimal(point.limitC) && <small>未自動判定</small>}</>; return showRaw ? [<td key={`${condition.id}-raw`}>{measurement.rawC ?? "—"}</td>, <td key={`${condition.id}-shift`}>{shifted}</td>] : [<td key={condition.id}>{shifted}</td>]; })}<td>{point.kind === "ambient" ? "—" : point.limitC || "—"}</td></tr>)}
-  </tbody></table></div><p className="precision-note">元件：原始值＋(Tma－Tamb)；可碰觸：原始值＋(25°C－Tamb)。數字限制值以 shift 後值判定 PASS／FAIL；文字限制值保留原文，不自動判定。兩列 Tamb 取自同一個 PDF 最後通道，不做判定。</p></div>;
+  </tbody></table></div><p className="precision-note">元件：原始值＋(Tma－Tamb)；可碰觸：原始值＋(25°C－Tamb)。數字限制值以 shift 後值判定 PASS／FAIL；文字限制值保留原文，不自動判定。實測 Tamb 取自 PDF 最後通道，不作為溫升點位或限制值判定。</p></div>;
 }

@@ -48,8 +48,7 @@ export function createTemperatureCondition(index: number): TemperatureCondition 
 
 export function createTemperatureData(): TemperatureData {
   return { points: [
-    { id: uid(), name: "Tamb（元件）", kind: "ambient", ambientTarget: "tma", channel: "", limitC: "" },
-    { id: uid(), name: "Tamb（可碰觸）", kind: "ambient", ambientTarget: "accessible", channel: "", limitC: "" },
+    { id: uid(), name: "", kind: "component", channel: "", limitC: "" },
   ], conditions: [createTemperatureCondition(1)] };
 }
 
