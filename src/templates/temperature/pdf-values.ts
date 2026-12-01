@@ -16,6 +16,7 @@ export function extractBColumn(items: PdfTextItem[], pageNumber = 1): Temperatur
     rows.set(y, [...(rows.get(y) ?? []), item]);
   }
   const headerItems = [...rows.values()].sort((a, b) => b.length - a.length)[0] ?? [];
+  if (headerItems.length < 2) return extractVerticalBColumn(items, allChannelItems, pageNumber);
   const channels = headerItems.map((item) => ({ channel: item.str.trim().match(/^CH\d{4}/i)![0].toUpperCase(), x: item.transform[4] }));
   if (!channels.length || new Set(channels.map((item) => item.channel)).size !== channels.length) return null;
   const bHeading = items.find((item) => /^值\s*B$/i.test(item.str.trim()));
@@ -31,4 +32,32 @@ export function extractBColumn(items: PdfTextItem[], pageNumber = 1): Temperatur
     values[channel] = matches[0].str.trim();
   }
   return { pageNumber, channels: [...channels].sort((a, b) => a.x - b.x).map((item) => item.channel), values };
+}
+
+function extractVerticalBColumn(items: PdfTextItem[], channelItems: PdfTextItem[], pageNumber: number): TemperaturePdfValues | null {
+  const tableRows = channelItems.map((item) => {
+    const numbers = items.filter((candidate) => isDecimal(candidate.str)
+      && candidate.transform[4] > item.transform[4]
+      && Math.abs(candidate.transform[5] - item.transform[5]) < 2.5)
+      .sort((a, b) => a.transform[4] - b.transform[4]);
+    return { item, numbers };
+  }).filter((row) => row.numbers.length >= 3)
+    .sort((a, b) => b.item.transform[5] - a.item.transform[5]);
+  if (tableRows.length < 2) return null;
+
+  const expectedColumns = tableRows[0].numbers.slice(0, 3).map((number) => number.transform[4]);
+  const values: Record<string, string> = {};
+  const channels: string[] = [];
+  for (const { item, numbers } of tableRows) {
+    if (expectedColumns.some((x, index) => Math.abs(numbers[index].transform[4] - x) > 5)) return null;
+    const channel = item.str.trim().match(/^CH\d{4}/i)![0].toUpperCase();
+    const value = numbers[1].str.trim();
+    if (values[channel] !== undefined) {
+      if (values[channel] !== value) return null;
+      continue;
+    }
+    values[channel] = value;
+    channels.push(channel);
+  }
+  return { pageNumber, channels, values };
 }

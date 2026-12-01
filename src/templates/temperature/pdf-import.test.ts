@@ -19,4 +19,23 @@ describe("temperature PDF B column", () => {
   it("rejects an incomplete B row", () => {
     expect(extractBColumn([item("CH0001[°C]", 221, 81), item("CH0003[°C]", 327, 81), item("值 B", 211, 245), item("值B-值A", 211, 298), item("61.2", 222, 264)])).toBeNull();
   });
+
+  it("reads the middle numeric column of a vertical table and deduplicates matching channels", () => {
+    const result = extractBColumn([
+      item("顯示通道", 85, 490), item("值 A", 206, 490), item("值 B", 264, 490), item("值B-值A", 325, 490),
+      item("CH0001[C]", 85, 480), item("12.1", 206, 479), item("12.4", 264, 479), item("0.3", 325, 479),
+      item("CH0001[C]", 85, 470), item("12.1", 206, 469), item("12.4", 264, 469), item("0.3", 325, 469),
+      item("CH0002[C]", 85, 460), item("22.1", 206, 459), item("22.5", 264, 459), item("0.4", 325, 459),
+      item("CH0001[C]", 510, 320),
+    ]);
+    expect(result).toEqual({ pageNumber: 1, channels: ["CH0001", "CH0002"], values: { CH0001: "12.4", CH0002: "22.5" } });
+  });
+
+  it("rejects conflicting repeated channel values", () => {
+    expect(extractBColumn([
+      item("CH0001[C]", 85, 480), item("12.1", 206, 479), item("12.4", 264, 479), item("0.3", 325, 479),
+      item("CH0001[C]", 85, 470), item("12.1", 206, 469), item("13.4", 264, 469), item("1.3", 325, 469),
+      item("CH0002[C]", 85, 460), item("22.1", 206, 459), item("22.5", 264, 459), item("0.4", 325, 459),
+    ])).toBeNull();
+  });
 });

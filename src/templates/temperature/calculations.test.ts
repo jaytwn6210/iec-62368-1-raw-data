@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { createTemperatureData, duplicateTemperatureData, isAtOrBelow, parsePointPaste, recalculateTemperatureData, shiftTemperature } from "./calculations";
+import { newProject } from "../../domain/model";
+import { createTemperatureData, duplicateTemperatureData, ensureInitialTemperatureRun, isAtOrBelow, parsePointPaste, recalculateTemperatureData, shiftTemperature, TEMPERATURE_ITEM_ID } from "./calculations";
 
 describe("Temperature measurements", () => {
+  it("reserves exactly one Test Run 1 when the item first opens", () => {
+    const project = { ...newProject(), selectedTestItemIds: [TEMPERATURE_ITEM_ID] };
+    const initialized = ensureInitialTemperatureRun(project);
+    expect(initialized.groupsByTestItem[TEMPERATURE_ITEM_ID]).toMatchObject([{ name: "Test Run 1", rows: [] }]);
+    expect(initialized.activeGroupId).toBe(initialized.groupsByTestItem[TEMPERATURE_ITEM_ID][0].id);
+    expect(ensureInitialTemperatureRun(initialized)).toBe(initialized);
+    const voided = { ...initialized, groupsByTestItem: { [TEMPERATURE_ITEM_ID]: [{ ...initialized.groupsByTestItem[TEMPERATURE_ITEM_ID][0], voidedAt: "2026-01-01" }] } };
+    expect(ensureInitialTemperatureRun(voided)).toBe(voided);
+  });
+
   it("shifts with exact decimal values and judges the shifted number", () => {
     expect(shiftTemperature("61.2", "23.4", "35")).toBe("72.8");
     expect(shiftTemperature("31.2", "23.4", "25")).toBe("32.8");

@@ -7,7 +7,7 @@ import { Badge, Button, EmptyState, Input } from "./components/ui";
 import { TEMPLATE_REGISTRY } from "./templates/registry";
 import { MainPageTemplate, type WorkspaceTab } from "./layouts/MainPageTemplate";
 import { WordExportPanel } from "./word-export/WordExportPanel";
-import { createTemperatureData, duplicateTemperatureData } from "./templates/temperature/calculations";
+import { createTemperatureData, duplicateTemperatureData, ensureInitialTemperatureRun, TEMPERATURE_ITEM_ID } from "./templates/temperature/calculations";
 
 const EDITIONS: Edition[] = ["2", "3", "4"];
 type View = "editions" | "items" | "workspace";
@@ -66,6 +66,11 @@ export function App() {
   const activeItem = TEST_CATALOG.find((item) => item.id === project.activeTestItemId) ?? TEST_CATALOG.find((item) => project.selectedTestItemIds.includes(item.id));
   const groups = activeItem ? project.groupsByTestItem[activeItem.id] ?? [] : [];
   const activeGroup = groups.find((group) => group.id === project.activeGroupId && !group.voidedAt) ?? groups.find((group) => !group.voidedAt);
+
+  useEffect(() => {
+    if (view !== "workspace" || activeItem?.id !== TEMPERATURE_ITEM_ID || groups.length > 0) return;
+    update(ensureInitialTemperatureRun);
+  }, [view, activeItem?.id, groups.length]);
 
   return (
     <div className="app-shell">
