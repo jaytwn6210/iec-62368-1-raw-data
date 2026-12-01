@@ -43,17 +43,18 @@ describe("Temperature Test Run creation", () => {
     fireEvent.click(screen.getByRole("button", { name: "建立 Test Run" }));
     await screen.findByText("Test Run 1 · Temperature measurements");
     expect(screen.getByText("研華")).toBeTruthy();
-    expect(screen.getAllByText("原始 A / shift B")).toHaveLength(4);
+    expect(screen.getAllByText("原始 A / shift B")).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "新增" }));
     expect(screen.queryByRole("dialog", { name: "選擇客戶類型" })).toBeNull();
     await waitFor(() => expect(screen.getByText("Test Run 2")).toBeTruthy());
     expect(screen.getByText("Test Run 2 · Temperature measurements")).toBeTruthy();
-    expect(screen.getAllByText("原始 A / shift B")).toHaveLength(4);
+    expect(screen.getAllByText("原始 A / shift B")).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "儲存" }));
     await waitFor(() => expect(saveProject).toHaveBeenCalledOnce());
     const saved = vi.mocked(saveProject).mock.calls[0][0];
     expect(saved.temperatureSettings?.customer).toBe("advantech");
     expect(saved.groupsByTestItem[TEMPERATURE_ITEM_ID]).toHaveLength(2);
+    expect(saved.groupsByTestItem[TEMPERATURE_ITEM_ID].map((group) => group.temperature?.conditions.length)).toEqual([2, 2]);
   });
 
   it("uses the default other-customer table when the first choice is confirmed", async () => {

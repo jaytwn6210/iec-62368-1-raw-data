@@ -139,7 +139,7 @@ function GroupSidebar({ project, activeItemId, groups, update }: { project: Proj
     const createInitialRows = TEMPLATE_REGISTRY[activeItemId]?.createInitialRows ?? (() => [{ id: uid(), sequence: 1, torqueNm: "", note: "" }]);
     const start = Math.max(0, ...groups.map((group) => group.sortOrder + 1));
     const amount = Number.isFinite(count) ? Math.max(1, Math.min(50, Math.trunc(count))) : 1;
-    const created = Array.from({ length: amount }, (_, index) => ({ id: uid(), name: `${activeItem?.groupLabel ?? "資料組"} ${start + index + 1}`, sortOrder: start + index, rows: createInitialRows(), ...(activeItemId === TEMPERATURE_ITEM_ID ? { temperature: createTemperatureData() } : {}) }));
+    const created = Array.from({ length: amount }, (_, index) => ({ id: uid(), name: `${activeItem?.groupLabel ?? "資料組"} ${start + index + 1}`, sortOrder: start + index, rows: createInitialRows(), ...(activeItemId === TEMPERATURE_ITEM_ID ? { temperature: createTemperatureData(customer ?? project.temperatureSettings?.customer) } : {}) }));
     update((state) => audit({ ...state, temperatureSettings: customer ? { ...(state.temperatureSettings ?? DEFAULT_TEMPERATURE_SETTINGS), customer } : state.temperatureSettings,
       groupsByTestItem: { ...state.groupsByTestItem, [activeItemId]: [...(state.groupsByTestItem[activeItemId] ?? []), ...created] }, activeGroupId: created[0].id }, "group.created", created[0].id, `新增 ${created.length} 組${customer ? `；客戶類型：${customer === "other" ? "其它客戶" : "研華"}` : ""}`));
   }

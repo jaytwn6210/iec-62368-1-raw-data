@@ -55,10 +55,10 @@ export function createTemperatureCondition(_index: number): TemperatureCondition
   return { id: uid(), name: "", ambientChannel: "", measurements: {} };
 }
 
-export function createTemperatureData(): TemperatureData {
+export function createTemperatureData(customer: TemperatureSettings["customer"] = "other"): TemperatureData {
   return { points: [
     { id: uid(), name: "", kind: "component", channel: "", limitC: "" },
-  ], conditions: Array.from({ length: 4 }, (_, index) => createTemperatureCondition(index + 1)) };
+  ], conditions: Array.from({ length: customer === "advantech" ? 2 : 4 }, (_, index) => createTemperatureCondition(index + 1)) };
 }
 
 export function duplicateTemperatureData(data: TemperatureData): TemperatureData {

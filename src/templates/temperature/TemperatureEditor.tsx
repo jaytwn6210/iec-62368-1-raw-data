@@ -49,7 +49,7 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
     if (group.temperature) return;
     update((state) => audit({ ...state, groupsByTestItem: {
       ...state.groupsByTestItem,
-      [activeItemId]: (state.groupsByTestItem[activeItemId] ?? []).map((item) => item.id === group.id ? { ...item, temperature: createTemperatureData() } : item),
+      [activeItemId]: (state.groupsByTestItem[activeItemId] ?? []).map((item) => item.id === group.id ? { ...item, temperature: createTemperatureData(state.temperatureSettings?.customer) } : item),
     } }, "temperature.initialized", group.id, "建立溫升點位與 condition"));
   }, [activeItemId, group.id, group.temperature, update]);
 
