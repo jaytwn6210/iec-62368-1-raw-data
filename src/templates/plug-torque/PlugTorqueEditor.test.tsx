@@ -13,7 +13,7 @@ function Harness() {
   const [project, setProject] = useState<ProjectState>(initial);
   const group = project.groupsByTestItem["family-plug-torque"][0];
   return <>
-    <PlugTorqueEditor group={group} activeItemId="family-plug-torque" update={setProject} />
+    <PlugTorqueEditor project={project} group={group} activeItemId="family-plug-torque" update={setProject} />
     <output data-testid="stored-description">{group.eutDescription ?? ""}</output>
     <output data-testid="stored-moment">{group.rows[0].calculatedMomentNm ?? ""}</output>
     <output data-testid="stored-verdict">{group.rows[0].verdict ?? ""}</output>

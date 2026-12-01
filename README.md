@@ -11,6 +11,7 @@ Windows 單機、離線優先的 IEC 62368-1 測試資料管理桌面程式。�
 - Sidebar-09 概念的雙層側欄：測試項目與資料組。
 - 資料組單筆／批次新增、複製、改名、排序與保留原因的軟刪除模型。
 - 4.7 Plug torque：EUT Description、獨立 Test Run、A/B 位移、完整精度 moment、PASS/FAIL 與流程圖。
+- 5.4.1.4 Temperature measurements：其它客戶／研華表格、多 condition PDF B 欄匯入、通道配對、Tamb shift 與 PASS／FAIL。匯入僅保留必要數值及追溯資訊。
 - 測試資料、計算結果、各版本判定、附件及修改歷程頁籤。
 - `.iecproj` 單一 SQLite 專案檔、原子儲存、匯入雜湊及稽核資料表的後端骨架。
 - 瀏覽器開發模式的本機快照保存與重新開啟測試。
@@ -26,7 +27,7 @@ React / TypeScript UI
 └─ data：瀏覽器 fallback 與 Tauri command 邊界
 
 Tauri / Rust
-└─ SQLite：結構化資料、原始檔 BLOB、結果、附件與歷程
+└─ SQLite：專案快照、必要數值、結果與歷程
 ```
 
 同一測試概念使用穩定的 `TestItemFamily` 識別；第 2、3、4 版各自擁有 `TestItemRevision`。系統預留完全共用、共用原始資料但分版判定，以及版本專屬表格／紀錄三種模式。
@@ -39,6 +40,7 @@ Tauri / Rust
 - [`implementation-plan.md`](docs/implementation-plan.md)
 - [`word-export.md`](docs/word-export.md)
 - [`plug-torque.md`](docs/plug-torque.md)
+- [`temperature-measurements.md`](docs/temperature-measurements.md)
 
 ## 開發環境
 
@@ -82,6 +84,7 @@ cargo check --manifest-path src-tauri/Cargo.toml
 
 - `.iecproj`、本機 SQLite、匯入檔、附件、輸出報告、環境檔與憑證不得提交 Git。
 - 原始輸入、正規化資料與計算結果分層保存；不得只保存畫面四捨五入值。
+- 外部檔案僅唯讀擷取；不得保存完整原始檔或完整 RAW DATA。舊版 SQLite BLOB 表僅為相容保留，新增溫升匯入不寫入該表。
 - 主要記錄使用穩定 UUID；顯示名稱與排序號碼不是永久識別。
 - 作廢採軟刪除；簽核後資料鎖定，後續修改建立新 revision。
 - 正式 IEC 規則必須有來源、版本與審核狀態，不得依印象填入。
