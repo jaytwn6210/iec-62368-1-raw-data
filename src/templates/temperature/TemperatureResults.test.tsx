@@ -8,7 +8,7 @@ import { TemperatureResults } from "./TemperatureEditor";
 vi.mock("./pdf-import", () => ({ readTemperaturePdf: vi.fn() }));
 afterEach(cleanup);
 
-function renderResults(customer: "other" | "advantech", secondCondition = false, legacyName = false) {
+function renderResults(customer: "other" | "advantech", secondCondition = false, legacyName = false, emptyCondition = false) {
   const project = newProject();
   project.temperatureSettings = { customer, tmaC: "35" };
   const data = createTemperatureData();
@@ -24,6 +24,7 @@ function renderResults(customer: "other" | "advantech", secondCondition = false,
   if (secondCondition) {
     data.conditions.push({ ...createTemperatureCondition(2), name: "Heating 264 V", actualAmbientC: "24.1", tmaOverrideC: "40", measurements: { component: { rawC: "51" }, accessible: { rawC: "31" } } });
   }
+  if (emptyCondition) data.conditions.push(createTemperatureCondition(3));
   const group = { id: uid(), name: "Test Run 1", sortOrder: 0, rows: [], temperature: recalculateTemperatureData(data, project.temperatureSettings) };
   project.groupsByTestItem[TEMPERATURE_ITEM_ID] = [group];
   const { container } = render(<TemperatureResults project={project} group={group} activeItemId={TEMPERATURE_ITEM_ID} update={() => undefined} />);
@@ -60,11 +61,21 @@ describe("Temperature results table", () => {
 
   it("uses each condition's own Tamb and Tma override", () => {
     const rows = renderResults("other", true);
+    expect(document.querySelectorAll("thead tr")).toHaveLength(1);
     expect(Array.from(document.querySelectorAll("thead tr:first-child th")).map((cell) => cell.textContent)).toEqual(["Maximum measured temperature T of part/at", "Heating 180 V", "Heating 264 V", "Allowed Tmax (°C)／文字"]);
     expect(Array.from(rows[1].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["35", "40", "—"]);
     expect(Array.from(rows[2].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["23.8", "24.1", "—"]);
     expect(Array.from(rows[4].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["25.0", "25.0", "—"]);
     expect(Array.from(rows[5].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["23.8", "24.1", "—"]);
+  });
+
+  it("shows a white header and dashes in reference rows when the preceding measurement is absent", () => {
+    const rows = renderResults("other", false, false, true);
+    expect(document.querySelectorAll("thead tr")).toHaveLength(1);
+    expect(document.querySelectorAll("thead th")[2].classList.contains("temp-empty-condition")).toBe(true);
+    expect(document.querySelectorAll("thead th")[2].textContent).toBe("");
+    expect(Array.from(rows[1].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["35", "—", "—"]);
+    expect(Array.from(rows[4].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["25.0", "—", "—"]);
   });
 
   it("uses an unnamed heading for an old automatically named condition", () => {
