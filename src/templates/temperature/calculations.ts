@@ -99,3 +99,34 @@ export function recalculateTemperatureData(data: TemperatureData, settings: Temp
 export function parsePointPaste(text: string): Array<Pick<TemperaturePoint, "name" | "limitC">> {
   return text.replace(/\r\n?/g, "\n").split("\n").map((line) => line.split("\t").map((cell) => cell.trim())).filter((cells) => cells.some(Boolean)).map((cells) => ({ name: cells[0] ?? "", limitC: cells[1] ?? "" }));
 }
+
+export function replacePointCategory(
+  data: TemperatureData,
+  kind: "component" | "accessible",
+  pasted: Array<Pick<TemperaturePoint, "name" | "limitC">>,
+): TemperatureData {
+  const existing = data.points.filter((point) => point.kind === kind);
+  const byName = new Map<string, TemperaturePoint[]>();
+  for (const point of existing) byName.set(point.name.trim(), [...(byName.get(point.name.trim()) ?? []), point]);
+  const replacement = pasted.map(({ name, limitC }) => {
+    const previous = byName.get(name)?.shift();
+    return { id: previous?.id ?? uid(), name, kind, channel: previous?.channel ?? "", limitC };
+  });
+  const retainedIds = new Set(replacement.map((point) => point.id));
+  const removedIds = new Set(existing.filter((point) => !retainedIds.has(point.id)).map((point) => point.id));
+  const category = (target: "component" | "accessible") => target === kind ? replacement : data.points.filter((point) => point.kind === target);
+  const points = [
+    ...category("component"),
+    ...data.points.filter((point) => point.kind === "ambient" && point.ambientTarget === "tma"),
+    ...category("accessible"),
+    ...data.points.filter((point) => point.kind === "ambient" && point.ambientTarget === "accessible"),
+  ];
+  return {
+    points,
+    conditions: data.conditions.map((condition) => ({
+      ...condition,
+      measurements: Object.fromEntries(Object.entries(condition.measurements).filter(([id]) => !removedIds.has(id))),
+      channels: condition.channels && Object.fromEntries(Object.entries(condition.channels).filter(([id]) => !removedIds.has(id))),
+    })),
+  };
+}
