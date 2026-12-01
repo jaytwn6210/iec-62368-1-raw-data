@@ -83,39 +83,35 @@ export function recalculateTemperatureData(data: TemperatureData, settings: Temp
   }) };
 }
 
-export function parsePointPaste(text: string): Array<Pick<TemperaturePoint, "name" | "limitC">> {
-  return text.replace(/\r\n?/g, "\n").split("\n").map((line) => line.split("\t").map((cell) => cell.trim())).filter((cells) => cells.some(Boolean)).map((cells) => ({ name: cells[0] ?? "", limitC: cells[1] ?? "" }));
+export function parseWordCells(text: string): string[] {
+  return text.replace(/\r\n?|\u000b/g, "\n").split(/[\t\n]/).map((cell) => cell.trim()).filter(Boolean);
 }
 
-export function replacePointCategory(
+export function pastePointColumn(
   data: TemperatureData,
   kind: "component" | "accessible",
-  pasted: Array<Pick<TemperaturePoint, "name" | "limitC">>,
+  startPointId: string,
+  column: "name" | "limitC",
+  values: string[],
 ): TemperatureData {
-  const existing = data.points.filter((point) => point.kind === kind);
-  const byName = new Map<string, TemperaturePoint[]>();
-  for (const point of existing) byName.set(point.name.trim(), [...(byName.get(point.name.trim()) ?? []), point]);
-  const unnamed = existing.filter((point) => !point.name.trim());
-  const replacement = pasted.map(({ name, limitC }) => {
-    const previous = byName.get(name)?.shift() ?? unnamed.shift();
-    return { id: previous?.id ?? uid(), name, kind, channel: previous?.channel ?? "", limitC };
+  if (!values.length) return data;
+  const categoryPoints = data.points.filter((point) => point.kind === kind);
+  const startPoint = data.points.find((point) => point.id === startPointId);
+  const start = categoryPoints.findIndex((point) => point.id === startPointId);
+  const startIndex = start >= 0 ? start : startPoint?.kind === "ambient" && startPoint.ambientTarget === (kind === "component" ? "tma" : "accessible") ? categoryPoints.length : -1;
+  if (startIndex < 0) return data;
+  const updated = [...categoryPoints];
+  values.forEach((value, offset) => {
+    const index = startIndex + offset;
+    const point = updated[index] ?? { id: uid(), name: "", kind, channel: "", limitC: "" };
+    updated[index] = { ...point, [column]: value };
   });
-  const retainedIds = new Set(replacement.map((point) => point.id));
-  const remainingUnnamed = existing.filter((point) => !point.name.trim() && !retainedIds.has(point.id));
-  const removedIds = new Set(existing.filter((point) => point.name.trim() && !retainedIds.has(point.id)).map((point) => point.id));
-  const category = (target: "component" | "accessible") => target === kind ? [...replacement, ...remainingUnnamed] : data.points.filter((point) => point.kind === target);
+  const category = (target: "component" | "accessible") => target === kind ? updated : data.points.filter((point) => point.kind === target);
   const points = [
     ...category("component"),
     ...data.points.filter((point) => point.kind === "ambient" && point.ambientTarget === "tma"),
     ...category("accessible"),
     ...data.points.filter((point) => point.kind === "ambient" && point.ambientTarget === "accessible"),
   ];
-  return {
-    points,
-    conditions: data.conditions.map((condition) => ({
-      ...condition,
-      measurements: Object.fromEntries(Object.entries(condition.measurements).filter(([id]) => !removedIds.has(id))),
-      channels: condition.channels && Object.fromEntries(Object.entries(condition.channels).filter(([id]) => !removedIds.has(id))),
-    })),
-  };
+  return { ...data, points };
 }

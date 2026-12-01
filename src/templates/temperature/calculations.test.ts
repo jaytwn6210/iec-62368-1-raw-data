@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createTemperatureData, duplicateTemperatureData, isAtOrBelow, parsePointPaste, recalculateTemperatureData, replacePointCategory, shiftTemperature } from "./calculations";
+import { createTemperatureData, duplicateTemperatureData, isAtOrBelow, parseWordCells, pastePointColumn, recalculateTemperatureData, shiftTemperature } from "./calculations";
 
 describe("Temperature measurements", () => {
   it("shifts with exact decimal values and judges the shifted number", () => {
@@ -23,13 +23,12 @@ describe("Temperature measurements", () => {
     expect(result.conditions[0].actualAmbientC).toBe("23.4");
   });
 
-  it("reads point names and limits from Word table paste", () => {
-    expect(parsePointPaste("CPU\t105\r\nTamb\t\r\nCover\t60")).toEqual([
-      { name: "CPU", limitC: "105" }, { name: "Tamb", limitC: "" }, { name: "Cover", limitC: "60" },
-    ]);
+  it("reads Word table cells from left to right, then top to bottom", () => {
+    expect(parseWordCells("Part A\tPart B\r\nPart C\tPart D\r\n")).toEqual(["Part A", "Part B", "Part C", "Part D"]);
+    expect(parseWordCells("105\t110\n60\t65")).toEqual(["105", "110", "60", "65"]);
   });
 
-  it("replaces one pasted category while retaining the other category and matching measurements", () => {
+  it("fills names and limits downward from the chosen row without changing channels or measurements", () => {
     const data = createTemperatureData();
     data.points.push(
       { id: "component-a", name: "Part A", kind: "component", channel: "CH0001", limitC: "100" },
@@ -41,18 +40,14 @@ describe("Temperature measurements", () => {
     };
     data.conditions[0].channels = { "component-a": "CH0001", "component-b": "CH0002", "accessible-a": "CH0003" };
 
-    const componentPaste = replacePointCategory(data, "component", [
-      { name: "Part A", limitC: "105" }, { name: "Part C", limitC: "110" },
-    ]);
-    expect(componentPaste.points.map((point) => point.kind)).toEqual(["component", "component", "ambient", "accessible", "ambient"]);
-    expect(componentPaste.points.find((point) => point.name === "Part A")).toMatchObject({ id: "component-a", channel: "CH0001", limitC: "105" });
-    expect(componentPaste.points.find((point) => point.name === "Cover")).toMatchObject({ id: "accessible-a", channel: "CH0003" });
-    expect(Object.keys(componentPaste.conditions[0].measurements).sort()).toEqual(["accessible-a", "component-a"]);
-
-    const accessiblePaste = replacePointCategory(componentPaste, "accessible", [{ name: "Cover", limitC: "65" }]);
-    expect(accessiblePaste.points.find((point) => point.name === "Part A")?.limitC).toBe("105");
-    expect(accessiblePaste.points.find((point) => point.name === "Cover")).toMatchObject({ id: "accessible-a", limitC: "65" });
-    expect(accessiblePaste.conditions[0].channels?.["accessible-a"]).toBe("CH0003");
+    const named = pastePointColumn(data, "component", "component-b", "name", ["Part C", "Part D"]);
+    expect(named.points.map((point) => point.kind)).toEqual(["component", "component", "component", "ambient", "accessible", "ambient"]);
+    expect(named.points.slice(0, 3).map((point) => point.name)).toEqual(["Part A", "Part C", "Part D"]);
+    expect(named.points[1]).toMatchObject({ id: "component-b", channel: "CH0002", limitC: "100" });
+    const limited = pastePointColumn(named, "component", "component-a", "limitC", ["105", "110"]);
+    expect(limited.points.slice(0, 3).map((point) => point.limitC)).toEqual(["105", "110", ""]);
+    expect(limited.points.find((point) => point.id === "accessible-a")).toMatchObject({ name: "Cover", channel: "CH0003", limitC: "60" });
+    expect(limited.conditions[0]).toEqual(data.conditions[0]);
   });
 
   it("duplicates a Test Run without copying imported PDF values", () => {
@@ -65,14 +60,14 @@ describe("Temperature measurements", () => {
     expect(copy.points[0].id).not.toBe(data.points[0].id);
   });
 
-  it("keeps unmatched PDF value rows when fewer point names are pasted", () => {
+  it("keeps unmatched PDF value rows when fewer names are pasted", () => {
     const data = createTemperatureData();
     data.points.unshift(
       { id: "blank-1", name: "", kind: "component", channel: "CH0001", limitC: "" },
       { id: "blank-2", name: "", kind: "component", channel: "CH0002", limitC: "" },
     );
     data.conditions[0].measurements = { "blank-1": { rawC: "40.1" }, "blank-2": { rawC: "41.2" } };
-    const updated = replacePointCategory(data, "component", [{ name: "Part A", limitC: "105" }]);
+    const updated = pastePointColumn(data, "component", "blank-1", "name", ["Part A"]);
     expect(updated.points.slice(0, 2)).toMatchObject([
       { id: "blank-1", name: "Part A", channel: "CH0001" },
       { id: "blank-2", name: "", channel: "CH0002" },

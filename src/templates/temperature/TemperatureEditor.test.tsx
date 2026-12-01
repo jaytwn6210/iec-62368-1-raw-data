@@ -33,22 +33,28 @@ function paste(target: HTMLElement, text: string) {
 }
 
 describe("TemperatureEditor table input", () => {
-  it("pastes component and accessible point tables in their rows without losing the other category", () => {
+  it("pastes multi-column names and limits downward from the chosen fields", () => {
     render(<Harness />);
     expect(screen.queryByRole("button", { name: "貼上元件點位與限制值" })).toBeNull();
-    paste(screen.getByDisplayValue("Tamb（元件）"), "Part A\t105\nPart B\t110");
-    paste(screen.getByDisplayValue("Tamb（可碰觸）"), "Cover\t60\nHandle\t65");
+    paste(screen.getByDisplayValue("Tamb（元件）"), "Part A\tPart B\nPart C\tPart D");
+    paste(screen.getByRole("textbox", { name: "第 1 列限制值" }), "105\t110\n115\t120");
+    paste(screen.getByDisplayValue("Tamb（可碰觸）"), "Cover\tHandle");
+    paste(screen.getByRole("textbox", { name: "第 6 列限制值" }), "60\t65");
     expect(points().map(({ name, kind, limitC }) => ({ name, kind, limitC }))).toEqual([
       { name: "Part A", kind: "component", limitC: "105" },
       { name: "Part B", kind: "component", limitC: "110" },
+      { name: "Part C", kind: "component", limitC: "115" },
+      { name: "Part D", kind: "component", limitC: "120" },
       { name: "Tamb（元件）", kind: "ambient", limitC: "" },
       { name: "Cover", kind: "accessible", limitC: "60" },
       { name: "Handle", kind: "accessible", limitC: "65" },
       { name: "Tamb（可碰觸）", kind: "ambient", limitC: "" },
     ]);
-    paste(screen.getByDisplayValue("Part A"), "Bad\tinvalid");
-    expect(screen.getByRole("alert").textContent).toContain("資料未變更");
-    expect(points()[0].name).toBe("Part A");
+    paste(screen.getByRole("textbox", { name: "第 2 列點位名稱" }), "Middle\tNext");
+    expect(points().slice(0, 4).map(({ name }) => name)).toEqual(["Part A", "Middle", "Next", "Part D"]);
+    paste(screen.getByRole("textbox", { name: "第 1 列限制值" }), "70\tinvalid");
+    expect(screen.getByRole("alert").textContent).toContain("原有欄位未變更");
+    expect(points().slice(0, 2).map(({ limitC }) => limitC)).toEqual(["105", "110"]);
   });
 
   it("inserts a point before any row within its component or accessible section", () => {
@@ -83,10 +89,11 @@ describe("TemperatureEditor PDF import", () => {
     expect(stored).not.toContain("temporary full file");
     expect(stored).not.toContain("base64");
 
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     fireEvent.change(screen.getByRole("combobox", { name: "第 2 列類別" }), { target: { value: "accessible" } });
-    paste(screen.getByRole("textbox", { name: "第 1 列點位名稱" }), "Part A\t105");
-    paste(screen.getByDisplayValue("Tamb（可碰觸）"), "Cover\t60");
+    paste(screen.getByRole("textbox", { name: "第 1 列點位名稱" }), "Part A\n");
+    paste(screen.getByRole("textbox", { name: "第 1 列限制值" }), "105\n");
+    paste(screen.getByRole("textbox", { name: "第 3 列點位名稱" }), "Cover\n");
+    paste(screen.getByRole("textbox", { name: "第 3 列限制值" }), "60\n");
     expect(points().map(({ name, channel }) => [name, channel])).toEqual([
       ["Part A", "CH0001"], ["Tamb（元件）", "CH0003"], ["Cover", "CH0002"], ["Tamb（可碰觸）", "CH0003"],
     ]);
