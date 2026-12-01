@@ -230,11 +230,33 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
 
 export function TemperatureResults({ project, group }: TemplateEditorProps) {
   const data = group.temperature;
-  const showRaw = (project.temperatureSettings ?? DEFAULT_TEMPERATURE_SETTINGS).customer === "advantech";
+  const settings = project.temperatureSettings ?? DEFAULT_TEMPERATURE_SETTINGS;
+  const showRaw = settings.customer === "advantech";
   if (!data) return <div className="temp-panel temp-empty">尚無溫升資料。請至「測試資料」新增點位並匯入 PDF。</div>;
   const points = orderedPoints(data.points).filter((point) => point.kind !== "ambient");
+  function measuredRows(kind: "component" | "accessible") {
+    return points.filter((point) => point.kind === kind).map((point) => <tr key={point.id}>
+      <th>{point.name || "未命名點位"}</th>
+      {data!.conditions.flatMap((condition) => {
+        const measurement = displayMeasurement(point, condition, settings);
+        const shifted = <td key={`${condition.id}-shift`} className={measurement.verdict === "FAIL" ? "temp-fail-cell" : undefined}>{measurement.shiftedC ?? "—"}</td>;
+        return showRaw ? [<td key={`${condition.id}-raw`}>{measurement.rawC ?? "—"}</td>, shifted] : [shifted];
+      })}
+      <td>{point.limitC || "—"}</td>
+    </tr>);
+  }
+  function referenceRow(label: string, value: (condition: TemperatureCondition) => string | undefined, side: "raw" | "shift") {
+    return <tr className="temp-meta"><th>{label}</th>{data!.conditions.flatMap((condition) => {
+      const shown = value(condition)?.trim() || "—";
+      return showRaw ? [<td key={`${condition.id}-raw`}>{side === "raw" ? shown : "—"}</td>, <td key={`${condition.id}-shift`}>{side === "shift" ? shown : "—"}</td>] : [<td key={condition.id}>{shown}</td>];
+    })}<td>—</td></tr>;
+  }
   return <div className="temp-results"><div className="table-title"><div><h2>{group.name} · Temperature measurements</h2><p>計算結果使用完整精度；畫面顯示精度待後續定義。</p></div></div><div className="temp-results-wrap"><table style={{ minWidth: `${Math.max(620, 300 + data.conditions.length * (showRaw ? 180 : 110))}px` }}><thead><tr><th rowSpan={2}>Maximum measured temperature T of part/at</th>{data.conditions.map((condition, index) => <th key={condition.id} colSpan={showRaw ? 2 : 1}>Condition {index + 1}<small>{condition.name}</small></th>)}<th rowSpan={2}>Allowed Tmax (°C)／文字</th></tr><tr>{data.conditions.flatMap((condition) => showRaw ? [<th key={`${condition.id}-raw`}>原始 A (°C)</th>, <th key={`${condition.id}-shift`}>shift B (°C)</th>] : [<th key={condition.id}>shift 後 (°C)</th>])}</tr></thead><tbody>
-    <tr className="temp-meta"><th>實測 Tamb (°C)</th>{data.conditions.flatMap((condition) => showRaw ? [<td key={`${condition.id}-ambient`}>{condition.actualAmbientC ?? "—"}</td>, <td key={`${condition.id}-ambient-shift`}>—</td>] : [<td key={condition.id}>{condition.actualAmbientC ?? "—"}</td>])}<td>—</td></tr>
-    {points.map((point) => <tr key={point.id}><th>{point.name || "未命名點位"}</th>{data.conditions.flatMap((condition) => { const measurement = displayMeasurement(point, condition, project.temperatureSettings ?? DEFAULT_TEMPERATURE_SETTINGS); const shifted = <>{measurement.shiftedC ?? "—"}{measurement.verdict && <small className={measurement.verdict === "FAIL" ? "temp-fail" : "temp-pass"}>{measurement.verdict}</small>}{measurement.shiftedC && point.kind !== "ambient" && point.limitC.trim() && !isDecimal(point.limitC) && <small>未自動判定</small>}</>; return showRaw ? [<td key={`${condition.id}-raw`}>{measurement.rawC ?? "—"}</td>, <td key={`${condition.id}-shift`}>{shifted}</td>] : [<td key={condition.id}>{shifted}</td>]; })}<td>{point.kind === "ambient" ? "—" : point.limitC || "—"}</td></tr>)}
-  </tbody></table></div><p className="precision-note">元件：原始值＋(Tma－Tamb)；可碰觸：原始值＋(25°C－Tamb)。數字限制值以 shift 後值判定 PASS／FAIL；文字限制值保留原文，不自動判定。實測 Tamb 取自 PDF 最後通道，不作為溫升點位或限制值判定。</p></div>;
+    {measuredRows("component")}
+    {referenceRow("Tma", (condition) => condition.tmaOverrideC?.trim() || settings.tmaC, "shift")}
+    {referenceRow("Tamb", (condition) => condition.actualAmbientC, "raw")}
+    {measuredRows("accessible")}
+    {referenceRow("Tamb (shift to 25°C)", () => "25.0", "shift")}
+    {referenceRow("Tamb", (condition) => condition.actualAmbientC, "raw")}
+  </tbody></table></div></div>;
 }
