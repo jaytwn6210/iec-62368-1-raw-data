@@ -23,6 +23,20 @@ describe("Temperature measurements", () => {
     expect(result.conditions[0].actualAmbientC).toBe("23.4");
   });
 
+  it("retains text limits and shifted values without inventing a PASS or FAIL", () => {
+    const data = createTemperatureData();
+    const point = { id: "component-text", name: "Part B", kind: "component" as const, channel: "CH0001", limitC: "See note" };
+    data.points.unshift(point);
+    data.conditions[0].actualAmbientC = "23.4";
+    data.conditions[0].measurements = { [point.id]: { rawC: "61.2" } };
+    const textResult = recalculateTemperatureData(data, { customer: "other", tmaC: "35" }, "2026-01-01T00:00:00.000Z");
+    expect(textResult.points[0].limitC).toBe("See note");
+    expect(textResult.conditions[0].measurements[point.id].result).toMatchObject({ shiftedC: "72.8", limitC: "See note" });
+    expect(textResult.conditions[0].measurements[point.id].result?.verdict).toBeUndefined();
+    const numericResult = recalculateTemperatureData({ ...data, points: [{ ...point, limitC: "72.8" }, ...data.points.slice(1)] }, { customer: "other", tmaC: "35" });
+    expect(numericResult.conditions[0].measurements[point.id].result?.verdict).toBe("PASS");
+  });
+
   it("reads Word table cells from left to right, then top to bottom", () => {
     expect(parseWordCells("Part A\tPart B\r\nPart C\tPart D\r\n")).toEqual(["Part A", "Part B", "Part C", "Part D"]);
     expect(parseWordCells("105\t110\n60\t65")).toEqual(["105", "110", "60", "65"]);

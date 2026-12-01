@@ -73,9 +73,9 @@ export function recalculateTemperatureData(data: TemperatureData, settings: Temp
       if (!point) continue;
       const targetAmbientC = point.kind === "accessible" || (point.kind === "ambient" && point.ambientTarget === "accessible") ? ACCESSIBLE_TARGET_C : condition.tmaOverrideC?.trim() || settings.tmaC;
       let result: TemperatureMeasurement["result"];
-      if (actualAmbientC && isDecimal(actualAmbientC) && isDecimal(measurement.rawC) && isDecimal(targetAmbientC) && (point.kind === "ambient" || (point.name.trim() && isDecimal(point.limitC)))) {
+      if (actualAmbientC && isDecimal(actualAmbientC) && isDecimal(measurement.rawC) && isDecimal(targetAmbientC) && (point.kind === "ambient" || point.name.trim())) {
         const shiftedC = shiftTemperature(measurement.rawC, actualAmbientC, targetAmbientC);
-        result = { ruleVersion: "temperature-shift-v1", shiftedC, targetAmbientC, actualAmbientC, limitC: point.limitC, verdict: point.kind === "ambient" ? undefined : isAtOrBelow(shiftedC, point.limitC) ? "PASS" : "FAIL", calculatedAt };
+        result = { ruleVersion: "temperature-shift-v1", shiftedC, targetAmbientC, actualAmbientC, limitC: point.limitC, verdict: point.kind === "ambient" || !isDecimal(point.limitC) ? undefined : isAtOrBelow(shiftedC, point.limitC) ? "PASS" : "FAIL", calculatedAt };
       }
       measurements[pointId] = { rawC: measurement.rawC, result };
     }

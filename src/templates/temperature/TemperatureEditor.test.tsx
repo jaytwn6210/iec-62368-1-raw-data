@@ -52,9 +52,10 @@ describe("TemperatureEditor table input", () => {
     ]);
     paste(screen.getByRole("textbox", { name: "第 2 列點位名稱" }), "Middle\tNext");
     expect(points().slice(0, 4).map(({ name }) => name)).toEqual(["Part A", "Middle", "Next", "Part D"]);
-    paste(screen.getByRole("textbox", { name: "第 1 列限制值" }), "70\tinvalid");
-    expect(screen.getByRole("alert").textContent).toContain("原有欄位未變更");
-    expect(points().slice(0, 2).map(({ limitC }) => limitC)).toEqual(["105", "110"]);
+    paste(screen.getByRole("textbox", { name: "第 1 列限制值" }), "70\tSee note");
+    expect(points().slice(0, 2).map(({ limitC }) => limitC)).toEqual(["70", "See note"]);
+    fireEvent.change(screen.getByRole("textbox", { name: "第 2 列限制值" }), { target: { value: "依客戶規範" } });
+    expect(points()[1].limitC).toBe("依客戶規範");
   });
 
   it("inserts a point before any row within its component or accessible section", () => {
