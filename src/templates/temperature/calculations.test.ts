@@ -3,6 +3,7 @@ import { createTemperatureData, duplicateTemperatureData, editableTemperatureCon
 
 describe("Temperature measurements", () => {
   it("uses entered condition names and hides old generated defaults without changing stored text", () => {
+    expect(createTemperatureData().conditions).toHaveLength(4);
     expect(createTemperatureData().conditions[0].name).toBe("");
     expect(editableTemperatureConditionName("Condition 1")).toBe("");
     expect(temperatureConditionLabel("Condition 1")).toBe("未命名條件");

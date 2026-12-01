@@ -43,12 +43,12 @@ describe("Temperature Test Run creation", () => {
     fireEvent.click(screen.getByRole("button", { name: "建立 Test Run" }));
     await screen.findByText("Test Run 1 · Temperature measurements");
     expect(screen.getByText("研華")).toBeTruthy();
-    expect(screen.getByText("原始 A / shift B")).toBeTruthy();
+    expect(screen.getAllByText("原始 A / shift B")).toHaveLength(4);
     fireEvent.click(screen.getByRole("button", { name: "新增" }));
     expect(screen.queryByRole("dialog", { name: "選擇客戶類型" })).toBeNull();
     await waitFor(() => expect(screen.getByText("Test Run 2")).toBeTruthy());
     expect(screen.getByText("Test Run 2 · Temperature measurements")).toBeTruthy();
-    expect(screen.getByText("原始 A / shift B")).toBeTruthy();
+    expect(screen.getAllByText("原始 A / shift B")).toHaveLength(4);
     fireEvent.click(screen.getByRole("button", { name: "儲存" }));
     await waitFor(() => expect(saveProject).toHaveBeenCalledOnce());
     const saved = vi.mocked(saveProject).mock.calls[0][0];
@@ -63,6 +63,6 @@ describe("Temperature Test Run creation", () => {
     fireEvent.click(screen.getByRole("button", { name: "建立 Test Run" }));
     await screen.findByText("Test Run 1 · Temperature measurements");
     expect(screen.getByText("其它客戶")).toBeTruthy();
-    expect(screen.getByText("PDF B 值 / shift")).toBeTruthy();
+    expect(screen.getAllByText("PDF B 值 / shift")).toHaveLength(4);
   });
 });

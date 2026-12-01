@@ -95,13 +95,13 @@ button { cursor: pointer; }
 .danger { color: #ac3434 !important; }
 .void-summary { padding: 11px; display: flex; gap: 7px; align-items: center; color: var(--muted); font-size: 11px; border-top: 1px solid var(--border); }
 .content-inset { min-width: 0; overflow-y: auto; background: #f5f7f6; }
-.content-header { min-height: 88px; background: white; display: flex; align-items: center; justify-content: space-between; padding: 18px 26px; border-bottom: 1px solid var(--border); }
+.content-header { height: 88px; background: white; display: flex; align-items: center; justify-content: space-between; padding: 18px 26px; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 12; }
 .content-heading { min-width: 0; }
 .breadcrumb { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 11px; }
 .content-header h1 { display: flex; align-items: baseline; gap: 10px; font-size: 20px; margin: 6px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .content-header h1 span { color: var(--green); font-family: ui-monospace, "Cascadia Code", monospace; font-size: 14px; letter-spacing: .2px; }
 .header-tags { display: flex; gap: 7px; }
-.tabs { display: flex; height: 45px; align-items: end; padding: 0 26px; gap: 22px; background: white; border-bottom: 1px solid var(--border); }
+.tabs { display: flex; height: 45px; align-items: end; padding: 0 26px; gap: 22px; background: white; border-bottom: 1px solid var(--border); position: sticky; top: 88px; z-index: 12; }
 .tabs button { height: 45px; border: 0; background: transparent; color: var(--muted); font-size: 13px; padding: 0 2px; border-bottom: 2px solid transparent; }
 .tabs button.active { color: var(--green); border-bottom-color: var(--green); font-weight: 700; }
 .content-body { padding: 24px 26px 60px; }
@@ -188,6 +188,12 @@ button { cursor: pointer; }
 .temp-customer-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
 .temp-line { min-width: 0; display: flex; align-items: center; gap: 4px; min-height: 34px; border-bottom: 1px solid #b9cdc0; }
 .temp-line:focus-within { border-bottom: 2px solid var(--green); }
+.temp-line.temp-editable { background: #fff1c7; border-bottom-color: #c58f2c; border-radius: 5px 5px 0 0; padding-inline: 6px; }
+.temp-line.temp-editable:focus-within { background: #ffe7a0; }
+.temp-settings-value { text-align: center; }
+.temp-settings-value > span { text-align: center; }
+.temp-settings-value .input { text-align: center; }
+.temp-settings-value output { flex: 1; text-align: center; }
 .temp-settings .temp-line, .temp-condition .temp-line { flex-wrap: wrap; align-content: end; }
 .temp-line > span { width: 100%; color: #68776e; font-size: 11px; font-weight: 700; }
 .temp-line .input { width: 100%; min-width: 0; min-height: 25px; height: 25px; border: 0; border-radius: 0; background: transparent; box-shadow: none; padding: 2px 0; font-size: 13px; }
@@ -229,9 +235,9 @@ button { cursor: pointer; }
 .temp-value output { color: #205740; font-size: 13px; font-weight: 700; }
 .temp-value small { color: #63776b; font-size: 11px; }
 .temp-row-actions { display: flex; align-items: center; gap: 2px; }
-.temp-map-list { display: grid; gap: 6px; margin: 10px 0; }
-.temp-map-list label { display: grid; grid-template-columns: minmax(140px,1fr) minmax(180px,1fr); gap: 12px; align-items: center; font-size: 12px; }
-.temp-map-list select { min-height: 32px; border: 1px solid #cadbd0; border-radius: 6px; padding: 4px 7px; background: white; }
+.temp-channel-adjust { display: grid; gap: 6px; margin-top: 9px; }
+.temp-channel-adjust label { display: grid; gap: 3px; min-width: 0; }
+.temp-channel-adjust select { width: 100%; min-width: 0; border: 1px solid #cadbd0; border-radius: 6px; padding: 4px; background: white; font-size: 11px; }
 .temp-results-wrap table { width: 100%; min-width: 620px; border-collapse: collapse; table-layout: fixed; background: white; font-family: Arial, "Microsoft JhengHei", sans-serif; font-size: 12px; }
 .temp-results-wrap th, .temp-results-wrap td { border: 1px solid #222; min-width: 85px; padding: 7px 9px; text-align: center; }
 .temp-results-wrap th:first-child { text-align: left; }

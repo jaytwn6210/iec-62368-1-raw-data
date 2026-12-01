@@ -12,6 +12,7 @@ function renderResults(customer: "other" | "advantech", secondCondition = false,
   const project = newProject();
   project.temperatureSettings = { customer, tmaC: "35" };
   const data = createTemperatureData();
+  data.conditions = [data.conditions[0]];
   data.points = [
     { id: "component", name: "Component A", kind: "component", channel: "CH0001", limitC: "60" },
     { id: "accessible", name: "Cover", kind: "accessible", channel: "CH0002", limitC: "40" },

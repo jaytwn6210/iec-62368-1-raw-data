@@ -124,6 +124,29 @@ describe("TemperatureEditor table input", () => {
 });
 
 describe("TemperatureEditor PDF import", () => {
+  it("auto-maps existing points without a confirmation panel and allows immediate channel adjustment", async () => {
+    vi.mocked(readTemperaturePdf).mockResolvedValueOnce({ channels: ["CH0001", "CH0002", "CH0003", "CH0004"], values: { CH0001: "40.1", CH0002: "41.2", CH0003: "42.3", CH0004: "23.8" }, pageNumber: 1, sha256: "sample-hash", byteLength: 120 });
+    const { container } = render(<Harness />);
+    paste(screen.getByRole("textbox", { name: "第 1 列點位名稱" }), "Part A\tPart B");
+    const file = new File(["%PDF- temporary full file"], "sample.pdf", { type: "application/pdf" });
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    fireEvent.click(screen.getByRole("button", { name: "匯入 PDF：第 1 組" }));
+    fireEvent.change(input, { target: { files: [file] } });
+    await waitFor(() => expect(points().map(({ channel }) => channel)).toEqual(["CH0001", "CH0002"]));
+    expect(screen.queryByRole("heading", { name: "確認 PDF 通道配對" })).toBeNull();
+    expect(screen.getByTestId("stored-temperature").textContent).toContain('"actualAmbientC":"23.8"');
+    fireEvent.click(screen.getByText("進階"));
+    fireEvent.change(screen.getByRole("combobox", { name: "第 1 組第 1 列通道" }), { target: { value: "CH0002" } });
+    expect(points().map(({ channel }) => channel)).toEqual(["CH0002", "CH0003"]);
+    expect(screen.getByTestId("stored-temperature").textContent).toContain('"rawC":"42.3"');
+    const valid = screen.getByTestId("stored-temperature").textContent;
+    vi.mocked(readTemperaturePdf).mockResolvedValueOnce({ channels: ["CH0001", "CH0004"], values: { CH0001: "55", CH0004: "24" }, pageNumber: 1, sha256: "short-hash", byteLength: 80 });
+    fireEvent.click(screen.getByRole("button", { name: "重新匯入 PDF：第 1 組" }));
+    fireEvent.change(input, { target: { files: [file] } });
+    await screen.findByRole("alert");
+    expect(screen.getByTestId("stored-temperature").textContent).toBe(valid);
+  });
+
   it("shows B values immediately in table rows and preserves them after a failed reimport", async () => {
     vi.mocked(readTemperaturePdf).mockResolvedValueOnce({ channels: ["CH0001", "CH0002", "CH0003"], values: { CH0001: "40.1", CH0002: "33.3", CH0003: "23.8" }, pageNumber: 1, sha256: "sample-hash", byteLength: 100 });
     const { container } = render(<Harness />);

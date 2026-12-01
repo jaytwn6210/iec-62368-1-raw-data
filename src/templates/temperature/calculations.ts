@@ -58,7 +58,7 @@ export function createTemperatureCondition(_index: number): TemperatureCondition
 export function createTemperatureData(): TemperatureData {
   return { points: [
     { id: uid(), name: "", kind: "component", channel: "", limitC: "" },
-  ], conditions: [createTemperatureCondition(1)] };
+  ], conditions: Array.from({ length: 4 }, (_, index) => createTemperatureCondition(index + 1)) };
 }
 
 export function duplicateTemperatureData(data: TemperatureData): TemperatureData {
