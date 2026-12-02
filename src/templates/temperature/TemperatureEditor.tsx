@@ -4,7 +4,7 @@ import { SequentialInput, SequentialInputGroup, isDecimalInputValue } from "../.
 import { Button } from "../../components/ui";
 import { audit, uid, type TemperatureCondition, type TemperatureData, type TemperaturePoint, type TemperatureSettings } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
-import { ACCESSIBLE_TARGET_C, ambientRule, createTemperatureCondition, createTemperatureData, DEFAULT_TEMPERATURE_SETTINGS, editableTemperatureConditionName, isDecimal, MAX_TEMPERATURE_CONDITIONS, parseWordCells, pastePointColumn, processTemperatureValue, recalculateTemperatureData, reserveAdvantechConditions, shiftTemperature, temperatureConditionLabel } from "./calculations";
+import { ACCESSIBLE_TARGET_C, ambientRule, createTemperatureCondition, createTemperatureData, DEFAULT_TEMPERATURE_SETTINGS, editableTemperatureConditionName, isDecimal, MAX_TEMPERATURE_CONDITIONS, parseWordCells, pastePointColumn, processTemperatureValue, recalculateTemperatureData, reserveAdvantechConditions, shiftTemperature, TEMPERATURE_RUN_OPTIONS, temperatureConditionLabel, temperatureRunLabel } from "./calculations";
 import { fillSequentialChannels } from "./channel-mapping";
 import { readTemperaturePdf } from "./pdf-import";
 import type { TemperaturePdfValues } from "./pdf-values";
@@ -77,6 +77,13 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
         [ITEM_ID]: (state.groupsByTestItem[ITEM_ID] ?? []).map((item) => item.temperature ? { ...item, temperature: recalculateTemperatureData(choosingAdvantech ? reserveAdvantechConditions(item.temperature) : item.temperature, next, undefined, state.selectedEditions) } : item),
       } }, "temperature.settings-updated", state.id, detail);
     });
+  }
+
+  function changeRunName(name: string) {
+    update((state) => audit({ ...state, groupsByTestItem: {
+      ...state.groupsByTestItem,
+      [activeItemId]: (state.groupsByTestItem[activeItemId] ?? []).map((item) => item.id === group.id ? { ...item, name } : item),
+    } }, "group.renamed", group.id, `${group.name} → ${name}`));
   }
 
   function chooseCustomer() {
@@ -212,9 +219,10 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
   const displayPoints = orderedPoints(data.points).filter((point) => point.kind !== "ambient");
   const showRaw = settings.customer === "advantech";
   return <SequentialInputGroup className="temp-editor">
-    <div className="table-title"><div><h2>{group.name} · Temperature measurements</h2><p>每個 condition 匯入一份 PDF，依表格格式取「值 B」或「最大」；最後一個通道自動作為室溫 Tamb。</p></div></div>
+    <div className="table-title"><div><h2>Temperature measurements</h2><p>每個 condition 匯入一份 PDF，依表格格式取「值 B」或「最大」；最後一個通道自動作為室溫 Tamb。</p></div></div>
     <section className="temp-panel temp-settings" aria-label="客戶與溫度設定">
       <div className="temp-choice"><strong>客戶類型</strong><output>{showRaw ? "研華" : "其它客戶"}</output><Button className="button-ghost" onClick={chooseCustomer}>重新選擇</Button></div>
+      <label className="temp-line temp-editable temp-run-name"><span>測試名稱</span><SequentialInput autoAdvance={false} list={`temperature-run-options-${group.id}`} value={temperatureRunLabel(group.name)} aria-label="測試名稱" placeholder="Heating Test" onChange={(event) => changeRunName(event.target.value)} onBlur={(event) => { if (!event.target.value.trim()) changeRunName("Heating Test"); }} /><datalist id={`temperature-run-options-${group.id}`}>{TEMPERATURE_RUN_OPTIONS.map((option) => <option value={option} key={option} />)}</datalist></label>
       <label className="temp-line temp-editable temp-settings-value"><span>客戶定義 Tma</span><SequentialInput inputMode="decimal" value={settings.tmaC} aria-label="客戶定義 Tma" aria-invalid={Boolean(settings.tmaC && !isDecimal(settings.tmaC))} isValidForAutoAdvance={isDecimalInputValue} onChange={(event) => changeSettings({ ...settings, tmaC: event.target.value })} /><em>°C</em></label>
       <div className="temp-line temp-settings-value"><span>可碰觸點目標溫度</span><output>{ACCESSIBLE_TARGET_C}</output><em>°C</em></div>
     </section>
@@ -287,7 +295,7 @@ export function TemperatureResults({ project, group, activeItemId, update }: Tem
   const ambient = (condition: TemperatureCondition) => condition.actualAmbientC;
   const tma = (condition: TemperatureCondition) => hasValueAbove("component", condition) ? condition.tmaOverrideC?.trim() || settings.tmaC : undefined;
   const accessibleTarget = (condition: TemperatureCondition) => hasValueAbove("accessible", condition) ? ambientRule(condition.actualAmbientC, project.selectedEditions) === "measured" ? "--" : ACCESSIBLE_TARGET_C : undefined;
-  return <div className="temp-results"><div className="table-title"><div><h2>{group.name} · Temperature measurements</h2><p>依所選版本處理顯示數值，並以處理後數值計算及判定。</p></div></div><div className="temp-results-format" role="radiogroup" aria-label="計算結果版本"><strong>計算結果版本</strong><label><input type="radio" name={`temperature-result-format-${group.id}`} checked={resultFormat === "default"} onChange={() => changeResultFormat("default")} />默認</label><label><input type="radio" name={`temperature-result-format-${group.id}`} checked={resultFormat === "tuv-rh"} onChange={() => changeResultFormat("tuv-rh")} />TUV/RH 專用</label></div>{data.conditions.map((condition) => ambientRule(condition.actualAmbientC, project.selectedEditions) === "invalid" && <p className="temp-ambient-error" role="alert" key={condition.id}>{temperatureConditionLabel(condition.name)}：實測 Tamb 超過允許上限 30°C；此 condition 不計算或判定。</p>)}<div className="temp-results-wrap"><table data-result-export className={showRaw && data.conditions.length <= 2 ? "temp-results-two-conditions" : undefined} style={{ minWidth: `${Math.max(620, 300 + data.conditions.length * (showRaw ? 180 : 110))}px` }}><thead>{showRaw ? <>
+  return <div className="temp-results"><div className="table-title"><div><h2>{temperatureRunLabel(group.name)} · Temperature measurements</h2><p>依所選版本處理顯示數值，並以處理後數值計算及判定。</p></div></div><div className="temp-results-format" role="radiogroup" aria-label="計算結果版本"><strong>計算結果版本</strong><label><input type="radio" name={`temperature-result-format-${group.id}`} checked={resultFormat === "default"} onChange={() => changeResultFormat("default")} />默認</label><label><input type="radio" name={`temperature-result-format-${group.id}`} checked={resultFormat === "tuv-rh"} onChange={() => changeResultFormat("tuv-rh")} />TUV/RH 專用</label></div>{data.conditions.map((condition) => ambientRule(condition.actualAmbientC, project.selectedEditions) === "invalid" && <p className="temp-ambient-error" role="alert" key={condition.id}>{temperatureConditionLabel(condition.name)}：實測 Tamb 超過允許上限 30°C；此 condition 不計算或判定。</p>)}<div className="temp-results-wrap"><table data-result-export className={showRaw && data.conditions.length <= 2 ? "temp-results-two-conditions" : undefined} style={{ minWidth: `${Math.max(620, 300 + data.conditions.length * (showRaw ? 180 : 110))}px` }}><thead>{showRaw ? <>
     <tr className="temp-advantech-top"><th>Maximum measured temperature T of part/at</th><th colSpan={Math.max(1, data.conditions.length * 2)}>T (°C)</th><th>Allowed Tmax (°C)</th></tr>
     <tr className="temp-advantech-conditions"><th>供電／測試條件</th>{data.conditions.map((condition) => <th key={condition.id} colSpan={2} className={Object.keys(condition.measurements).length === 0 ? "temp-empty-condition" : undefined}>{Object.keys(condition.measurements).length === 0 && !editableTemperatureConditionName(condition.name).trim() ? "" : temperatureConditionLabel(condition.name)}</th>)}<th>—</th></tr>
     <tr className="temp-advantech-subheads"><th>—</th>{data.conditions.flatMap((condition) => [<th key={`${condition.id}-measured`}>Measured</th>, <th key={`${condition.id}-shifted`}>Shifted</th>])}<th>—</th></tr>

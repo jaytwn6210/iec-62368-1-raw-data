@@ -5,6 +5,17 @@ export const DEFAULT_TEMPERATURE_SETTINGS: TemperatureSettings = { customer: "ot
 export const ACCESSIBLE_TARGET_C = "25";
 export const TEMPERATURE_ITEM_ID = "family-temperature-rise";
 export const MAX_TEMPERATURE_CONDITIONS = 8;
+export const TEMPERATURE_RUN_OPTIONS = [
+  "5.4.1.4 - Heating Test",
+  "B.3 - Abnormal condition",
+  "B.4 - Single Fault condition",
+  "G.5.3.3 - Transformer overload",
+] as const;
+
+export function temperatureRunLabel(name: string): string {
+  const legacy = /^Test Run (\d+)$/i.exec(name.trim());
+  return legacy ? `Heating Test${legacy[1] === "1" ? "" : ` ${legacy[1]}`}` : name;
+}
 
 export function editableTemperatureConditionName(name: string): string {
   return /^Condition \d+$/i.test(name.trim()) ? "" : name;
