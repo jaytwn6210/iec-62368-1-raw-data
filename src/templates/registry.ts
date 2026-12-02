@@ -17,9 +17,16 @@ import { InputTestEditor, InputTestResults } from "./input-test/InputTestEditor"
 import { createInitialInputTestRows } from "./input-test/calculations";
 import { G15Editor, G15Results } from "./g15/G15Editor";
 import { Y43Editor, Y43Results } from "./y43/Y43Editor";
+import { TemperatureEditor, TemperatureResults } from "./temperature/TemperatureEditor";
 
 // 各章節可在獨立目錄完成後，僅於此處註冊到共用工作區。
 export const TEMPLATE_REGISTRY: Record<string, TestTemplateModule> = {
+  "family-temperature-rise": {
+    familyId: "family-temperature-rise",
+    editor: TemperatureEditor,
+    resultEditor: TemperatureResults,
+    createInitialRows: () => [],
+  },
   "family-rack-mounting": {
     familyId: "family-rack-mounting",
     editor: RackMountingEditor,

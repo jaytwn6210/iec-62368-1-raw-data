@@ -21,7 +21,7 @@ export const TEST_CATALOG: TestItemDefinition[] = [
   },
   {
     id: "family-temperature-rise", code: "5.4.1.4", name: "Temperature measurements", chapter: "5.4.1.4 / 6.3.2 / 9 / Annex",
-    editions: ["2", "3", "4"], sharingMode: "shared_raw_separate_evaluation", groupLabel: "Test Run", templateStatus: "awaiting_design", isDemo: true,
+    editions: ["2", "3", "4"], sharingMode: "shared_raw_separate_evaluation", groupLabel: "Test Run", templateStatus: "implemented", isDemo: true,
     revisions: [
       { edition: "2", clause: "5.4.1.4, 6.3.2, 9, B.2.6, E.1, E.2", displayName: "Temperature measurements", tableVariant: "E2", notes: "表格設計與 E3、E4 相同；與 E3 有一處公式差異" },
       { edition: "3", clause: "5.4.1.4, 6.3.2, 9.3.2, B.2.6, E2, E3", displayName: "Temperature measurements", tableVariant: "E3-E4", notes: "與 E4 設計相同；來源中的 E2、E3 標點待確認", needsReview: true },

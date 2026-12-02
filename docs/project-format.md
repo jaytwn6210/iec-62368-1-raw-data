@@ -2,9 +2,9 @@
 
 ## MVP：SQLite 單檔容器
 
-`.iecproj` 本身是 SQLite 3 資料庫。結構化資料存於一般資料表；原始 Excel/CSV/儀器檔與附件存於 content-addressed BLOB，搭配 SHA-256、MIME type、原始檔名、來源與匯入時間。優點是交易一致性、備份簡單、離線可攜且真正只有一個檔案。
+`.iecproj` 本身是 SQLite 3 資料庫。新匯入流程只保存必要數值、計算結果與來源追溯資訊（例如 SHA-256、原始檔名與匯入時間）；不得保存完整 Excel、CSV、PDF 或 RAW DATA。早期資料表仍包含 BLOB 結構以保留既有專案的有效資料，但新增溫升匯入不寫入該表。
 
-大型檔案造成的 database growth 是已知限制。資料量基準若顯示不合適，v2 可改為 ZIP64 容器（`project.sqlite` + `blobs/<sha256>`），對外仍為單一 `.iecproj`；manifest 版本可辨識兩種格式。
+新匯入的專案容量應隨白名單內的點位與 condition 數量變化，不得隨來源 PDF 大小或其完整 RAW DATA 筆數等比例增加。舊專案若已有原始檔 BLOB，必須先驗證必要資料已獨立保留，才能另行規劃無損清理。
 
 ## 安全寫入
 

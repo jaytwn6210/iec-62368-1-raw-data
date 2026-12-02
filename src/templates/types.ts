@@ -2,6 +2,7 @@ import type { Edition, MeasurementGroup, ProjectState } from "../domain/model";
 
 export interface TemplateEditorProps {
   projectId?: string;
+  project?: ProjectState;
   group: MeasurementGroup;
   groups?: MeasurementGroup[];
   activeItemId: string;

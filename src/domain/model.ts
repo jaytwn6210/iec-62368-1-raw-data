@@ -149,6 +149,7 @@ export interface MeasurementGroup {
   sortOrder: number;
   rows: MeasurementRow[];
   powerSourceTables?: PowerSourceTable[];
+  temperature?: TemperatureData;
   voidedAt?: string;
   voidedBy?: string;
   voidReason?: string;
@@ -291,6 +292,56 @@ export function duplicateMeasurementGroup(group: MeasurementGroup, name: string,
   };
 }
 
+export type TemperatureCustomer = "other" | "advantech";
+export type TemperaturePointKind = "component" | "accessible" | "ambient";
+
+export interface TemperatureSettings {
+  customer: TemperatureCustomer;
+  tmaC: string;
+}
+
+export interface TemperaturePoint {
+  id: string;
+  name: string;
+  kind: TemperaturePointKind;
+  ambientTarget?: "tma" | "accessible";
+  channel: string;
+  limitC: string;
+}
+
+export interface TemperatureResult {
+  ruleVersion: "temperature-shift-v1" | "temperature-shift-v2" | "temperature-shift-v3";
+  resultFormat?: "default" | "tuv-rh";
+  shiftedC: string;
+  targetAmbientC: string;
+  actualAmbientC: string;
+  limitC: string;
+  verdict?: "PASS" | "FAIL";
+  calculatedAt: string;
+}
+
+export interface TemperatureMeasurement {
+  rawC: string;
+  result?: TemperatureResult;
+}
+
+export interface TemperatureCondition {
+  id: string;
+  name: string;
+  ambientChannel: string;
+  channels?: Record<string, string>;
+  actualAmbientC?: string;
+  tmaOverrideC?: string;
+  source?: { fileName: string; byteLength: number; sha256: string; pageNumber: number; importedAt: string };
+  measurements: Record<string, TemperatureMeasurement>;
+}
+
+export interface TemperatureData {
+  points: TemperaturePoint[];
+  conditions: TemperatureCondition[];
+  resultFormat?: "default" | "tuv-rh";
+}
+
 export interface AuditEvent {
   id: string;
   at: string;
@@ -308,6 +359,7 @@ export interface ProjectState {
   activeTestItemId?: string;
   activeGroupId?: string;
   groupsByTestItem: Record<string, MeasurementGroup[]>;
+  temperatureSettings?: TemperatureSettings;
   wordExport?: import("./word-export").WordExportSettings;
   audit: AuditEvent[];
   updatedAt: string;

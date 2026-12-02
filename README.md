@@ -29,7 +29,8 @@ Windows 單機、離線優先的 IEC 62368-1 測試資料管理桌面程式。�
 - 其餘尚未提供欄位、公式與限制值的測項可建立獨立 Test Run，並以「模板待設計」安全提示呈現，不預設合規邏輯。
 - 測試資料、計算結果、各版本判定、附件及修改歷程頁籤。
 - `.iecproj` 單一 SQLite 專案檔、原子儲存、匯入雜湊及稽核資料表的後端骨架。
-- 瀏覽器開發模式的本機快照保存與重新開啟測試。
+- 桌面版「匯出」可選擇 `.iecproj` 儲存路徑；「匯入」可重新開啟。瀏覽器預覽支援另存視窗時可選路徑，否則下載 JSON 快照，並保留舊版本機快照的讀取相容性。
+- 右上角「匯出 Word」將目前測項計算結果頁的所有 Test Run 表格另存成獨立 `.docx`，依畫面欄寬比例縮放至橫式頁面。
 - 共用 Word DOCX 選擇、檢查、原子寫入與各測項欄位 mapping registry；4.7 已設定 EUT position 與 moment mapping。
 
 ## 架構
@@ -42,7 +43,7 @@ React / TypeScript UI
 └─ data：瀏覽器 fallback 與 Tauri command 邊界
 
 Tauri / Rust
-└─ SQLite：結構化資料、原始檔 BLOB、結果、附件與歷程
+└─ SQLite：專案快照、必要數值、結果與歷程
 ```
 
 同一測試概念使用穩定的 `TestItemFamily` 識別；第 2、3、4 版各自擁有 `TestItemRevision`。系統預留完全共用、共用原始資料但分版判定，以及版本專屬表格／紀錄三種模式。
@@ -56,6 +57,7 @@ Tauri / Rust
 - [`word-export.md`](docs/word-export.md)
 - [`plug-torque.md`](docs/plug-torque.md)
 - [`test-catalog.md`](docs/test-catalog.md)
+- [`temperature-measurements.md`](docs/temperature-measurements.md)
 
 ## 開發環境
 
@@ -111,6 +113,7 @@ cargo check --manifest-path src-tauri/Cargo.toml
 
 - `.iecproj`、本機 SQLite、匯入檔、附件、輸出報告、環境檔與憑證不得提交 Git。
 - 原始輸入、正規化資料與計算結果分層保存；不得只保存畫面四捨五入值。
+- 外部檔案僅唯讀擷取；不得保存完整原始檔或完整 RAW DATA。舊版 SQLite BLOB 表僅為相容保留，新增溫升匯入不寫入該表。
 - 主要記錄使用穩定 UUID；顯示名稱與排序號碼不是永久識別。
 - 作廢採軟刪除；簽核後資料鎖定，後續修改建立新 revision。
 - 正式 IEC 規則必須有來源、版本與審核狀態，不得依印象填入。

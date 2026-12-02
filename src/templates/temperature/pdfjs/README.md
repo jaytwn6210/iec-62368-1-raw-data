@@ -1,0 +1,1 @@
+PDF.js 5.6.205 legacy browser build, Apache-2.0. Files are vendored so PDF text extraction works offline. The bundled worker runs locally; PDF files are read in memory and are never copied into the project snapshot.

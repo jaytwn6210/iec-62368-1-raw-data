@@ -18,7 +18,8 @@ describe("MainPageTemplate", () => {
       secondarySidebar={<aside>資料組側欄</aside>}
       onImport={vi.fn()}
       onExport={vi.fn()}
-      onSave={vi.fn()}
+      onExportWord={vi.fn()}
+      canExportWord={false}
       onSelectItem={vi.fn()}
       onManageItems={onManageItems}
       onTabChange={vi.fn()}
@@ -44,7 +45,8 @@ describe("MainPageTemplate", () => {
       secondarySidebar={<aside>資料組側欄</aside>}
       onImport={vi.fn()}
       onExport={vi.fn()}
-      onSave={vi.fn()}
+      onExportWord={vi.fn()}
+      canExportWord={false}
       onSelectItem={vi.fn()}
       onManageItems={vi.fn()}
       onTabChange={onTabChange}
@@ -55,6 +57,8 @@ describe("MainPageTemplate", () => {
     expect(screen.getByText("案件 A.iecproj")).toBeTruthy();
     expect(screen.getByText("資料組側欄")).toBeTruthy();
     expect(screen.getByText("測項模板內容")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "儲存" })).toBeNull();
+    expect(screen.getByRole("button", { name: "匯出 Word" }).hasAttribute("disabled")).toBe(true);
     expect(screen.getAllByRole("tab")).toHaveLength(6);
     fireEvent.click(screen.getByRole("tab", { name: "計算結果" }));
     expect(onTabChange).toHaveBeenCalledWith("results");
@@ -73,7 +77,8 @@ describe("MainPageTemplate", () => {
       secondarySidebar={<aside>TEST RUN</aside>}
       onImport={vi.fn()}
       onExport={vi.fn()}
-      onSave={vi.fn()}
+      onExportWord={vi.fn()}
+      canExportWord={false}
       onSelectItem={vi.fn()}
       onManageItems={vi.fn()}
       onTabChange={vi.fn()}

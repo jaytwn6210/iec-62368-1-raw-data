@@ -22,6 +22,7 @@ describe("provided test item catalog", () => {
       "family-plug-torque",
       "family-blade-securement",
       "family-input-contact-security",
+      "family-temperature-rise",
       "family-rack-mounting",
       "family-input-test-verification",
     ]);

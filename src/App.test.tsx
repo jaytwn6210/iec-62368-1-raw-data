@@ -33,15 +33,15 @@ describe("GroupSidebar Test Run menu", () => {
     const project = previewProject();
     const groups = project.groupsByTestItem["family-plug-torque"];
     const view = render(<GroupSidebar project={project} activeItemId="family-plug-torque" groups={groups} update={vi.fn()} />);
-    const menu = view.container.querySelector("details") as HTMLDetailsElement;
-
-    menu.open = true;
+    const trigger = view.getByRole("button", { name: "Test Run 1 更多操作" });
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
     fireEvent.pointerDown(document.body);
-    expect(menu.open).toBe(false);
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
 
-    menu.open = true;
+    fireEvent.click(trigger);
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(menu.open).toBe(false);
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
   });
 });
 
@@ -114,7 +114,7 @@ describe("Annex M.4.4 Test Run label", () => {
     const blank = { id: "m44-2", name: "Test Run 2", m44Type: "", sortOrder: 1, rows: [] };
     const view = render(<GroupSidebar project={project} activeItemId="family-m4-drop" groups={[typed, blank]} update={vi.fn()} />);
     expect(view.getByRole("button", { name: /Type 123/ })).toBeTruthy();
-    expect(view.getByRole("button", { name: /Test Run 2/ })).toBeTruthy();
+    expect(view.getByRole("button", { name: /^Test Run 2\s+0 列$/ })).toBeTruthy();
   });
 });
 

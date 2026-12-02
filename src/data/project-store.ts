@@ -19,14 +19,6 @@ function isTauri() {
   return "__TAURI_INTERNALS__" in window;
 }
 
-export async function saveProject(project: ProjectState): Promise<void> {
-  if (isTauri()) {
-    await invoke("save_project_snapshot", { snapshot: project });
-    return;
-  }
-  localStorage.setItem(DEV_KEY, JSON.stringify(project));
-}
-
 export async function loadProject(): Promise<ProjectState | null> {
   if (isTauri()) {
     const stored = await invoke<ProjectState | null>("load_project_snapshot");
