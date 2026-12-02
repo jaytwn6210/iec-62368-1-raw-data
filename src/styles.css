@@ -48,6 +48,7 @@ button { cursor: pointer; }
 .demo-warning { font-size: 12px; background: #fff8ec; border-left: 3px solid #dda54d; color: #79531e; padding: 11px 13px; }
 .setup-actions { display: flex; justify-content: flex-end; margin-top: 26px; }
 .item-page { padding: 32px max(40px, calc((100vw - 1180px)/2)); }
+.item-page-controls { position: sticky; top: 64px; z-index: 10; padding: 10px 0 1px; background: #f4f6f5; }
 .item-page-header { display: grid; grid-template-columns: 110px 1fr auto; align-items: center; gap: 16px; }
 .item-page-header p { margin: 4px 0; color: var(--muted); }
 .filters { display: flex; align-items: center; gap: 16px; margin: 28px 0 18px; padding: 12px; background: white; border: 1px solid var(--border); border-radius: 9px; }
@@ -171,6 +172,9 @@ button { cursor: pointer; }
 
 /* 5.4.1.4 Temperature measurements */
 .temp-editor, .temp-results { display: grid; gap: 12px; }
+.all-results { display: grid; gap: 22px; }
+.all-results > h2 { margin: 0; font-size: 16px; }
+.all-results > .temp-results + .temp-results { border-top: 1px solid var(--border); padding-top: 20px; }
 .temp-panel { min-width: 0; padding: 14px 18px; background: #fff; border: 1px solid var(--border); border-radius: 11px; }
 .temp-settings { display: grid; grid-template-columns: minmax(250px,1.35fr) minmax(100px,.8fr) minmax(120px,.8fr); align-items: end; gap: 12px; }
 .temp-choice { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; min-height: 38px; font-size: 12px; }

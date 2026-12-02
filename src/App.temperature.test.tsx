@@ -2,21 +2,21 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
-import { saveProject } from "./data/project-store";
+import { exportProjectFile } from "./data/file-export";
 import { newProject, uid, type ProjectState } from "./domain/model";
 import { createTemperatureData, TEMPERATURE_ITEM_ID } from "./templates/temperature/calculations";
 
 const storage = vi.hoisted(() => ({ project: null as ProjectState | null }));
 vi.mock("./data/project-store", () => ({
   loadProject: vi.fn(async () => storage.project),
-  saveProject: vi.fn(async () => undefined),
   serializeProject: vi.fn(),
   deserializeProject: vi.fn(),
 }));
+vi.mock("./data/file-export", () => ({ exportProjectFile: vi.fn(async () => true), exportWordFile: vi.fn(async () => true) }));
 vi.mock("./templates/temperature/pdf-import", () => ({ readTemperaturePdf: vi.fn() }));
 
 beforeEach(() => {
-  vi.mocked(saveProject).mockClear();
+  vi.mocked(exportProjectFile).mockClear();
   const project = newProject();
   project.selectedEditions = ["4"];
   project.selectedTestItemIds = [TEMPERATURE_ITEM_ID];
@@ -27,6 +27,25 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Temperature Test Run creation", () => {
+  it("shows every Test Run together on the calculation results page", async () => {
+    const project = storage.project!;
+    project.temperatureSettings = { customer: "advantech", tmaC: "35" };
+    project.groupsByTestItem[TEMPERATURE_ITEM_ID] = [
+      { id: uid(), name: "Test Run 1", sortOrder: 0, rows: [], temperature: createTemperatureData("advantech") },
+      { id: uid(), name: "Test Run 2", sortOrder: 1, rows: [], temperature: createTemperatureData("advantech") },
+    ];
+    project.activeGroupId = project.groupsByTestItem[TEMPERATURE_ITEM_ID][0].id;
+    render(<App />);
+    await screen.findByText("Test Run 1 · Temperature measurements");
+    fireEvent.click(screen.getByRole("tab", { name: "計算結果" }));
+    expect(screen.getByText("Test Run 1 · Temperature measurements")).toBeTruthy();
+    expect(screen.getByText("Test Run 2 · Temperature measurements")).toBeTruthy();
+    expect(document.querySelectorAll("table[data-result-export]")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "匯出 Word" }).hasAttribute("disabled")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: /Test Run 2 0 列/ }));
+    expect(document.querySelectorAll("table[data-result-export]")).toHaveLength(2);
+  });
+
   it("waits for the first customer choice, then reuses it for the next run", async () => {
     render(<App />);
     await screen.findByText("尚無資料組");
@@ -51,9 +70,9 @@ describe("Temperature Test Run creation", () => {
     await waitFor(() => expect(screen.getByText("Test Run 2")).toBeTruthy());
     expect(screen.getByText("Test Run 2 · Temperature measurements")).toBeTruthy();
     expect(screen.getAllByText("原始 A / shift B")).toHaveLength(2);
-    fireEvent.click(screen.getByRole("button", { name: "儲存" }));
-    await waitFor(() => expect(saveProject).toHaveBeenCalledOnce());
-    const saved = vi.mocked(saveProject).mock.calls[0][0];
+    fireEvent.click(screen.getByRole("button", { name: "匯出" }));
+    await waitFor(() => expect(exportProjectFile).toHaveBeenCalledOnce());
+    const saved = vi.mocked(exportProjectFile).mock.calls[0][0];
     expect(saved.temperatureSettings?.customer).toBe("advantech");
     expect(saved.groupsByTestItem[TEMPERATURE_ITEM_ID]).toHaveLength(2);
     expect(saved.groupsByTestItem[TEMPERATURE_ITEM_ID].map((group) => group.temperature?.conditions.length)).toEqual([2, 2]);
@@ -80,9 +99,9 @@ describe("Temperature Test Run creation", () => {
     fireEvent.click(screen.getByRole("button", { name: "新增" }));
     fireEvent.click(screen.getByRole("button", { name: "沿用並新增" }));
     await screen.findByText("Test Run 2 · Temperature measurements");
-    fireEvent.click(screen.getByRole("button", { name: "儲存" }));
-    await waitFor(() => expect(saveProject).toHaveBeenCalledOnce());
-    const saved = vi.mocked(saveProject).mock.calls[0][0];
+    fireEvent.click(screen.getByRole("button", { name: "匯出" }));
+    await waitFor(() => expect(exportProjectFile).toHaveBeenCalledOnce());
+    const saved = vi.mocked(exportProjectFile).mock.calls[0][0];
     const [first, second] = saved.groupsByTestItem[TEMPERATURE_ITEM_ID];
     expect(second.temperature?.points.map(({ name, kind, limitC, channel }) => ({ name, kind, limitC, channel }))).toEqual([
       { name: "Primary wire", kind: "component", limitC: "105", channel: "" },
@@ -129,9 +148,9 @@ describe("Temperature Test Run creation", () => {
     fireEvent.click(screen.getByRole("radio", { name: "研華" }));
     fireEvent.click(screen.getByRole("button", { name: "確認變更" }));
     expect(screen.getAllByText("原始 A / shift B")).toHaveLength(2);
-    fireEvent.click(screen.getByRole("button", { name: "儲存" }));
-    await waitFor(() => expect(saveProject).toHaveBeenCalledOnce());
-    const saved = vi.mocked(saveProject).mock.calls[0][0];
+    fireEvent.click(screen.getByRole("button", { name: "匯出" }));
+    await waitFor(() => expect(exportProjectFile).toHaveBeenCalledOnce());
+    const saved = vi.mocked(exportProjectFile).mock.calls[0][0];
     expect(saved.temperatureSettings).toEqual({ customer: "advantech", tmaC: "35" });
     const [savedFirst, savedSecond] = saved.groupsByTestItem[TEMPERATURE_ITEM_ID];
     expect(savedFirst.temperature?.conditions).toHaveLength(2);
@@ -173,9 +192,9 @@ describe("Temperature Test Run creation", () => {
     fireEvent.click(screen.getByRole("button", { name: "確認刪除" }));
     await screen.findByText("Test Run 1 · Temperature measurements");
     expect(screen.queryByText("Test Run 2 · Temperature measurements")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "儲存" }));
-    await waitFor(() => expect(saveProject).toHaveBeenCalledOnce());
-    const saved = vi.mocked(saveProject).mock.calls[0][0];
+    fireEvent.click(screen.getByRole("button", { name: "匯出" }));
+    await waitFor(() => expect(exportProjectFile).toHaveBeenCalledOnce());
+    const saved = vi.mocked(exportProjectFile).mock.calls[0][0];
     expect(saved.groupsByTestItem[TEMPERATURE_ITEM_ID][0].voidedAt).toBeUndefined();
     expect(saved.groupsByTestItem[TEMPERATURE_ITEM_ID][1]).toMatchObject({ voidedBy: "目前使用者", voidReason: "使用者確認刪除" });
     expect(saved.activeGroupId).toBe(first.id);

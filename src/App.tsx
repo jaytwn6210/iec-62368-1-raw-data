@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { open } from "@tauri-apps/plugin-dialog";
 import { Archive, ChevronLeft, ChevronRight, Copy, FlaskConical, GripVertical, History, MoreHorizontal, Plus, Search, Trash2 } from "lucide-react";
 import { TEST_CATALOG } from "./domain/catalog";
 import { audit, newProject, previewProject, uid, type Edition, type MeasurementGroup, type ProjectState } from "./domain/model";
-import { deserializeProject, loadProject, saveProject, serializeProject } from "./data/project-store";
+import { deserializeProject, loadProject } from "./data/project-store";
+import { exportProjectFile, exportWordFile } from "./data/file-export";
 import { Badge, Button, EmptyState, Input } from "./components/ui";
 import { TEMPLATE_REGISTRY } from "./templates/registry";
 import { MainPageTemplate, type WorkspaceTab } from "./layouts/MainPageTemplate";
 import { WordExportPanel } from "./word-export/WordExportPanel";
+import { createResultWordDocument } from "./word-export/result-document";
 import { createTemperatureData, createTemperatureDataWithPointSetup, duplicateTemperatureData, TEMPERATURE_ITEM_ID, DEFAULT_TEMPERATURE_SETTINGS, upgradeTemperatureResultRules } from "./templates/temperature/calculations";
 
 const EDITIONS: Edition[] = ["2", "3", "4"];
@@ -16,9 +20,11 @@ export function App() {
   const [project, setProject] = useState<ProjectState>(() => newProject());
   const [view, setView] = useState<View>("editions");
   const [tab, setTab] = useState<WorkspaceTab>("data");
-  const [savedAt, setSavedAt] = useState<string>();
+  const [exportedAt, setExportedAt] = useState<string>();
   const [dirty, setDirty] = useState(false);
   const importRef = useRef<HTMLInputElement>(null);
+  const projectRef = useRef(project);
+  projectRef.current = project;
 
   useEffect(() => {
     void loadProject().then((stored) => {
@@ -32,7 +38,6 @@ export function App() {
       setProject(upgraded);
       if (upgraded !== stored) setDirty(true);
       setView(stored.selectedTestItemIds.length ? "workspace" : stored.selectedEditions.length ? "items" : "editions");
-      setSavedAt(stored.updatedAt);
     });
   }, []);
 
@@ -41,20 +46,45 @@ export function App() {
     setDirty(true);
   }
 
-  async function persist() {
-    await saveProject(project);
-    setSavedAt(new Date().toISOString());
-    setDirty(false);
+  async function exportSnapshot() {
+    try {
+      if (await exportProjectFile(project)) {
+        setExportedAt(new Date().toISOString());
+        if (projectRef.current === project) setDirty(false);
+      }
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "案件匯出失敗，資料未變更。");
+    }
   }
 
-  function exportSnapshot() {
-    const blob = new Blob([serializeProject(project)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = project.fileName.replace(/\.iecproj$/i, "") + ".demo.json";
-    a.click();
-    URL.revokeObjectURL(url);
+  async function exportCurrentResultWord() {
+    if (!activeItem || tab !== "results") return;
+    const title = `${activeItem.code} ${activeItem.name}`;
+    const name = `${project.fileName.replace(/\.iecproj$/i, "")}-${activeItem.code}-計算結果`.replace(/[<>:"/\\|?*]/g, "_") + ".docx";
+    try {
+      await exportWordFile(name, () => {
+        const marked = Array.from(document.querySelectorAll<HTMLTableElement>(".content-body table[data-result-export]"));
+        const tables = marked.length ? marked : Array.from(document.querySelectorAll<HTMLTableElement>(".content-body table"));
+        if (!tables.length) throw new Error("目前計算結果頁沒有可匯出的表格。");
+        return createResultWordDocument(title, tables.map((table, index) => ({ title: activeRuns[index]?.name ?? `Test Run ${index + 1}`, table })));
+      });
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "Word 匯出失敗，資料未變更。");
+    }
+  }
+
+  async function importDesktopProject() {
+    try {
+      const path = await open({ multiple: false, directory: false, filters: [{ name: "IEC 案件", extensions: ["iecproj"] }] });
+      if (typeof path !== "string") return;
+      const loaded = upgradeTemperatureResultRules(await invoke<ProjectState>("open_project", { path }));
+      setProject(loaded);
+      setView(loaded.selectedTestItemIds.length ? "workspace" : loaded.selectedEditions.length ? "items" : "editions");
+      setExportedAt(undefined);
+      setDirty(false);
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "案件匯入失敗，原有資料未變更。");
+    }
   }
 
   async function importSnapshot(file?: File) {
@@ -63,10 +93,12 @@ export function App() {
     setProject(loaded);
     setView(loaded.selectedTestItemIds.length ? "workspace" : loaded.selectedEditions.length ? "items" : "editions");
     setDirty(true);
+    setExportedAt(undefined);
   }
 
   const activeItem = TEST_CATALOG.find((item) => item.id === project.activeTestItemId) ?? TEST_CATALOG.find((item) => project.selectedTestItemIds.includes(item.id));
   const groups = activeItem ? project.groupsByTestItem[activeItem.id] ?? [] : [];
+  const activeRuns = groups.filter((group) => !group.voidedAt).sort((left, right) => left.sortOrder - right.sortOrder);
   const activeGroup = groups.find((group) => group.id === project.activeGroupId && !group.voidedAt) ?? groups.find((group) => !group.voidedAt);
 
   return (
@@ -86,21 +118,22 @@ export function App() {
           projectName={project.fileName}
           editions={project.selectedEditions}
           dirty={dirty}
-          savedAt={savedAt}
+          exportedAt={exportedAt}
           testItems={TEST_CATALOG.filter((item) => project.selectedTestItemIds.includes(item.id))}
           activeItem={activeItem}
           activeTab={tab}
           secondarySidebar={<GroupSidebar project={project} activeItemId={activeItem?.id} groups={groups} update={update} />}
-          onImport={() => importRef.current?.click()}
-          onExport={exportSnapshot}
-          onSave={() => void persist()}
+          onImport={() => { if ("__TAURI_INTERNALS__" in window) void importDesktopProject(); else importRef.current?.click(); }}
+          onExport={() => void exportSnapshot()}
+          onExportWord={() => void exportCurrentResultWord()}
+          canExportWord={tab === "results" && Boolean(activeRuns.length && activeItem && TEMPLATE_REGISTRY[activeItem.id]?.resultEditor)}
           onSelectItem={(item) => update((state) => ({ ...state, activeTestItemId: item.id, activeGroupId: state.groupsByTestItem[item.id]?.find((group) => !group.voidedAt)?.id }))}
           onManageItems={() => setView("items")}
           onTabChange={setTab}
         >
           {activeItem && <>
             {tab === "data" && (activeGroup ? (() => { const Editor = TEMPLATE_REGISTRY[activeItem.id]?.editor; return Editor ? <Editor project={project} group={activeGroup} activeItemId={activeItem.id} update={update} /> : <NoticePanel title="模板尚未實作">此測項已預留資料模型，之後可在獨立模板目錄完成再註冊整合。</NoticePanel>; })() : <EmptyState title="尚無資料組">從第二層側邊欄新增第一個 {activeItem.groupLabel}。</EmptyState>)}
-            {tab === "results" && (activeGroup ? (() => { const ResultEditor = TEMPLATE_REGISTRY[activeItem.id]?.resultEditor; return ResultEditor ? <ResultEditor project={project} group={activeGroup} activeItemId={activeItem.id} update={update} /> : <NoticePanel title="計算結果尚未啟用">正式公式與限制值尚未提供。結果會保留完整精度與規則版本，不會只保存畫面四捨五入值。</NoticePanel>; })() : <EmptyState title="尚無資料組">從第二層側邊欄新增第一個 {activeItem.groupLabel}。</EmptyState>)}
+            {tab === "results" && (activeRuns.length ? (() => { const ResultEditor = TEMPLATE_REGISTRY[activeItem.id]?.resultEditor; return ResultEditor ? <div className="all-results"><h2>全部 {activeItem.groupLabel} 計算結果</h2>{activeRuns.map((run) => <ResultEditor key={run.id} project={project} group={run} activeItemId={activeItem.id} update={update} />)}</div> : <NoticePanel title="計算結果尚未啟用">正式公式與限制值尚未提供。結果會保留完整精度與規則版本，不會只保存畫面四捨五入值。</NoticePanel>; })() : <EmptyState title="尚無資料組">從第二層側邊欄新增第一個 {activeItem.groupLabel}。</EmptyState>)}
             {tab === "evaluations" && <EditionEvaluations editions={project.selectedEditions} />}
             {tab === "attachments" && <NoticePanel title="來源資訊">外部檔案僅供唯讀擷取；專案只保存後續計算與追溯需要的數值、結果及來源資訊，不保存完整原始檔或 RAW DATA。</NoticePanel>}
             {tab === "word-export" && <WordExportPanel familyId={activeItem.id} editions={project.selectedEditions} testRuns={groups.filter((group) => !group.voidedAt)} project={project} update={update} />}
@@ -126,7 +159,7 @@ function ItemStep({ project, update, back, next }: { project: ProjectState; upda
     (result[item.chapter] ??= []).push(item);
     return result;
   }, {});
-  return <main className="item-page"><div className="item-page-header"><Button className="button-ghost" onClick={back}><ChevronLeft size={16} />版本</Button><div><div className="eyebrow">建立案件 · 步驟 2 / 2</div><h1>選擇測試項目</h1><p>已選 IEC {project.selectedEditions.map((e) => `第 ${e} 版`).join("、")} · 目前顯示 {available.length} 項</p></div><Button disabled={!selected.size} onClick={next}>進入工作區 <ChevronRight size={16} /></Button></div><div className="filters"><label className="search"><Search size={16} /><Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜尋條款、測試名稱或章節" /></label><label className="toggle"><input type="checkbox" checked={differencesOnly} onChange={(e) => setDifferencesOnly(e.target.checked)} />只顯示版本差異</label><Button className="button-ghost" onClick={() => commit(available.every((i) => selected.has(i.id)) ? project.selectedTestItemIds.filter((id) => !available.some((i) => i.id === id)) : Array.from(new Set([...project.selectedTestItemIds, ...available.map((i) => i.id)])))}>{available.every((i) => selected.has(i.id)) ? "取消全部" : "全選目前結果"}</Button></div><div className="catalog">{Object.entries(byChapter).map(([chapter, items]) => <section key={chapter}><h2>{chapter}<span>{items.length}</span></h2>{items.map((item) => <label className="catalog-row" key={item.id}><input type="checkbox" checked={selected.has(item.id)} onChange={() => commit(selected.has(item.id) ? project.selectedTestItemIds.filter((id) => id !== item.id) : [...project.selectedTestItemIds, item.id])} /><div className="catalog-code">{item.code}</div><div><strong>{item.name}</strong><small>{TEMPLATE_REGISTRY[item.id]?.editor ? "可輸入資料" : "待設計"} · {item.groupLabel}</small></div><div className="edition-badges">{item.editions.filter((e) => project.selectedEditions.includes(e)).map((e) => <Badge key={e}>E{e}</Badge>)}</div></label>)}</section>)}</div></main>;
+  return <main className="item-page"><div className="item-page-controls"><div className="item-page-header"><Button className="button-ghost" onClick={back}><ChevronLeft size={16} />版本</Button><div><div className="eyebrow">建立案件 · 步驟 2 / 2</div><h1>選擇測試項目</h1><p>已選 IEC {project.selectedEditions.map((e) => `第 ${e} 版`).join("、")} · 目前顯示 {available.length} 項</p></div><Button disabled={!selected.size} onClick={next}>進入工作區 <ChevronRight size={16} /></Button></div><div className="filters"><label className="search"><Search size={16} /><Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜尋條款、測試名稱或章節" /></label><label className="toggle"><input type="checkbox" checked={differencesOnly} onChange={(e) => setDifferencesOnly(e.target.checked)} />只顯示版本差異</label><Button className="button-ghost" onClick={() => commit(available.every((i) => selected.has(i.id)) ? project.selectedTestItemIds.filter((id) => !available.some((i) => i.id === id)) : Array.from(new Set([...project.selectedTestItemIds, ...available.map((i) => i.id)])))}>{available.every((i) => selected.has(i.id)) ? "取消全部" : "全選目前結果"}</Button></div></div><div className="catalog">{Object.entries(byChapter).map(([chapter, items]) => <section key={chapter}><h2>{chapter}<span>{items.length}</span></h2>{items.map((item) => <label className="catalog-row" key={item.id}><input type="checkbox" checked={selected.has(item.id)} onChange={() => commit(selected.has(item.id) ? project.selectedTestItemIds.filter((id) => id !== item.id) : [...project.selectedTestItemIds, item.id])} /><div className="catalog-code">{item.code}</div><div><strong>{item.name}</strong><small>{TEMPLATE_REGISTRY[item.id]?.editor ? "可輸入資料" : "待設計"} · {item.groupLabel}</small></div><div className="edition-badges">{item.editions.filter((e) => project.selectedEditions.includes(e)).map((e) => <Badge key={e}>E{e}</Badge>)}</div></label>)}</section>)}</div></main>;
 }
 
 function GroupSidebar({ project, activeItemId, groups, update }: { project: ProjectState; activeItemId?: string; groups: MeasurementGroup[]; update: (fn: (p: ProjectState) => ProjectState) => void }) {

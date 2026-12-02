@@ -712,18 +712,6 @@ fn read_snapshot(connection: &Connection) -> Result<Option<Value>, String> {
 }
 
 #[tauri::command]
-fn save_project_snapshot(snapshot: Value, state: State<'_, AppState>) -> Result<(), String> {
-    let path = state
-        .autosave_path
-        .lock()
-        .map_err(|e| e.to_string())?
-        .clone()
-        .ok_or("尚未初始化資料庫")?;
-    let connection = open_database(&path)?;
-    put_snapshot(&connection, &snapshot)
-}
-
-#[tauri::command]
 fn load_project_snapshot(state: State<'_, AppState>) -> Result<Option<Value>, String> {
     let path = state
         .autosave_path
@@ -791,6 +779,39 @@ fn open_project(path: String) -> Result<Value, String> {
     read_snapshot(&connection)?.ok_or("專案檔沒有可讀取的快照".into())
 }
 
+#[tauri::command]
+fn write_result_word_file(path: String, bytes: Vec<u8>) -> Result<(), String> {
+    let target = PathBuf::from(path);
+    if target.extension().and_then(|value| value.to_str()) != Some("docx") {
+        return Err("副檔名必須是 .docx".into());
+    }
+    let parent = target.parent().ok_or("無效的 Word 儲存路徑")?;
+    let temp = parent.join(format!(".result-word-{}.tmp", Uuid::new_v4()));
+    fs::write(&temp, bytes).map_err(|error| error.to_string())?;
+    let valid = (|| -> Result<(), String> {
+        let file = File::open(&temp).map_err(|error| error.to_string())?;
+        let mut archive = ZipArchive::new(file).map_err(|error| error.to_string())?;
+        archive.by_name("word/document.xml").map_err(|error| error.to_string())?;
+        Ok(())
+    })();
+    if let Err(error) = valid {
+        let _ = fs::remove_file(&temp);
+        return Err(format!("Word 文件驗證失敗：{error}"));
+    }
+    if target.exists() {
+        let backup = parent.join(format!(".result-word-{}.bak", Uuid::new_v4()));
+        fs::rename(&target, &backup).map_err(|error| error.to_string())?;
+        if let Err(error) = fs::rename(&temp, &target) {
+            let _ = fs::rename(&backup, &target);
+            return Err(error.to_string());
+        }
+        let _ = fs::remove_file(backup);
+    } else {
+        fs::rename(&temp, &target).map_err(|error| error.to_string())?;
+    }
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -810,10 +831,10 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            save_project_snapshot,
             load_project_snapshot,
             save_project_as,
             open_project,
+            write_result_word_file,
             inspect_word_document,
             write_word_document
         ])

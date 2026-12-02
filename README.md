@@ -12,9 +12,10 @@ Windows 單機、離線優先的 IEC 62368-1 測試資料管理桌面程式。�
 - 資料組單筆／批次新增、複製、改名、排序與保留原因的軟刪除模型。
 - 4.7 Plug torque：EUT Description、獨立 Test Run、A/B 位移、完整精度 moment、PASS/FAIL 與流程圖。
 - 5.4.1.4 Temperature measurements：其它客戶／研華表格、多 condition PDF B 欄匯入、通道配對、Tamb shift 與 PASS／FAIL。匯入僅保留必要數值及追溯資訊。
-- 測試資料、計算結果、各版本判定、附件及修改歷程頁籤。
+- 測試資料、計算結果、各版本判定、附件及修改歷程頁籤。計算結果頁依序顯示目前測項的所有 Test Run。
 - `.iecproj` 單一 SQLite 專案檔、原子儲存、匯入雜湊及稽核資料表的後端骨架。
-- 瀏覽器開發模式的本機快照保存與重新開啟測試。
+- 桌面版「匯出」可選擇 `.iecproj` 儲存路徑；「匯入」可重新開啟。瀏覽器預覽支援另存視窗時可選路徑，否則下載 JSON 快照，並保留舊版本機快照的讀取相容性。
+- 右上角「匯出 Word」將目前測項計算結果頁的所有 Test Run 表格另存成獨立 `.docx`，依畫面欄寬比例縮放至橫式頁面。
 - 共用 Word DOCX 選擇、檢查、原子寫入與各測項欄位 mapping registry；4.7 已設定 EUT position 與 moment mapping。
 
 ## 架構

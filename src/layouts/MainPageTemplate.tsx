@@ -6,7 +6,7 @@ import {
   FileUp,
   FlaskConical,
   HardDrive,
-  Save,
+  FileText,
   Settings2,
 } from "lucide-react";
 import type { Edition, TestItemDefinition } from "../domain/model";
@@ -27,7 +27,7 @@ export interface MainPageTemplateProps {
   projectName: string;
   editions: Edition[];
   dirty: boolean;
-  savedAt?: string;
+  exportedAt?: string;
   testItems: TestItemDefinition[];
   activeItem?: TestItemDefinition;
   activeTab: WorkspaceTab;
@@ -35,7 +35,8 @@ export interface MainPageTemplateProps {
   children: ReactNode;
   onImport: () => void;
   onExport: () => void;
-  onSave: () => void;
+  onExportWord: () => void;
+  canExportWord: boolean;
   onSelectItem: (item: TestItemDefinition) => void;
   onManageItems: () => void;
   onTabChange: (tab: WorkspaceTab) => void;
@@ -45,7 +46,7 @@ export function MainPageTemplate({
   projectName,
   editions,
   dirty,
-  savedAt,
+  exportedAt,
   testItems,
   activeItem,
   activeTab,
@@ -53,7 +54,8 @@ export function MainPageTemplate({
   children,
   onImport,
   onExport,
-  onSave,
+  onExportWord,
+  canExportWord,
   onSelectItem,
   onManageItems,
   onTabChange,
@@ -68,11 +70,11 @@ export function MainPageTemplate({
       <div className="offline-indicator"><HardDrive size={13} /><span>本機離線專案</span></div>
       <div className="spacer" />
       <span className={`save-state ${dirty ? "dirty" : ""}`}>
-        <i />{dirty ? "尚未儲存" : savedAt ? `已儲存 ${new Date(savedAt).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" })}` : "新專案"}
+        <i />{dirty || !exportedAt ? "尚未匯出" : `已匯出 ${new Date(exportedAt).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" })}`}
       </span>
       <Button className="button-ghost" onClick={onImport}><FileUp size={15} />匯入</Button>
       <Button className="button-ghost" onClick={onExport}><FileDown size={15} />匯出</Button>
-      <Button onClick={onSave}><Save size={15} />儲存</Button>
+      <Button disabled={!canExportWord} onClick={onExportWord}><FileText size={15} />匯出 Word</Button>
     </header>
 
     <div className={`workspace ${sidebarCollapsed ? "left-collapsed" : ""}`}>
