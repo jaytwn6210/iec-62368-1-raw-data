@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { newProject } from "../../domain/model";
-import { createTemperatureCondition, createTemperatureData, duplicateTemperatureData, editableTemperatureConditionName, isAtOrBelow, parseWordCells, pastePointColumn, processTemperatureValue, recalculateTemperatureData, reserveAdvantechConditions, shiftTemperature, temperatureConditionLabel, upgradeTemperatureResultRules } from "./calculations";
+import { ambientRule, applyTemperatureEditions, createTemperatureCondition, createTemperatureData, duplicateTemperatureData, editableTemperatureConditionName, isAtOrBelow, parseWordCells, pastePointColumn, processTemperatureValue, recalculateTemperatureData, reserveAdvantechConditions, shiftTemperature, temperatureConditionLabel, upgradeTemperatureResultRules } from "./calculations";
 
 describe("Temperature measurements", () => {
   it("uses entered condition names and hides old generated defaults without changing stored text", () => {
@@ -63,6 +63,59 @@ describe("Temperature measurements", () => {
     expect(again.conditions[0].measurements.point.result?.verdict).toBe("FAIL");
   });
 
+  it("prioritizes E2 and applies the E3/E4 ambient interval at both boundaries", () => {
+    const data = createTemperatureData();
+    data.points = [
+      { id: "part", name: "Part", kind: "component", channel: "CH1", limitC: "51" },
+      { id: "cover", name: "Cover", kind: "accessible", channel: "CH2", limitC: "31" },
+    ];
+    data.conditions[0].measurements = { part: { rawC: "50" }, cover: { rawC: "30" } };
+    const settings = { customer: "other" as const, tmaC: "35" };
+    for (const ambient of ["25", "30"]) {
+      data.conditions[0].actualAmbientC = ambient;
+      expect(ambientRule(ambient, ["3"])).toBe("measured");
+      for (const editions of [["3"], ["4"], ["3", "4"]] as const) {
+        const calculated = recalculateTemperatureData(data, settings, undefined, [...editions]);
+        expect(calculated.conditions[0].measurements.part.result).toMatchObject({ shiftedC: "50.0", verdict: "PASS", ruleVersion: "temperature-shift-v3" });
+        expect(calculated.conditions[0].measurements.cover.result).toMatchObject({ shiftedC: "30.0", verdict: "PASS" });
+      }
+    }
+    data.conditions[0].actualAmbientC = "27.5";
+    const e2 = recalculateTemperatureData(data, settings, undefined, ["2", "3", "4"]);
+    expect(e2.conditions[0].measurements.part.result).toMatchObject({ shiftedC: "57.5", verdict: "FAIL", ruleVersion: "temperature-shift-v2" });
+    expect(e2.conditions[0].measurements.cover.result).toMatchObject({ shiftedC: "27.5", verdict: "PASS" });
+  });
+
+  it("uses E2 shift below 25°C and blocks calculations above 30°C only for E3/E4", () => {
+    const data = createTemperatureData();
+    data.points = [{ id: "cover", name: "Cover", kind: "accessible", channel: "CH1", limitC: "31" }];
+    data.conditions[0].measurements = { cover: { rawC: "30" } };
+    const settings = { customer: "other" as const, tmaC: "35" };
+    data.conditions[0].actualAmbientC = "24.9";
+    expect(recalculateTemperatureData(data, settings, undefined, ["4"]).conditions[0].measurements.cover.result).toMatchObject({ shiftedC: "30.1", verdict: "PASS" });
+    data.conditions[0].actualAmbientC = "30.1";
+    expect(ambientRule("30.1", ["3"])).toBe("invalid");
+    const invalid = recalculateTemperatureData(data, settings, undefined, ["3"]);
+    expect(invalid.conditions[0].measurements.cover).toEqual({ rawC: "30" });
+    expect(recalculateTemperatureData(data, settings, undefined, ["2", "4"]).conditions[0].measurements.cover.result?.verdict).toBe("PASS");
+  });
+
+  it("recalculates saved results from raw values when the selected IEC editions change", () => {
+    const project = newProject();
+    project.selectedEditions = ["2"];
+    project.temperatureSettings = { customer: "other", tmaC: "35" };
+    const data = createTemperatureData();
+    data.points = [{ id: "part", name: "Part", kind: "component", channel: "CH1", limitC: "51" }];
+    data.conditions[0].actualAmbientC = "27";
+    data.conditions[0].measurements = { part: { rawC: "50" } };
+    project.groupsByTestItem["family-temperature-rise"] = [{ id: "run-1", name: "Test Run 1", sortOrder: 0, rows: [], temperature: recalculateTemperatureData(data, project.temperatureSettings, undefined, ["2"]) }];
+    const e3 = applyTemperatureEditions(project, ["3"]);
+    expect(e3.groupsByTestItem["family-temperature-rise"][0].temperature?.conditions[0].measurements.part.result).toMatchObject({ shiftedC: "50.0", verdict: "PASS" });
+    expect(project.groupsByTestItem["family-temperature-rise"][0].temperature?.conditions[0].measurements.part.result?.verdict).toBe("FAIL");
+    const e2 = applyTemperatureEditions(e3, ["2", "3"]);
+    expect(e2.groupsByTestItem["family-temperature-rise"][0].temperature?.conditions[0].measurements.part.result).toMatchObject({ shiftedC: "58.0", verdict: "FAIL" });
+  });
+
   it("uses mode-processed inputs in the shift formula", () => {
     const data = createTemperatureData();
     data.points = [{ id: "point", name: "Part A", kind: "component", channel: "CH1", limitC: "175.5" }];
@@ -85,6 +138,20 @@ describe("Temperature measurements", () => {
     project.groupsByTestItem["family-temperature-rise"] = [{ id: "run-1", name: "Test Run 1", sortOrder: 0, rows: [], temperature: data }];
     const upgraded = upgradeTemperatureResultRules(project);
     expect(upgraded.groupsByTestItem["family-temperature-rise"][0].temperature?.conditions[0].measurements.point).toMatchObject({ rawC: "123.1", result: { shiftedC: "124", verdict: "FAIL", ruleVersion: "temperature-shift-v2" } });
+    expect(upgradeTemperatureResultRules(upgraded)).toBe(upgraded);
+  });
+
+  it("upgrades a saved E3 result to the ambient rule without changing the raw PDF value", () => {
+    const project = newProject();
+    project.selectedEditions = ["3"];
+    project.temperatureSettings = { customer: "other", tmaC: "35" };
+    const data = createTemperatureData();
+    data.points = [{ id: "point", name: "Cover", kind: "accessible", channel: "CH1", limitC: "29" }];
+    data.conditions[0].actualAmbientC = "30";
+    data.conditions[0].measurements = { point: { rawC: "30", result: { ruleVersion: "temperature-shift-v2", shiftedC: "25", targetAmbientC: "25", actualAmbientC: "30", limitC: "29", verdict: "PASS", calculatedAt: "2026-01-01T00:00:00.000Z" } } };
+    project.groupsByTestItem["family-temperature-rise"] = [{ id: "run-1", name: "Test Run 1", sortOrder: 0, rows: [], temperature: data }];
+    const upgraded = upgradeTemperatureResultRules(project);
+    expect(upgraded.groupsByTestItem["family-temperature-rise"][0].temperature?.conditions[0].measurements.point).toMatchObject({ rawC: "30", result: { shiftedC: "30.0", verdict: "FAIL", ruleVersion: "temperature-shift-v3" } });
     expect(upgradeTemperatureResultRules(upgraded)).toBe(upgraded);
   });
 

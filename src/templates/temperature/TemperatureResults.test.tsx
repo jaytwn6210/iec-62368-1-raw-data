@@ -33,6 +33,29 @@ function renderResults(customer: "other" | "advantech", secondCondition = false,
 }
 
 describe("Temperature results table", () => {
+  it("shows measured values and -- for the accessible reference in E3, then blocks an over-limit Tamb", () => {
+    const project = newProject();
+    project.selectedEditions = ["3"];
+    project.temperatureSettings = { customer: "other", tmaC: "35" };
+    const data = createTemperatureData();
+    data.conditions = [data.conditions[0]];
+    data.conditions[0].name = "Heating 180 V";
+    data.conditions[0].actualAmbientC = "25";
+    data.points = [{ id: "cover", name: "Cover", kind: "accessible", channel: "CH1", limitC: "29" }];
+    data.conditions[0].measurements = { cover: { rawC: "30" } };
+    const group = { id: uid(), name: "Test Run 1", sortOrder: 0, rows: [], temperature: recalculateTemperatureData(data, project.temperatureSettings, undefined, project.selectedEditions) };
+    const view = render(<TemperatureResults project={project} group={group} activeItemId={TEMPERATURE_ITEM_ID} update={() => undefined} />);
+    const rows = Array.from(view.container.querySelectorAll("tbody tr"));
+    expect(rows[2].querySelector("td")?.textContent).toBe("30.0");
+    expect(rows[2].querySelector("td")?.classList.contains("temp-fail-cell")).toBe(true);
+    expect(rows[3].querySelector("td")?.textContent).toBe("--");
+    cleanup();
+    data.conditions[0].actualAmbientC = "30.1";
+    const invalidGroup = { ...group, temperature: recalculateTemperatureData(data, project.temperatureSettings, undefined, project.selectedEditions) };
+    const invalid = render(<TemperatureResults project={project} group={invalidGroup} activeItemId={TEMPERATURE_ITEM_ID} update={() => undefined} />);
+    expect(screen.getByRole("alert").textContent).toContain("超過允許上限 30°C");
+    expect(Array.from(invalid.container.querySelectorAll("tbody tr"))[2].querySelector("td")?.textContent).toBe("—");
+  });
   it("updates displayed values and FAIL highlighting when the result version changes", () => {
     let project = newProject();
     project.temperatureSettings = { customer: "other", tmaC: "25" };

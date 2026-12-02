@@ -172,6 +172,7 @@ button { cursor: pointer; }
 
 /* 5.4.1.4 Temperature measurements */
 .temp-editor, .temp-results { display: grid; gap: 12px; }
+.temp-ambient-error { margin: 0; padding: 6px 8px; border-radius: 5px; background: #fde9e9; color: #a32626; font-size: 11px; line-height: 1.4; }
 .all-results { display: grid; gap: 22px; }
 .all-results > h2 { margin: 0; font-size: 16px; }
 .all-results > .temp-results + .temp-results { border-top: 1px solid var(--border); padding-top: 20px; }
