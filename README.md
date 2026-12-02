@@ -11,7 +11,8 @@ Windows 單機、離線優先的 IEC 62368-1 測試資料管理桌面程式。�
 - Annex G.15 主測項：G.15.3.3（E2）與 G.15.2.3（E3／E4）共用五筆拉伸強度資料；G.15.3.4（E4 modular LFC）沿用版面與示範計算，但 Test Run 和 PDF 擷取值獨立保存。桌面版可匯入 before／after 固定版型單頁 PDF；詳細保存與驗證規則見 `docs/annex-g15.md`。
 
 - IEC 第 2、3、4 版複選與測項篩選。
-- 測項選單提供 16 個跨版本測項 family；各版本條款、名稱與表格差異可獨立記錄。已移除的 Annex B.2.5 Input test 僅供舊專案讀取，不再供新案件選取。
+- 測項選單提供 18 個跨版本測項 family；各版本條款、名稱與表格差異可獨立記錄。已移除的 Annex B.2.5 Input test 僅供舊專案讀取，不再供新案件選取。
+- 5.4.1.4 Temperature measurements：每個 Test Run 可設定獨立 Tma、測試名稱、點位與限制值；新增 Test Run 時分別選擇是否沿用上一組的點位名稱及限制值。PDF 唯讀擷取指定通道值，僅保存必要量測值、來源摘要及計算結果；E2／E3／E4 的 Tamb 規則與所有 Test Run 的連續結果表格見 `docs/temperature-measurements.md`。
 - Sidebar-09 概念的雙層側欄：測試項目與資料組。
 - 資料組單筆／批次新增、複製、改名、排序與保留原因的軟刪除模型。
 - 測試資料表格支援有效輸入停止 1000 ms 後循序跳欄、Enter／Tab／Shift+Tab 與既有內容自動全選。
@@ -67,7 +68,7 @@ Tauri / Rust
 - Visual Studio Build Tools：Desktop development with C++
 - Microsoft Edge WebView2 Runtime
 
-目前電腦已安裝 Rust/Cargo，但尚未安裝 MSVC `link.exe` 所需的 Visual Studio C++ Build Tools，因此前端可建置，Tauri/Rust 完整編譯仍待完成。
+目前工作區已通過前端建置與 Tauri/Rust `cargo check`；完整安裝程式與桌面實機匯入／重開仍須另行驗證。
 
 ## 安裝與執行
 
