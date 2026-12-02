@@ -257,23 +257,26 @@ export function TemperatureResults({ project, group, activeItemId, update }: Tem
       <td>{point.limitC || "—"}</td>
     </tr>);
   }
-  function referenceRow(label: string, value: (condition: TemperatureCondition) => string | undefined, side: "raw" | "shift") {
+  function referenceRow(label: string, rawValue?: (condition: TemperatureCondition) => string | undefined, shiftedValue?: (condition: TemperatureCondition) => string | undefined) {
     return <tr className="temp-meta"><th>{label}</th>{data!.conditions.flatMap((condition) => {
-      const raw = value(condition)?.trim();
-      const shown = raw && isDecimal(raw) ? processTemperatureValue(raw, resultFormat) : raw || "—";
-      return showRaw ? [<td key={`${condition.id}-raw`}>{side === "raw" ? shown : "—"}</td>, <td key={`${condition.id}-shift`}>{side === "shift" ? shown : "—"}</td>] : [<td key={condition.id}>{shown}</td>];
+      const formatValue = (value?: string) => { const raw = value?.trim(); return raw && isDecimal(raw) ? processTemperatureValue(raw, resultFormat) : raw || "—"; };
+      return showRaw ? [<td key={`${condition.id}-raw`}>{formatValue(rawValue?.(condition))}</td>, <td key={`${condition.id}-shift`}>{formatValue(shiftedValue?.(condition))}</td>] : [<td key={condition.id}>{formatValue(shiftedValue?.(condition) ?? rawValue?.(condition))}</td>];
     })}<td>—</td></tr>;
   }
   function hasValueAbove(kind: "component" | "accessible", condition: TemperatureCondition) {
     const preceding = points.filter((point) => point.kind === kind).at(-1);
     return preceding ? Boolean(displayMeasurement(preceding, condition, settings).shiftedC) : false;
   }
+  const ambient = (condition: TemperatureCondition) => condition.actualAmbientC;
+  const tma = (condition: TemperatureCondition) => hasValueAbove("component", condition) ? condition.tmaOverrideC?.trim() || settings.tmaC : undefined;
+  const accessibleTarget = (condition: TemperatureCondition) => hasValueAbove("accessible", condition) ? ACCESSIBLE_TARGET_C : undefined;
   return <div className="temp-results"><div className="table-title"><div><h2>{group.name} · Temperature measurements</h2><p>依所選版本處理顯示數值，並以處理後數值計算及判定。</p></div></div><div className="temp-results-format" role="radiogroup" aria-label="計算結果版本"><strong>計算結果版本</strong><label><input type="radio" name={`temperature-result-format-${group.id}`} checked={resultFormat === "default"} onChange={() => changeResultFormat("default")} />默認</label><label><input type="radio" name={`temperature-result-format-${group.id}`} checked={resultFormat === "tuv-rh"} onChange={() => changeResultFormat("tuv-rh")} />TUV/RH 專用</label></div><div className="temp-results-wrap"><table style={{ minWidth: `${Math.max(620, 300 + data.conditions.length * (showRaw ? 180 : 110))}px` }}><thead><tr><th rowSpan={showRaw ? 2 : undefined}>Maximum measured temperature T of part/at</th>{data.conditions.map((condition) => <th key={condition.id} colSpan={showRaw ? 2 : undefined} className={Object.keys(condition.measurements).length === 0 ? "temp-empty-condition" : undefined}>{Object.keys(condition.measurements).length === 0 && !editableTemperatureConditionName(condition.name).trim() ? "" : temperatureConditionLabel(condition.name)}</th>)}<th rowSpan={showRaw ? 2 : undefined}>Allowed Tmax (°C)／文字</th></tr>{showRaw && <tr>{data.conditions.flatMap((condition) => [<th key={`${condition.id}-raw`}>原始 A (°C)</th>, <th key={`${condition.id}-shift`}>shift B (°C)</th>])}</tr>}</thead><tbody>
+    {showRaw && <tr className="temp-advantech-labels"><th>—</th>{data.conditions.flatMap((condition) => [<td key={`${condition.id}-measured`}>Measured</td>, <td key={`${condition.id}-shifted`}>Shifted</td>])}<td>—</td></tr>}
     {measuredRows("component")}
-    {referenceRow("Tma", (condition) => hasValueAbove("component", condition) ? condition.tmaOverrideC?.trim() || settings.tmaC : undefined, "shift")}
-    {referenceRow("Tamb", (condition) => condition.actualAmbientC, "raw")}
+    {!showRaw && referenceRow("Tma", undefined, tma)}
+    {referenceRow("Tamb", ambient, showRaw ? tma : undefined)}
     {measuredRows("accessible")}
-    {referenceRow("Tamb (shift to 25°C)", (condition) => hasValueAbove("accessible", condition) ? "25.0" : undefined, "shift")}
-    {referenceRow("Tamb", (condition) => condition.actualAmbientC, "raw")}
+    {!showRaw && referenceRow("Tamb (shift to 25°C)", undefined, accessibleTarget)}
+    {referenceRow("Tamb", ambient, showRaw ? accessibleTarget : undefined)}
   </tbody></table></div></div>;
 }

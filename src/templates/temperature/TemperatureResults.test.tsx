@@ -96,12 +96,20 @@ describe("Temperature results table", () => {
 
   it("keeps the raw column separate and colors only the shifted failure cell for Advantech", () => {
     const rows = renderResults("advantech");
-    expect(Array.from(rows[0].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["50.0", "61.2", "60"]);
-    expect(rows[0].querySelectorAll("td")[0].classList.contains("temp-fail-cell")).toBe(false);
-    expect(rows[0].querySelectorAll("td")[1].classList.contains("temp-fail-cell")).toBe(true);
-    expect(Array.from(rows[1].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["—", "35.0", "—"]);
-    expect(Array.from(rows[2].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["23.8", "—", "—"]);
-    expect(Array.from(rows[4].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["—", "25.0", "—"]);
+    expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(["—", "Component A", "Tamb", "Cover", "Tamb"]);
+    expect(Array.from(rows[0].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["Measured", "Shifted", "—"]);
+    expect(Array.from(rows[1].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["50.0", "61.2", "60"]);
+    expect(rows[1].querySelectorAll("td")[0].classList.contains("temp-fail-cell")).toBe(false);
+    expect(rows[1].querySelectorAll("td")[1].classList.contains("temp-fail-cell")).toBe(true);
+    expect(Array.from(rows[2].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["23.8", "35.0", "—"]);
+    expect(Array.from(rows[4].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["23.8", "25.0", "—"]);
+  });
+
+  it("shows a Measured and Shifted pair per Advantech condition and keeps empty pairs blank", () => {
+    const rows = renderResults("advantech", true, false, true);
+    expect(Array.from(rows[0].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["Measured", "Shifted", "Measured", "Shifted", "Measured", "Shifted", "—"]);
+    expect(Array.from(rows[2].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["23.8", "35.0", "24.1", "40.0", "—", "—", "—"]);
+    expect(Array.from(rows[4].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["23.8", "25.0", "24.1", "25.0", "—", "—", "—"]);
   });
 
   it("uses each condition's own Tamb and Tma override", () => {

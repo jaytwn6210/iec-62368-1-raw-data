@@ -19,8 +19,8 @@
 - 元件：`shift = 處理後 B 值 + (處理後 Tma − 處理後實測 Tamb)`，結果再依模式處理。
 - 可碰觸：`shift = 處理後 B 值 + (處理後 25 − 處理後實測 Tamb)`，結果再依模式處理。
 - 限制值為數字時，以十進位精確比較處理後 `shift ≤ 使用者限制值`，得到 PASS／FAIL；限制值為文字時保留原文並顯示 shift 結果，但不自動判定。
-- 研華結果表逐 condition 顯示原始 A 與 shift B；其它客戶只顯示 shift 值，表頭合併為單一列，只列出測試條件名稱。未有測值的 condition 表頭為白底；未命名時留白。兩者均以 shift 值判定。結果表字體預設 Arial 10pt。
-- 結果表不在頂端另列實測 Tamb，也不顯示底部公式說明。元件測點末尾自動顯示 Tma 與 Tamb；可碰觸測點末尾自動顯示 `Tamb (shift to 25°C)`（顯示 25.0）與 Tamb。若該 condition 在對應參考列正上方的測點無 shift 值，Tma 或 25.0 位置顯示「—」。Tma 取案件設定或該 condition 覆寫值，兩列 Tamb 皆取該 condition 從 PDF 最後通道取得的實測值。這四列只在結果表組成，不新增測點或重複保存數據。
+- 研華結果表逐 condition 顯示原始 A 與 shift B，並在首筆測點前顯示「—／Measured／Shifted／—」列；多個 condition 各顯示一組 Measured／Shifted。其它客戶只顯示 shift 值，表頭合併為單一列，只列出測試條件名稱。未有測值的 condition 表頭為白底；未命名時留白。兩者均以 shift 值判定。結果表字體預設 Arial 10pt。
+- 結果表不在頂端另列實測 Tamb，也不顯示底部公式說明。其它客戶在元件測點末尾顯示 Tma 與 Tamb，在可碰觸測點末尾顯示 `Tamb (shift to 25°C)` 與 Tamb。研華僅在兩個測點區塊末尾各顯示一列 Tamb：原始 A 顯示該 condition 的實測 Tamb，shift B 在元件區顯示測試資料頁的 Tma（含 condition 覆寫值），在可碰觸區顯示可碰觸目標溫度 25.0。若該 condition 在對應參考列正上方的測點無 shift 值，Tma 或 25.0 位置顯示「—」。兩列 Tamb 皆取該 condition 從 PDF 最後通道取得的實測值。參考列只在結果表組成，不新增測點或重複保存數據。
 - 結果表測點數值不顯示 PASS／FAIL 字樣；FAIL 時只把判定所用的 shift 數值欄背景標紅，判定結果仍保存在資料中。
 
 ## 儲存白名單

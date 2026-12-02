@@ -255,6 +255,7 @@ button { cursor: pointer; }
 .temp-results-wrap thead tr:nth-child(2) th { text-align: center; }
 .temp-results-wrap thead small { display: block; margin-top: 3px; }
 .temp-results-wrap tbody th { font-weight: 400; }
+.temp-results-wrap .temp-advantech-labels th, .temp-results-wrap .temp-advantech-labels td { font-weight: 700; background: white; }
 .temp-results-wrap .temp-meta { background: #f5f5f5; }
 .temp-results-wrap td small { display: block; font-weight: 700; }
 .temp-results-wrap .temp-fail-cell { background: #f8caca; }
