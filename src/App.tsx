@@ -5,6 +5,7 @@ import { dataFamilyId } from "./domain/catalog";
 import { audit, duplicateMeasurementGroup, newProject, previewProject, uid, type Edition, type MeasurementGroup, type ProjectState, type TestItemDefinition } from "./domain/model";
 import { deserializeProject, loadProject, saveProject, serializeProject } from "./data/project-store";
 import { Badge, Button, EmptyState, Input } from "./components/ui";
+import { CompanyBrand } from "./components/CompanyBrand";
 import { TEMPLATE_REGISTRY } from "./templates/registry";
 import { atxInputError } from "./templates/atx-formula/calculations";
 import { MainPageTemplate, type WorkspaceTab } from "./layouts/MainPageTemplate";
@@ -164,7 +165,7 @@ export function App() {
   return (
     <div className="app-shell">
       {view !== "workspace" && <header className="topbar">
-        <div className="brand-mark"><FlaskConical size={18} /></div>
+        <CompanyBrand />
         <div className="file-title"><strong>{project.fileName}</strong><span>IEC 62368-1 測試資料</span></div>
         <div className="topbar-editions">{project.selectedEditions.map((edition) => <Badge key={edition}>第 {edition} 版</Badge>)}</div>
         <div className="spacer" />

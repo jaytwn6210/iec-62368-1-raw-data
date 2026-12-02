@@ -5,8 +5,10 @@ button, input { font: inherit; }
 button { cursor: pointer; }
 .app-shell { min-height: 100vh; }
 .topbar { height: 64px; display: flex; align-items: center; gap: 10px; padding: 0 18px; border-bottom: 1px solid var(--border); background: rgba(255,255,255,.96); position: sticky; top: 0; z-index: 20; }
-.brand-mark { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; color: white; background: var(--green); }
+.company-brand { display: block; width: 172px; height: 50px; flex: 0 0 172px; object-fit: contain; }
 .file-title { display: flex; flex-direction: column; min-width: 220px; }
+.topbar .file-title { min-width: 0; flex: 0 1 220px; overflow: hidden; }
+.topbar .file-title strong, .topbar .file-title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .file-title strong { font-size: 14px; }
 .file-title span, .eyebrow, small { color: var(--muted); font-size: 12px; }
 .topbar-editions { display: flex; gap: 5px; }

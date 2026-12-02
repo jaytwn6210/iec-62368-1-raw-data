@@ -4,13 +4,13 @@ import {
   ChevronRight,
   FileDown,
   FileUp,
-  FlaskConical,
   HardDrive,
   Save,
   Settings2,
 } from "lucide-react";
 import type { Edition, TestItemDefinition } from "../domain/model";
 import { Badge, Button, EmptyState } from "../components/ui";
+import { CompanyBrand } from "../components/CompanyBrand";
 
 export type WorkspaceTab = "data" | "results" | "evaluations" | "attachments" | "word-export" | "history";
 
@@ -62,7 +62,7 @@ export function MainPageTemplate({
 
   return <div className="main-page-template">
     <header className="topbar main-toolbar">
-      <div className="brand-mark"><FlaskConical size={18} /></div>
+      <CompanyBrand />
       <div className="file-title"><strong>{projectName}</strong><span>IEC 62368-1 測試資料</span></div>
       <div className="topbar-editions">{editions.map((edition) => <Badge key={edition}>第 {edition} 版</Badge>)}</div>
       <div className="offline-indicator"><HardDrive size={13} /><span>本機離線專案</span></div>
