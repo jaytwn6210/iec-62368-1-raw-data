@@ -86,6 +86,7 @@ export interface TemperatureCondition {
 export interface TemperatureData {
   points: TemperaturePoint[];
   conditions: TemperatureCondition[];
+  tmaC?: string;
   resultFormat?: "default" | "tuv-rh";
 }
 

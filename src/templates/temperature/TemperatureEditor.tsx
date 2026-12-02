@@ -4,7 +4,7 @@ import { SequentialInput, SequentialInputGroup, isDecimalInputValue } from "../.
 import { Button } from "../../components/ui";
 import { audit, uid, type TemperatureCondition, type TemperatureData, type TemperaturePoint, type TemperatureSettings } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
-import { ACCESSIBLE_TARGET_C, ambientRule, createTemperatureCondition, createTemperatureData, DEFAULT_TEMPERATURE_SETTINGS, editableTemperatureConditionName, isDecimal, MAX_TEMPERATURE_CONDITIONS, parseWordCells, pastePointColumn, processTemperatureValue, recalculateTemperatureData, reserveAdvantechConditions, shiftTemperature, TEMPERATURE_RUN_OPTIONS, temperatureConditionLabel, temperatureRunInputValue, temperatureRunLabel } from "./calculations";
+import { ACCESSIBLE_TARGET_C, ambientRule, createTemperatureCondition, createTemperatureData, DEFAULT_TEMPERATURE_SETTINGS, editableTemperatureConditionName, isDecimal, MAX_TEMPERATURE_CONDITIONS, parseWordCells, pastePointColumn, processTemperatureValue, recalculateTemperatureData, reserveAdvantechConditions, shiftTemperature, TEMPERATURE_RUN_OPTIONS, temperatureConditionLabel, temperatureRunInputValue, temperatureRunLabel, temperatureSettingsForGroup } from "./calculations";
 import { fillSequentialChannels } from "./channel-mapping";
 import { readTemperaturePdf } from "./pdf-import";
 import type { TemperaturePdfValues } from "./pdf-values";
@@ -35,7 +35,8 @@ function displayMeasurement(point: TemperaturePoint, condition: TemperatureCondi
 export function TemperatureEditor({ project, group, activeItemId, update }: TemplateEditorProps) {
   const data = group.temperature ?? { points: [], conditions: [] };
   const measuredPoints = orderedPoints(data.points).filter((point) => point.kind !== "ambient");
-  const settings = project.temperatureSettings ?? DEFAULT_TEMPERATURE_SETTINGS;
+  const sharedSettings = project.temperatureSettings ?? DEFAULT_TEMPERATURE_SETTINGS;
+  const settings = temperatureSettingsForGroup(project, group);
   const fileRef = useRef<HTMLInputElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const importConditionId = useRef<string>("");
@@ -51,7 +52,7 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
     if (group.temperature) return;
     update((state) => audit({ ...state, groupsByTestItem: {
       ...state.groupsByTestItem,
-      [activeItemId]: (state.groupsByTestItem[activeItemId] ?? []).map((item) => item.id === group.id ? { ...item, temperature: createTemperatureData(state.temperatureSettings?.customer) } : item),
+      [activeItemId]: (state.groupsByTestItem[activeItemId] ?? []).map((item) => item.id === group.id ? { ...item, temperature: { ...createTemperatureData(state.temperatureSettings?.customer), tmaC: state.temperatureSettings?.tmaC ?? "" } } : item),
     } }, "temperature.initialized", group.id, "建立溫升點位與 condition"));
   }, [activeItemId, group.id, group.temperature, update]);
 
@@ -74,9 +75,20 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
       const choosingAdvantech = next.customer === "advantech" && state.temperatureSettings?.customer !== "advantech";
       return audit({ ...state, temperatureSettings: next, groupsByTestItem: {
         ...state.groupsByTestItem,
-        [ITEM_ID]: (state.groupsByTestItem[ITEM_ID] ?? []).map((item) => item.temperature ? { ...item, temperature: recalculateTemperatureData(choosingAdvantech ? reserveAdvantechConditions(item.temperature) : item.temperature, next, undefined, state.selectedEditions) } : item),
+        [ITEM_ID]: (state.groupsByTestItem[ITEM_ID] ?? []).map((item) => item.temperature ? { ...item, temperature: recalculateTemperatureData(choosingAdvantech ? reserveAdvantechConditions(item.temperature) : item.temperature, { ...next, tmaC: item.temperature.tmaC ?? next.tmaC }, undefined, state.selectedEditions) } : item),
       } }, "temperature.settings-updated", state.id, detail);
     });
+  }
+
+  function changeRunTma(tmaC: string) {
+    update((state) => audit({ ...state, groupsByTestItem: {
+      ...state.groupsByTestItem,
+      [activeItemId]: (state.groupsByTestItem[activeItemId] ?? []).map((item) => {
+        if (item.id !== group.id || !item.temperature) return item;
+        const next = { ...item.temperature, tmaC };
+        return { ...item, temperature: recalculateTemperatureData(next, { ...(state.temperatureSettings ?? DEFAULT_TEMPERATURE_SETTINGS), tmaC }, undefined, state.selectedEditions) };
+      }),
+    } }, "temperature.run-tma-updated", group.id, `更新 Test Run Tma：${tmaC}`));
   }
 
   function changeRunName(name: string) {
@@ -92,7 +104,7 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
   }
 
   function confirmCustomer() {
-    if (customerChoice !== settings.customer) changeSettings({ ...settings, customer: customerChoice }, `客戶類型改為${customerChoice === "advantech" ? "研華" : "其它客戶"}`);
+    if (customerChoice !== sharedSettings.customer) changeSettings({ ...sharedSettings, customer: customerChoice }, `客戶類型改為${customerChoice === "advantech" ? "研華" : "其它客戶"}`);
     setChoosingCustomer(false);
   }
 
@@ -223,7 +235,7 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
     <section className="temp-panel temp-settings" aria-label="客戶與溫度設定">
       <div className="temp-choice"><strong>客戶類型</strong><output>{showRaw ? "研華" : "其它客戶"}</output><Button className="button-ghost" onClick={chooseCustomer}>重新選擇</Button></div>
       <label className="temp-line temp-editable temp-run-name"><span>測試名稱</span><SequentialInput autoAdvance={false} list={`temperature-run-options-${group.id}`} value={temperatureRunInputValue(group.name)} aria-label="測試名稱" placeholder="選擇或輸入測試名稱" onChange={(event) => changeRunName(event.target.value)} /><datalist id={`temperature-run-options-${group.id}`}>{TEMPERATURE_RUN_OPTIONS.map((option) => <option value={option} key={option} />)}</datalist></label>
-      <label className="temp-line temp-editable temp-settings-value"><span>客戶定義 Tma</span><SequentialInput inputMode="decimal" value={settings.tmaC} aria-label="客戶定義 Tma" aria-invalid={Boolean(settings.tmaC && !isDecimal(settings.tmaC))} isValidForAutoAdvance={isDecimalInputValue} onChange={(event) => changeSettings({ ...settings, tmaC: event.target.value })} /><em>°C</em></label>
+      <label className="temp-line temp-editable temp-settings-value"><span>客戶定義 Tma</span><SequentialInput inputMode="decimal" value={settings.tmaC} aria-label="客戶定義 Tma" aria-invalid={Boolean(settings.tmaC && !isDecimal(settings.tmaC))} isValidForAutoAdvance={isDecimalInputValue} onChange={(event) => changeRunTma(event.target.value)} /><em>°C</em></label>
       <div className="temp-line temp-settings-value"><span>可碰觸點目標溫度</span><output>{ACCESSIBLE_TARGET_C}</output><em>°C</em></div>
     </section>
     {choosingCustomer && <div className="temp-customer-overlay" onKeyDown={(event) => { if (event.key === "Escape") setChoosingCustomer(false); }}><div className="temp-customer-dialog" role="dialog" aria-modal="true" aria-label="重新選擇客戶類型"><h2>重新選擇客戶類型</h2><p>新選擇會套用到此測項的所有 Test Run 及之後新增的 Test Run。已輸入的點位、限制值、condition 與 PDF 數值會保留；選研華時只收回未使用的預留 condition，預設顯示 2 組。</p><div className="temp-customer-options" role="radiogroup" aria-label="客戶類型"><label><input autoFocus type="radio" name="change-temperature-customer" checked={customerChoice === "other"} onChange={() => setCustomerChoice("other")} />其它客戶</label><label><input type="radio" name="change-temperature-customer" checked={customerChoice === "advantech"} onChange={() => setCustomerChoice("advantech")} />研華</label></div><div className="temp-customer-actions"><Button className="button-ghost" onClick={() => setChoosingCustomer(false)}>取消</Button><Button onClick={confirmCustomer}>確認變更</Button></div></div></div>}
@@ -235,7 +247,7 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
         {ambientRule(condition.actualAmbientC, project.selectedEditions) === "invalid" && <div className="temp-ambient-error" role="alert">實測 Tamb 超過允許上限 30°C；此 condition 不計算或判定，請重新匯入有效資料。</div>}
         <div className="temp-condition-actions"><Button disabled={busy} title={condition.source ? "重新匯入 PDF" : "匯入 PDF"} aria-label={`${condition.source ? "重新匯入" : "匯入"} PDF：第 ${index + 1} 組`} onClick={() => choosePdf(condition.id)}><FileUp size={14} /><span>PDF</span></Button>
         {data.conditions.length > 1 && <Button className="icon-button danger" title="移除測試條件" aria-label={`移除第 ${index + 1} 組測試條件`} onClick={() => { if (confirm(`移除「${temperatureConditionLabel(condition.name)}」及其已匯入數值？`)) replaceData({ ...data, conditions: data.conditions.filter((item) => item.id !== condition.id) }, "temperature.condition-removed", condition.name); }}><Trash2 size={14} /></Button>}</div>
-        <details className="temp-condition-detail"><summary>進階</summary><label className="temp-line"><span>此組 Tma 覆寫值（空白＝使用案件 Tma）</span><SequentialInput autoAdvance={false} inputMode="decimal" value={condition.tmaOverrideC ?? ""} aria-label={`第 ${index + 1} 組 Tma 覆寫值`} onChange={(event) => changeCondition(condition.id, { tmaOverrideC: event.target.value })} /></label><small>{condition.source ? `${condition.source.fileName} · PDF 第 ${condition.source.pageNumber} 頁 · ${condition.source.importedAt}` : "尚未匯入"}</small>{condition.source && <small>室溫：{condition.ambientChannel} · 點位：{data.points.filter((point) => point.kind !== "ambient").map((point) => `${point.name || "未命名"} ${condition.channels?.[point.id] ?? "—"}`).join("、")}</small>}{recentImport?.conditionId === condition.id ? <div className="temp-channel-adjust"><small>可直接調整通道；後續點位依序帶入。僅暫時保留本次擷取值，離開頁面後須重新匯入才能調整。</small>{measuredPoints.map((point, pointIndex) => <label key={point.id}><span>{point.name || `測點 ${pointIndex + 1}`}</span><select aria-label={`第 ${index + 1} 組第 ${pointIndex + 1} 列通道`} value={condition.channels?.[point.id] || point.channel} onChange={(event) => changeImportedChannel(point.id, event.target.value)}>{recentImport.parsed.channels.slice(0, -1).map((channel) => <option key={channel} value={channel}>{channel} · {recentImport.parsed.values[channel]} °C</option>)}</select></label>)}</div> : condition.source && <small>若需調整通道，請重新匯入該組 PDF。</small>}</details>
+        <details className="temp-condition-detail"><summary>進階</summary><label className="temp-line"><span>此組 Tma 覆寫值（空白＝使用此 Test Run Tma）</span><SequentialInput autoAdvance={false} inputMode="decimal" value={condition.tmaOverrideC ?? ""} aria-label={`第 ${index + 1} 組 Tma 覆寫值`} onChange={(event) => changeCondition(condition.id, { tmaOverrideC: event.target.value })} /></label><small>{condition.source ? `${condition.source.fileName} · PDF 第 ${condition.source.pageNumber} 頁 · ${condition.source.importedAt}` : "尚未匯入"}</small>{condition.source && <small>室溫：{condition.ambientChannel} · 點位：{data.points.filter((point) => point.kind !== "ambient").map((point) => `${point.name || "未命名"} ${condition.channels?.[point.id] ?? "—"}`).join("、")}</small>}{recentImport?.conditionId === condition.id ? <div className="temp-channel-adjust"><small>可直接調整通道；後續點位依序帶入。僅暫時保留本次擷取值，離開頁面後須重新匯入才能調整。</small>{measuredPoints.map((point, pointIndex) => <label key={point.id}><span>{point.name || `測點 ${pointIndex + 1}`}</span><select aria-label={`第 ${index + 1} 組第 ${pointIndex + 1} 列通道`} value={condition.channels?.[point.id] || point.channel} onChange={(event) => changeImportedChannel(point.id, event.target.value)}>{recentImport.parsed.channels.slice(0, -1).map((channel) => <option key={channel} value={channel}>{channel} · {recentImport.parsed.values[channel]} °C</option>)}</select></label>)}</div> : condition.source && <small>若需調整通道，請重新匯入該組 PDF。</small>}</details>
       </article>)}</div></div>
       <input ref={fileRef} type="file" accept=".pdf,application/pdf" hidden onChange={(event) => void stagePdf(event.target.files?.[0])} />
       {feedback && <p className={`temp-feedback ${feedback.tone}`} role={feedback.tone === "error" ? "alert" : "status"}>{feedback.message}</p>}
@@ -259,7 +271,7 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
 
 export function TemperatureResults({ project, group, activeItemId, update }: TemplateEditorProps) {
   const data = group.temperature;
-  const settings = project.temperatureSettings ?? DEFAULT_TEMPERATURE_SETTINGS;
+  const settings = temperatureSettingsForGroup(project, group);
   const showRaw = settings.customer === "advantech";
   if (!data) return <div className="temp-panel temp-empty">尚無溫升資料。請至「測試資料」新增點位並匯入 PDF。</div>;
   const resultFormat = data.resultFormat ?? "default";
@@ -267,7 +279,7 @@ export function TemperatureResults({ project, group, activeItemId, update }: Tem
     if (format === resultFormat) return;
     update((state) => audit({ ...state, groupsByTestItem: {
       ...state.groupsByTestItem,
-      [activeItemId]: (state.groupsByTestItem[activeItemId] ?? []).map((item) => item.id === group.id && item.temperature ? { ...item, temperature: recalculateTemperatureData({ ...item.temperature, resultFormat: format }, state.temperatureSettings ?? DEFAULT_TEMPERATURE_SETTINGS, undefined, state.selectedEditions) } : item),
+      [activeItemId]: (state.groupsByTestItem[activeItemId] ?? []).map((item) => item.id === group.id && item.temperature ? { ...item, temperature: recalculateTemperatureData({ ...item.temperature, resultFormat: format }, temperatureSettingsForGroup(state, item), undefined, state.selectedEditions) } : item),
     } }, "temperature.result-format-updated", group.id, `計算結果版本：${format === "default" ? "默認" : "TUV/RH 專用"}`));
   }
   const points = orderedPoints(data.points).filter((point) => point.kind !== "ambient");
