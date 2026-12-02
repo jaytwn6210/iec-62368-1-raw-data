@@ -103,4 +103,47 @@ describe("Temperature Test Run creation", () => {
     expect(screen.getByText("其它客戶")).toBeTruthy();
     expect(screen.getAllByText("PDF B 值 / shift")).toHaveLength(4);
   });
+
+  it("can reselect a mistaken customer type without losing existing Test Run data", async () => {
+    const project = storage.project!;
+    project.temperatureSettings = { customer: "other", tmaC: "35" };
+    const first = createTemperatureData("other");
+    first.points[0] = { ...first.points[0], name: "Primary wire", limitC: "70", channel: "CH0391" };
+    first.conditions[0].actualAmbientC = "25";
+    first.conditions[0].ambientChannel = "CH0392";
+    first.conditions[0].measurements[first.points[0].id] = { rawC: "50" };
+    const second = createTemperatureData("other");
+    second.points[0] = { ...second.points[0], name: "Enclosure", kind: "accessible", limitC: "60" };
+    project.groupsByTestItem[TEMPERATURE_ITEM_ID] = [
+      { id: uid(), name: "Test Run 1", sortOrder: 0, rows: [], temperature: first },
+      { id: uid(), name: "Test Run 2", sortOrder: 1, rows: [], temperature: second },
+    ];
+    project.activeGroupId = project.groupsByTestItem[TEMPERATURE_ITEM_ID][0].id;
+    render(<App />);
+    await screen.findByText("Test Run 1 · Temperature measurements");
+    fireEvent.click(screen.getByRole("button", { name: "重新選擇" }));
+    fireEvent.click(screen.getByRole("radio", { name: "研華" }));
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    expect(screen.getAllByText("PDF B 值 / shift")).toHaveLength(4);
+    fireEvent.click(screen.getByRole("button", { name: "重新選擇" }));
+    fireEvent.click(screen.getByRole("radio", { name: "研華" }));
+    fireEvent.click(screen.getByRole("button", { name: "確認變更" }));
+    expect(screen.getAllByText("原始 A / shift B")).toHaveLength(4);
+    fireEvent.click(screen.getByRole("button", { name: "儲存" }));
+    await waitFor(() => expect(saveProject).toHaveBeenCalledOnce());
+    const saved = vi.mocked(saveProject).mock.calls[0][0];
+    expect(saved.temperatureSettings).toEqual({ customer: "advantech", tmaC: "35" });
+    const [savedFirst, savedSecond] = saved.groupsByTestItem[TEMPERATURE_ITEM_ID];
+    expect(savedFirst.temperature?.points[0]).toMatchObject({ name: "Primary wire", limitC: "70", channel: "CH0391" });
+    expect(savedFirst.temperature?.conditions[0]).toMatchObject({ ambientChannel: "CH0392", actualAmbientC: "25" });
+    expect(savedFirst.temperature?.conditions[0].measurements[first.points[0].id].rawC).toBe("50");
+    expect(savedSecond.temperature?.points[0]).toMatchObject({ name: "Enclosure", kind: "accessible", limitC: "60" });
+    expect(saved.audit.at(-1)?.detail).toContain("客戶類型改為研華");
+    cleanup();
+    storage.project = saved;
+    render(<App />);
+    await screen.findByText("Test Run 1 · Temperature measurements");
+    expect(screen.getAllByText("原始 A / shift B")).toHaveLength(4);
+    expect(screen.getByRole("textbox", { name: "第 1 列點位名稱" })).toHaveProperty("value", "Primary wire");
+  });
 });

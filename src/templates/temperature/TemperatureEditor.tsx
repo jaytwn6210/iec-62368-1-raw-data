@@ -44,6 +44,8 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [pasteFeedback, setPasteFeedback] = useState<Feedback | null>(null);
   const [focusPointId, setFocusPointId] = useState<string | null>(null);
+  const [choosingCustomer, setChoosingCustomer] = useState(false);
+  const [customerChoice, setCustomerChoice] = useState<TemperatureSettings["customer"]>(settings.customer);
 
   useEffect(() => {
     if (group.temperature) return;
@@ -67,11 +69,21 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
     } }, action, group.id, detail));
   }
 
-  function changeSettings(next: TemperatureSettings) {
+  function changeSettings(next: TemperatureSettings, detail = "更新 Tma") {
     update((state) => audit({ ...state, temperatureSettings: next, groupsByTestItem: {
       ...state.groupsByTestItem,
       [ITEM_ID]: (state.groupsByTestItem[ITEM_ID] ?? []).map((item) => item.temperature ? { ...item, temperature: recalculateTemperatureData(item.temperature, next) } : item),
-    } }, "temperature.settings-updated", state.id, "更新客戶類型或 Tma"));
+    } }, "temperature.settings-updated", state.id, detail));
+  }
+
+  function chooseCustomer() {
+    setCustomerChoice(settings.customer);
+    setChoosingCustomer(true);
+  }
+
+  function confirmCustomer() {
+    if (customerChoice !== settings.customer) changeSettings({ ...settings, customer: customerChoice }, `客戶類型改為${customerChoice === "advantech" ? "研華" : "其它客戶"}`);
+    setChoosingCustomer(false);
   }
 
   function changePoint(id: string, patch: Partial<TemperaturePoint>) {
@@ -199,10 +211,11 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
   return <SequentialInputGroup className="temp-editor">
     <div className="table-title"><div><h2>{group.name} · Temperature measurements</h2><p>每個 condition 匯入一份 PDF，取 B 欄；最後一個通道自動作為室溫 Tamb。</p></div></div>
     <section className="temp-panel temp-settings" aria-label="客戶與溫度設定">
-      <div className="temp-choice"><strong>客戶類型</strong><output>{showRaw ? "研華" : "其它客戶"}</output></div>
+      <div className="temp-choice"><strong>客戶類型</strong><output>{showRaw ? "研華" : "其它客戶"}</output><Button className="button-ghost" onClick={chooseCustomer}>重新選擇</Button></div>
       <label className="temp-line temp-editable temp-settings-value"><span>客戶定義 Tma</span><SequentialInput inputMode="decimal" value={settings.tmaC} aria-label="客戶定義 Tma" aria-invalid={Boolean(settings.tmaC && !isDecimal(settings.tmaC))} isValidForAutoAdvance={isDecimalInputValue} onChange={(event) => changeSettings({ ...settings, tmaC: event.target.value })} /><em>°C</em></label>
       <div className="temp-line temp-settings-value"><span>可碰觸點目標溫度</span><output>{ACCESSIBLE_TARGET_C}</output><em>°C</em></div>
     </section>
+    {choosingCustomer && <div className="temp-customer-overlay" onKeyDown={(event) => { if (event.key === "Escape") setChoosingCustomer(false); }}><div className="temp-customer-dialog" role="dialog" aria-modal="true" aria-label="重新選擇客戶類型"><h2>重新選擇客戶類型</h2><p>新選擇會套用到此測項的所有 Test Run 及之後新增的 Test Run。已輸入的點位、限制值、condition 與 PDF 數值會保留。</p><div className="temp-customer-options" role="radiogroup" aria-label="客戶類型"><label><input autoFocus type="radio" name="change-temperature-customer" checked={customerChoice === "other"} onChange={() => setCustomerChoice("other")} />其它客戶</label><label><input type="radio" name="change-temperature-customer" checked={customerChoice === "advantech"} onChange={() => setCustomerChoice("advantech")} />研華</label></div><div className="temp-customer-actions"><Button className="button-ghost" onClick={() => setChoosingCustomer(false)}>取消</Button><Button onClick={confirmCustomer}>確認變更</Button></div></div></div>}
     <section className="temp-panel" aria-label="測試 condition">
       <div className="temp-section-head"><div><h3>測試 condition</h3><p>每組各匯入一份 PDF；重新匯入僅取代該組成功驗證的資料。最多 {MAX_TEMPERATURE_CONDITIONS} 組。</p></div><Button className="button-ghost" disabled={data.conditions.length >= MAX_TEMPERATURE_CONDITIONS} title={data.conditions.length >= MAX_TEMPERATURE_CONDITIONS ? `最多 ${MAX_TEMPERATURE_CONDITIONS} 組 condition` : undefined} onClick={() => { if (data.conditions.length < MAX_TEMPERATURE_CONDITIONS) replaceData({ ...data, conditions: [...data.conditions, createTemperatureCondition(data.conditions.length + 1)] }, "temperature.condition-created", "新增 condition"); }}><Plus size={14} />新增 condition</Button></div>
       <div className="temp-conditions-scroll"><div className={`temp-conditions${data.conditions.length >= 5 ? " temp-conditions-dense" : ""}`} style={{ gridTemplateColumns: `repeat(${data.conditions.length}, minmax(${data.conditions.length > MAX_TEMPERATURE_CONDITIONS ? "115px" : "0"}, 1fr))`, minWidth: data.conditions.length > MAX_TEMPERATURE_CONDITIONS ? `${data.conditions.length * 122}px` : undefined }}>{data.conditions.map((condition, index) => <article className="temp-condition" key={condition.id}>
