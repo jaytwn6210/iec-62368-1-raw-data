@@ -146,4 +146,38 @@ describe("Temperature Test Run creation", () => {
     expect(screen.getAllByText("原始 A / shift B")).toHaveLength(4);
     expect(screen.getByRole("textbox", { name: "第 1 列點位名稱" })).toHaveProperty("value", "Primary wire");
   });
+
+  it("closes the Test Run menu on outside click and deletes Test Run 2 through an in-app reason dialog", async () => {
+    const project = storage.project!;
+    project.temperatureSettings = { customer: "advantech", tmaC: "35" };
+    const first = { id: uid(), name: "Test Run 1", sortOrder: 0, rows: [], temperature: createTemperatureData("advantech") };
+    const second = { id: uid(), name: "Test Run 2", sortOrder: 1, rows: [], temperature: createTemperatureData("advantech") };
+    project.groupsByTestItem[TEMPERATURE_ITEM_ID] = [first, second];
+    project.activeGroupId = second.id;
+    render(<App />);
+    await screen.findByText("Test Run 2 · Temperature measurements");
+    fireEvent.click(screen.getByRole("button", { name: "Test Run 2 更多操作" }));
+    expect(screen.getByRole("menuitem", { name: "刪除" })).toBeTruthy();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole("menuitem", { name: "刪除" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Test Run 2 更多操作" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "刪除" }));
+    expect(screen.getByRole("dialog", { name: "刪除 Test Run" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "確認刪除" })).toHaveProperty("disabled", true);
+    fireEvent.change(screen.getByRole("textbox", { name: "刪除原因" }), { target: { value: "重複建立" } });
+    fireEvent.click(screen.getByRole("button", { name: "確認刪除" }));
+    await screen.findByText("Test Run 1 · Temperature measurements");
+    expect(screen.queryByText("Test Run 2 · Temperature measurements")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "儲存" }));
+    await waitFor(() => expect(saveProject).toHaveBeenCalledOnce());
+    const saved = vi.mocked(saveProject).mock.calls[0][0];
+    expect(saved.groupsByTestItem[TEMPERATURE_ITEM_ID][0].voidedAt).toBeUndefined();
+    expect(saved.groupsByTestItem[TEMPERATURE_ITEM_ID][1]).toMatchObject({ voidedBy: "目前使用者", voidReason: "重複建立" });
+    expect(saved.activeGroupId).toBe(first.id);
+    cleanup();
+    storage.project = saved;
+    render(<App />);
+    await screen.findByText("Test Run 1 · Temperature measurements");
+    expect(screen.queryByRole("button", { name: "Test Run 2 更多操作" })).toBeNull();
+  });
 });

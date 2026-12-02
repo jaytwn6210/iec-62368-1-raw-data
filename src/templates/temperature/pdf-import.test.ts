@@ -16,6 +16,15 @@ describe("temperature PDF B column", () => {
     expect(result).toEqual({ pageNumber: 1, channels: ["CH0001", "CH0002", "CH0003"], values: { CH0001: "61.2", CH0002: "31.2", CH0003: "23.4" } });
   });
 
+  it("includes an ambient header slightly below the other horizontal channel headers", () => {
+    const result = extractBColumn([
+      item("CH0331[C]", 221, 85), item("CH0332[C]", 231, 85), item("CH0120[°C]", 241, 82),
+      item("值 B", 211, 245), item("值B-值A", 211, 298),
+      item("37.9", 221, 264), item("38.1", 231, 264), item("24.0", 241, 264),
+    ]);
+    expect(result).toEqual({ pageNumber: 1, channels: ["CH0331", "CH0332", "CH0120"], values: { CH0331: "37.9", CH0332: "38.1", CH0120: "24.0" } });
+  });
+
   it("rejects an incomplete B row", () => {
     expect(extractBColumn([item("CH0001[°C]", 221, 81), item("CH0003[°C]", 327, 81), item("值 B", 211, 245), item("值B-值A", 211, 298), item("61.2", 222, 264)])).toBeNull();
   });

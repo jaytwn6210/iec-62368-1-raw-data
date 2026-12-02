@@ -15,8 +15,11 @@ export function extractBColumn(items: PdfTextItem[], pageNumber = 1): Temperatur
     const y = Math.round(item.transform[5]);
     rows.set(y, [...(rows.get(y) ?? []), item]);
   }
-  const headerItems = [...rows.values()].sort((a, b) => b.length - a.length)[0] ?? [];
-  if (headerItems.length < 2) return extractVerticalBColumn(items, allChannelItems, pageNumber);
+  const largestHeaderRow = [...rows.values()].sort((a, b) => b.length - a.length)[0] ?? [];
+  if (largestHeaderRow.length < 2) return extractVerticalBColumn(items, allChannelItems, pageNumber);
+  // The ambient channel in some horizontal exports sits a few points below the other headers.
+  const headerY = largestHeaderRow[0].transform[5];
+  const headerItems = allChannelItems.filter((item) => Math.abs(item.transform[5] - headerY) < 4);
   const channels = headerItems.map((item) => ({ channel: item.str.trim().match(/^CH\d{4}/i)![0].toUpperCase(), x: item.transform[4] }));
   if (!channels.length || new Set(channels.map((item) => item.channel)).size !== channels.length) return null;
   const bHeading = items.find((item) => /^值\s*B$/i.test(item.str.trim()));

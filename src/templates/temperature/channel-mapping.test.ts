@@ -31,4 +31,13 @@ describe("temperature channel mapping", () => {
       first: "CH0001", second: "", third: "", fourth: "",
     });
   });
+
+  it("uses the new PDF channel at the same position when one channel number changes", () => {
+    expect(fillSequentialChannels(
+      ["first", "second", "third"],
+      ["CH0331", "CH0337", "CH0338"],
+      { first: "CH0331", second: "CH0347", third: "CH0338" },
+      { first: "CH0331" },
+    )).toEqual({ first: "CH0331", second: "CH0337", third: "CH0338" });
+  });
 });

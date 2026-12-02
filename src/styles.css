@@ -88,10 +88,12 @@ button { cursor: pointer; }
 .group-select { flex: 1; min-width: 0; display: grid; grid-template-columns: 18px 1fr; border: 0; background: transparent; text-align: left; align-items: center; color: #26332d; padding: 8px 3px 8px 8px; }
 .group-select span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
 .group-select small { grid-column: 2; }
-.group-row details summary { list-style: none; width: 28px; height: 28px; display: grid; place-items: center; cursor: pointer; }
+.group-menu-trigger { width: 28px; height: 28px; display: grid; place-items: center; cursor: pointer; border: 0; border-radius: 6px; background: transparent; color: inherit; }
+.group-menu-trigger:hover, .group-menu-trigger[aria-expanded="true"] { background: #d9e8df; }
 .context-menu { position: absolute; z-index: 15; right: 4px; top: 36px; min-width: 135px; padding: 5px; background: white; border: 1px solid var(--border); border-radius: 7px; box-shadow: 0 8px 24px rgba(20,40,32,.14); }
 .context-menu button { width: 100%; display: flex; gap: 7px; align-items: center; border: 0; background: transparent; padding: 7px 9px; font-size: 12px; text-align: left; border-radius: 5px; }
 .context-menu button:hover { background: #f1f4f2; }
+.temp-void-reason { display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
 .danger { color: #ac3434 !important; }
 .void-summary { padding: 11px; display: flex; gap: 7px; align-items: center; color: var(--muted); font-size: 11px; border-top: 1px solid var(--border); }
 .content-inset { min-width: 0; overflow-y: auto; background: #f5f7f6; }
