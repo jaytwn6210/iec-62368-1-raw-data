@@ -257,7 +257,7 @@ button { cursor: pointer; }
 .temp-results-wrap thead th.temp-empty-condition { background: white; }
 .temp-results-wrap thead tr:nth-child(2) th { text-align: center; }
 .temp-results-wrap .temp-advantech-conditions th, .temp-results-wrap .temp-advantech-subheads th { background: white; }
-.temp-results-wrap .temp-advantech-top th:nth-child(2), .temp-results-wrap .temp-advantech-conditions th:not(:last-child), .temp-results-wrap .temp-advantech-subheads th:not(:first-child):not(:last-child) { color: #c52222; }
+.temp-results-wrap .temp-advantech-top th:nth-child(2), .temp-results-wrap .temp-advantech-conditions th:not(:last-child), .temp-results-wrap .temp-advantech-subheads th:not(:first-child):not(:last-child) { color: #000; }
 .temp-results-wrap .temp-advantech-conditions th:first-child { text-align: left; }
 .temp-results-wrap thead small { display: block; margin-top: 3px; }
 .temp-results-wrap tbody th { font-weight: 400; }
