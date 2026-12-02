@@ -7,7 +7,7 @@ import { Badge, Button, EmptyState, Input } from "./components/ui";
 import { TEMPLATE_REGISTRY } from "./templates/registry";
 import { MainPageTemplate, type WorkspaceTab } from "./layouts/MainPageTemplate";
 import { WordExportPanel } from "./word-export/WordExportPanel";
-import { createTemperatureData, duplicateTemperatureData, TEMPERATURE_ITEM_ID, DEFAULT_TEMPERATURE_SETTINGS, upgradeTemperatureResultRules } from "./templates/temperature/calculations";
+import { createTemperatureData, createTemperatureDataWithPointSetup, duplicateTemperatureData, TEMPERATURE_ITEM_ID, DEFAULT_TEMPERATURE_SETTINGS, upgradeTemperatureResultRules } from "./templates/temperature/calculations";
 
 const EDITIONS: Edition[] = ["2", "3", "4"];
 type View = "editions" | "items" | "workspace";
@@ -132,21 +132,25 @@ function ItemStep({ project, update, back, next }: { project: ProjectState; upda
 function GroupSidebar({ project, activeItemId, groups, update }: { project: ProjectState; activeItemId?: string; groups: MeasurementGroup[]; update: (fn: (p: ProjectState) => ProjectState) => void }) {
   const [count, setCount] = useState(1);
   const [choosingCustomer, setChoosingCustomer] = useState(false);
+  const [choosingPointSetup, setChoosingPointSetup] = useState(false);
   const [customerChoice, setCustomerChoice] = useState<"other" | "advantech">("other");
   const activeItem = TEST_CATALOG.find((item) => item.id === activeItemId);
   const active = groups.filter((group) => !group.voidedAt);
   function replace(next: MeasurementGroup[], action: string, entityId: string, detail: string) { if (!activeItemId) return; update((state) => audit({ ...state, groupsByTestItem: { ...state.groupsByTestItem, [activeItemId]: next }, activeGroupId: state.activeGroupId ?? next.find((g) => !g.voidedAt)?.id }, action, entityId, detail)); }
-  function addWithCustomer(customer?: "other" | "advantech") {
+  function addWithCustomer(customer?: "other" | "advantech", reusePointSetup = false) {
     if (!activeItemId) return;
     const createInitialRows = TEMPLATE_REGISTRY[activeItemId]?.createInitialRows ?? (() => [{ id: uid(), sequence: 1, torqueNm: "", note: "" }]);
     const start = Math.max(0, ...groups.map((group) => group.sortOrder + 1));
     const amount = Number.isFinite(count) ? Math.max(1, Math.min(50, Math.trunc(count))) : 1;
-    const created = Array.from({ length: amount }, (_, index) => ({ id: uid(), name: `${activeItem?.groupLabel ?? "資料組"} ${start + index + 1}`, sortOrder: start + index, rows: createInitialRows(), ...(activeItemId === TEMPERATURE_ITEM_ID ? { temperature: createTemperatureData(customer ?? project.temperatureSettings?.customer) } : {}) }));
+    const source = reusePointSetup ? [...groups].sort((a, b) => a.sortOrder - b.sortOrder)[0]?.temperature : undefined;
+    const selectedCustomer = customer ?? project.temperatureSettings?.customer;
+    const created = Array.from({ length: amount }, (_, index) => ({ id: uid(), name: `${activeItem?.groupLabel ?? "資料組"} ${start + index + 1}`, sortOrder: start + index, rows: createInitialRows(), ...(activeItemId === TEMPERATURE_ITEM_ID ? { temperature: source ? createTemperatureDataWithPointSetup(source, selectedCustomer) : createTemperatureData(selectedCustomer) } : {}) }));
     update((state) => audit({ ...state, temperatureSettings: customer ? { ...(state.temperatureSettings ?? DEFAULT_TEMPERATURE_SETTINGS), customer } : state.temperatureSettings,
-      groupsByTestItem: { ...state.groupsByTestItem, [activeItemId]: [...(state.groupsByTestItem[activeItemId] ?? []), ...created] }, activeGroupId: created[0].id }, "group.created", created[0].id, `新增 ${created.length} 組${customer ? `；客戶類型：${customer === "other" ? "其它客戶" : "研華"}` : ""}`));
+      groupsByTestItem: { ...state.groupsByTestItem, [activeItemId]: [...(state.groupsByTestItem[activeItemId] ?? []), ...created] }, activeGroupId: created[0].id }, "group.created", created[0].id, `新增 ${created.length} 組${customer ? `；客戶類型：${customer === "other" ? "其它客戶" : "研華"}` : ""}${source ? "；沿用 Test Run 1 點位與限制值" : ""}`));
   }
   function add() {
     if (activeItemId === TEMPERATURE_ITEM_ID && groups.length === 0) { setCustomerChoice("other"); setChoosingCustomer(true); return; }
+    if (activeItemId === TEMPERATURE_ITEM_ID) { setChoosingPointSetup(true); return; }
     addWithCustomer();
   }
   function rename(group: MeasurementGroup) { const value = prompt("資料組名稱", group.name)?.trim(); if (value) replace(groups.map((g) => g.id === group.id ? { ...g, name: value } : g), "group.renamed", group.id, `${group.name} → ${value}`); }
@@ -155,6 +159,7 @@ function GroupSidebar({ project, activeItemId, groups, update }: { project: Proj
   function voidGroup(group: MeasurementGroup) { const reason = prompt("請輸入作廢原因（必填）")?.trim(); if (!reason) return; const now = new Date().toISOString(); replace(groups.map((g) => g.id === group.id ? { ...g, voidedAt: now, voidedBy: "目前使用者", voidReason: reason } : g), "group.voided", group.id, reason); update((state) => ({ ...state, activeGroupId: active.find((g) => g.id !== group.id)?.id })); }
   return <aside className="secondary-sidebar"><div className="sidebar-heading"><span>{activeItem?.groupLabel ?? "資料組"}</span><Badge tone="muted">{active.length}</Badge></div><div className="batch-add"><Input type="number" min={1} max={50} value={count} onChange={(e) => setCount(Number(e.target.value))} /><Button onClick={add}><Plus size={15} />新增</Button></div><div className="group-list">{active.sort((a, b) => a.sortOrder - b.sortOrder).map((group) => <div className={`group-row ${project.activeGroupId === group.id ? "active" : ""}`} key={group.id}><button className="group-select" onClick={() => update((state) => ({ ...state, activeGroupId: group.id }))}><GripVertical size={14} /><span>{group.eutDescription?.trim() || group.name}</span><small>{group.rows.length} 列</small></button><details><summary><MoreHorizontal size={15} /></summary><div className="context-menu"><button onClick={() => rename(group)}>重新命名</button><button onClick={() => duplicate(group)}><Copy size={13} />複製</button><button onClick={() => move(group, -1)}>上移</button><button onClick={() => move(group, 1)}>下移</button><button className="danger" onClick={() => voidGroup(group)}><Trash2 size={13} />作廢</button></div></details></div>)}</div>{groups.some((g) => g.voidedAt) && <div className="void-summary"><Archive size={14} />已作廢 {groups.filter((g) => g.voidedAt).length} 組（保留稽核）</div>}
     {choosingCustomer && <div className="temp-customer-overlay" onKeyDown={(event) => { if (event.key === "Escape") setChoosingCustomer(false); }}><div className="temp-customer-dialog" role="dialog" aria-modal="true" aria-label="選擇客戶類型"><h2>選擇客戶類型</h2><p>建立第一筆 Test Run 前，請選擇測試資料表格。後續 Test Run 會沿用此設定。</p><div className="temp-customer-options" role="radiogroup" aria-label="客戶類型"><label><input autoFocus type="radio" name="first-run-customer" checked={customerChoice === "other"} onChange={() => setCustomerChoice("other")} />其它客戶</label><label><input type="radio" name="first-run-customer" checked={customerChoice === "advantech"} onChange={() => setCustomerChoice("advantech")} />研華</label></div><div className="temp-customer-actions"><Button className="button-ghost" onClick={() => setChoosingCustomer(false)}>取消</Button><Button onClick={() => { addWithCustomer(customerChoice); setChoosingCustomer(false); }}>建立 Test Run</Button></div></div></div>}
+    {choosingPointSetup && <div className="temp-customer-overlay" onKeyDown={(event) => { if (event.key === "Escape") setChoosingPointSetup(false); }}><div className="temp-customer-dialog" role="dialog" aria-modal="true" aria-label="沿用溫升點位與限制值"><h2>沿用 Test Run 1 的資料？</h2><p>是否將 Test Run 1 的溫升點位、類別與限制值帶入新增的 Test Run？PDF 通道、實測值及計算結果不會帶入。</p><div className="temp-customer-actions"><Button className="button-ghost" onClick={() => setChoosingPointSetup(false)}>取消</Button><Button className="button-ghost" onClick={() => { addWithCustomer(); setChoosingPointSetup(false); }}>不沿用</Button><Button autoFocus onClick={() => { addWithCustomer(undefined, true); setChoosingPointSetup(false); }}>沿用並新增</Button></div></div></div>}
   </aside>;
 }
 

@@ -3,8 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { saveProject } from "./data/project-store";
-import { newProject, type ProjectState } from "./domain/model";
-import { TEMPERATURE_ITEM_ID } from "./templates/temperature/calculations";
+import { newProject, uid, type ProjectState } from "./domain/model";
+import { createTemperatureData, TEMPERATURE_ITEM_ID } from "./templates/temperature/calculations";
 
 const storage = vi.hoisted(() => ({ project: null as ProjectState | null }));
 vi.mock("./data/project-store", () => ({
@@ -46,6 +46,8 @@ describe("Temperature Test Run creation", () => {
     expect(screen.getAllByText("原始 A / shift B")).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "新增" }));
     expect(screen.queryByRole("dialog", { name: "選擇客戶類型" })).toBeNull();
+    expect(screen.getByRole("dialog", { name: "沿用溫升點位與限制值" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "不沿用" }));
     await waitFor(() => expect(screen.getByText("Test Run 2")).toBeTruthy());
     expect(screen.getByText("Test Run 2 · Temperature measurements")).toBeTruthy();
     expect(screen.getAllByText("原始 A / shift B")).toHaveLength(2);
@@ -55,6 +57,41 @@ describe("Temperature Test Run creation", () => {
     expect(saved.temperatureSettings?.customer).toBe("advantech");
     expect(saved.groupsByTestItem[TEMPERATURE_ITEM_ID]).toHaveLength(2);
     expect(saved.groupsByTestItem[TEMPERATURE_ITEM_ID].map((group) => group.temperature?.conditions.length)).toEqual([2, 2]);
+  });
+
+  it("can carry Test Run 1 point names, kinds and limits into Test Run 2 without PDF data", async () => {
+    const project = storage.project!;
+    project.temperatureSettings = { customer: "advantech", tmaC: "35" };
+    const source = createTemperatureData("advantech");
+    source.points = [
+      { id: uid(), name: "Primary wire", kind: "component", channel: "CH0391", limitC: "105" },
+      { id: uid(), name: "Enclosure", kind: "accessible", channel: "CH0392", limitC: "See note" },
+    ];
+    source.conditions[0].actualAmbientC = "23.8";
+    source.conditions[0].measurements = { [source.points[0].id]: { rawC: "62.1" } };
+    project.groupsByTestItem[TEMPERATURE_ITEM_ID] = [{ id: uid(), name: "Test Run 1", sortOrder: 0, rows: [], temperature: source }];
+    project.activeGroupId = project.groupsByTestItem[TEMPERATURE_ITEM_ID][0].id;
+    render(<App />);
+    await screen.findByText("Test Run 1 · Temperature measurements");
+    fireEvent.click(screen.getByRole("button", { name: "新增" }));
+    expect(screen.getByRole("dialog", { name: "沿用溫升點位與限制值" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    expect(screen.queryByText("Test Run 2")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "新增" }));
+    fireEvent.click(screen.getByRole("button", { name: "沿用並新增" }));
+    await screen.findByText("Test Run 2 · Temperature measurements");
+    fireEvent.click(screen.getByRole("button", { name: "儲存" }));
+    await waitFor(() => expect(saveProject).toHaveBeenCalledOnce());
+    const saved = vi.mocked(saveProject).mock.calls[0][0];
+    const [first, second] = saved.groupsByTestItem[TEMPERATURE_ITEM_ID];
+    expect(second.temperature?.points.map(({ name, kind, limitC, channel }) => ({ name, kind, limitC, channel }))).toEqual([
+      { name: "Primary wire", kind: "component", limitC: "105", channel: "" },
+      { name: "Enclosure", kind: "accessible", limitC: "See note", channel: "" },
+    ]);
+    expect(second.temperature?.points[0].id).not.toBe(first.temperature?.points[0].id);
+    expect(second.temperature?.conditions).toHaveLength(2);
+    expect(second.temperature?.conditions.every((condition) => !condition.actualAmbientC && !condition.source && Object.keys(condition.measurements).length === 0)).toBe(true);
+    expect(first.temperature?.conditions[0].measurements[source.points[0].id].rawC).toBe("62.1");
   });
 
   it("uses the default other-customer table when the first choice is confirmed", async () => {

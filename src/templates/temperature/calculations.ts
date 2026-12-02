@@ -71,6 +71,14 @@ export function createTemperatureData(customer: TemperatureSettings["customer"] 
   ], conditions: Array.from({ length: customer === "advantech" ? 2 : 4 }, (_, index) => createTemperatureCondition(index + 1)), resultFormat: "default" };
 }
 
+export function createTemperatureDataWithPointSetup(source: TemperatureData, customer: TemperatureSettings["customer"] = "other"): TemperatureData {
+  const fresh = createTemperatureData(customer);
+  const points = source.points.filter((point) => point.kind !== "ambient").map((point) => ({
+    id: uid(), name: point.name, kind: point.kind, channel: "", limitC: point.limitC,
+  }));
+  return { ...fresh, points: points.length ? points : fresh.points };
+}
+
 export function duplicateTemperatureData(data: TemperatureData): TemperatureData {
   return {
     resultFormat: data.resultFormat ?? "default",
