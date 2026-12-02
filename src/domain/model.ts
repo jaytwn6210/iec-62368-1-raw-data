@@ -133,6 +133,14 @@ export interface MeasurementGroup {
   m44Type?: string;
   m44Attachments?: M44AttachmentReference[];
   m44Result?: M44Result;
+  y43ManufacturerModel?: string;
+  y43Samples?: Record<Y43SampleGroup, [string, string, string]>;
+  y43Before?: Y43PdfExtraction;
+  y43After?: Y43PdfExtraction;
+  g15ManufacturerModel?: string;
+  g15Samples?: { before: [string, string, string, string, string]; after: [string, string, string, string, string] };
+  g15Before?: G15PdfExtraction;
+  g15After?: G15PdfExtraction;
   atxFormula?: AtxFormulaData;
   rackMounting?: RackMountingData;
   fanManufacturer?: string;
@@ -210,6 +218,29 @@ export interface RackMountingData {
   resultE34?: RackMountingResult;
 }
 
+export type Y43SampleGroup = "beforeTensile" | "beforeElongation" | "afterTensile" | "afterElongation";
+
+export interface Y43PdfExtraction {
+  role: "before" | "after";
+  fileName: string;
+  byteLength: number;
+  sha256: string;
+  importedAt: string;
+  ruleVersion: string;
+  tensileStrengthMpa: [string, string, string];
+  elongationMm: [string, string, string];
+}
+
+export interface G15PdfExtraction {
+  role: "before" | "after";
+  fileName: string;
+  byteLength: number;
+  sha256: string;
+  importedAt: string;
+  ruleVersion: string;
+  tensileStrengthMpa: [string, string, string, string, string];
+}
+
 export interface M44AttachmentReference {
   id: string;
   role?: "dropped" | "reference";
@@ -249,6 +280,8 @@ export function duplicateMeasurementGroup(group: MeasurementGroup, name: string,
     sortOrder,
     m44Attachments: undefined,
     m44Result: undefined,
+    y43Before: undefined,
+    y43After: undefined,
     rows: group.rows.map((row) => ({ ...row, id: uid() })),
     powerSourceTables: group.powerSourceTables?.map((table) => ({
       ...table,

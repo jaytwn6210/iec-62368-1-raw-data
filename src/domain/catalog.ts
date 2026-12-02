@@ -52,18 +52,24 @@ export const TEST_CATALOG: TestItemDefinition[] = [
     ],
   },
   {
-    id: "family-tubing-compatibility", code: "Annex G.15", name: "Tubing and fittings compatibility test", chapter: "Annex G.15",
-    editions: ["2", "3", "4"], sharingMode: "edition_specific", groupLabel: "Test Run", templateStatus: "awaiting_design", isDemo: true,
+    id: "family-tubing-compatibility-e2", code: "Annex G.15.3.3", name: "Tubing and fittings compatibility test", chapter: "Annex G.15",
+    editions: ["2"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
     revisions: [
-      { edition: "2", clause: "Annex G.15.3.3", displayName: "Tubing and fittings compatibility test", tableVariant: "E2-E4", notes: "E2 與 E4 測試內容相同；E4 名稱不同" },
-      { edition: "3", clause: "Annex G.15.2.3", displayName: "Tubing and fittings compatibility test", tableVariant: "E3" },
-      { edition: "4", clause: "Annex G.15.2.3", displayName: "Tubing and fittings compatibility test (For self-contained LFC)", tableVariant: "E2-E4", notes: "E2 與 E4 測試內容相同；E4 名稱不同" },
+      { edition: "2", clause: "Annex G.15.3.3", displayName: "Tubing and fittings compatibility test", tableVariant: "G15-five-tensile", notes: "五筆資料與結果版面共用；正式條款對照待審核" },
+    ],
+  },
+  {
+    id: "family-tubing-compatibility", code: "Annex G.15.2.3", name: "Tubing and fittings compatibility test", chapter: "Annex G.15",
+    editions: ["3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
+    revisions: [
+      { edition: "3", clause: "Annex G.15.2.3", displayName: "Tubing and fittings compatibility test", tableVariant: "G15-five-tensile", notes: "五筆資料與結果版面共用；正式條款對照待審核" },
+      { edition: "4", clause: "Annex G.15.2.3", displayName: "Tubing and fittings compatibility test (For self-contained LFC)", tableVariant: "G15-five-tensile", notes: "五筆資料與結果版面共用；正式條款對照待審核" },
     ],
   },
   {
     id: "family-tubing-compatibility-modular-lfc", code: "Annex G.15.3.4", name: "Tubing and fittings compatibility test (For modular LFC)", chapter: "Annex G.15.3.4",
-    editions: ["4"], sharingMode: "edition_specific", groupLabel: "Test Run", templateStatus: "awaiting_design", isDemo: true,
-    revisions: [{ edition: "4", clause: "Annex G.15.3.4", displayName: "Tubing and fittings compatibility test (For modular LFC)", notes: "僅 E4 適用" }],
+    editions: ["4"], sharingMode: "edition_specific", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
+    revisions: [{ edition: "4", clause: "Annex G.15.3.4", displayName: "Tubing and fittings compatibility test (For modular LFC)", tableVariant: "G15-five-tensile", notes: "僅 E4 適用；沿用 G.15.3.3 示範版面與計算，Test Run 獨立保存，正式條款對照待審核" }],
   },
   {
     id: "family-ringing-signal-method-a-europe", code: "Annex H.2", name: "Criteria for telephone ringing signals - Method A Europe", chapter: "Annex H.2",
@@ -100,6 +106,11 @@ export const TEST_CATALOG: TestItemDefinition[] = [
     editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
     revisions: shared("", "ATX Formula", "來源未提供章節；固定五路輸出與示範計算，E2、E3、E4 完全相同").map((revision) => ({ ...revision, needsReview: true })),
   },
+  {
+    id: "family-y43-tensile-elongation", code: "Y.4.3", name: "Tensile strength and elongation tests", chapter: "Annex Y.4.3",
+    editions: ["3", "4"], sharingMode: "edition_specific", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
+    revisions: (["3", "4"] as Edition[]).map((edition) => ({ edition, clause: "Y.4.3", displayName: "Tensile strength and elongation tests", notes: "PDF 量測與 variation 公式及門檻已提供；報告匯出位置待提供" })),
+  },
 ];
 
 // 僅供舊專案讀取；不再提供於新案件的測項選單。
@@ -111,6 +122,11 @@ export const LEGACY_TEST_CATALOG: TestItemDefinition[] = [{
 
 export function getTestItemDefinition(familyId: string): TestItemDefinition | undefined {
   return [...TEST_CATALOG, ...LEGACY_TEST_CATALOG].find((item) => item.id === familyId);
+}
+
+// G.15.3.3 (E2) and G.15.2.3 (E3/E4) are two selectable clauses over one Test Run dataset.
+export function dataFamilyId(familyId: string): string {
+  return familyId === "family-tubing-compatibility-e2" ? "family-tubing-compatibility" : familyId;
 }
 
 export function getApplicableRevisions(item: TestItemDefinition, editions: Edition[]): TestItemRevisionDefinition[] {

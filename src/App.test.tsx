@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GroupSidebar, previewInputTestProject, previewRackMountingProject, selectTestItem } from "./App";
+import { App, GroupSidebar, previewInputTestProject, previewRackMountingProject, selectTestItem } from "./App";
 import { previewProject } from "./domain/model";
 import { getTestItemDefinition } from "./domain/catalog";
+import { deserializeProject, serializeProject } from "./data/project-store";
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); localStorage.clear(); });
 
 describe("B.2.5 verification preview", () => {
   it("opens the verification data page with Test Run 1 and eight rows on reload", () => {
@@ -55,6 +56,57 @@ describe("Annex Q.1 selection", () => {
   });
 });
 
+describe("Annex G.15 shared Test Runs", () => {
+  it("creates one empty Test Run 1 for either shared clause and keeps it when switching", () => {
+    const e2 = getTestItemDefinition("family-tubing-compatibility-e2")!;
+    const e34 = getTestItemDefinition("family-tubing-compatibility")!;
+    const first = selectTestItem(previewProject(), e2);
+    const run = first.groupsByTestItem["family-tubing-compatibility"][0];
+    expect(run.name).toBe("Test Run 1");
+    expect(run.rows).toEqual([]);
+    expect(first.activeGroupId).toBe(run.id);
+    const reopened = deserializeProject(serializeProject(first));
+    const switched = selectTestItem(reopened, e34);
+    expect(switched.groupsByTestItem["family-tubing-compatibility"]).toHaveLength(1);
+    expect(switched.activeGroupId).toBe(run.id);
+    expect(switched.groupsByTestItem["family-tubing-compatibility-e2"]).toBeUndefined();
+
+    const e34First = selectTestItem(previewProject(), e34);
+    expect(e34First.groupsByTestItem["family-tubing-compatibility"][0].name).toBe("Test Run 1");
+    expect(e34First.groupsByTestItem["family-tubing-compatibility"][0].rows).toEqual([]);
+  });
+
+  it("uses the same saved group when switching between E2 and E3/E4 clauses", () => {
+    const e2 = getTestItemDefinition("family-tubing-compatibility-e2")!;
+    const e34 = getTestItemDefinition("family-tubing-compatibility")!;
+    const run = { id: "g15-run", name: "Model A", sortOrder: 0, rows: [], g15ManufacturerModel: "Model A" };
+    const project = { ...previewProject(), selectedEditions: ["2", "3", "4"] as ("2" | "3" | "4")[],
+      selectedTestItemIds: [e2.id, e34.id], groupsByTestItem: { "family-tubing-compatibility": [run] } };
+    const selectedE2 = selectTestItem(project, e2);
+    const selectedE34 = selectTestItem(selectedE2, e34);
+    expect(selectedE2.activeGroupId).toBe(run.id);
+    expect(selectedE34.activeGroupId).toBe(run.id);
+    expect(selectedE34.groupsByTestItem["family-tubing-compatibility"]).toBe(selectedE2.groupsByTestItem["family-tubing-compatibility"]);
+    expect(selectedE34.groupsByTestItem["family-tubing-compatibility-e2"]).toBeUndefined();
+  });
+
+  it("creates a separate blank modular LFC Test Run and preserves both after reopening", () => {
+    const e2 = getTestItemDefinition("family-tubing-compatibility-e2")!;
+    const modular = getTestItemDefinition("family-tubing-compatibility-modular-lfc")!;
+    const shared = selectTestItem(previewProject(), e2);
+    const selected = selectTestItem(shared, modular);
+    const sharedRun = selected.groupsByTestItem["family-tubing-compatibility"][0];
+    const modularRun = selected.groupsByTestItem[modular.id][0];
+    expect(modularRun).toMatchObject({ name: "Test Run 1", rows: [] });
+    expect(modularRun.id).not.toBe(sharedRun.id);
+    expect(selected.activeGroupId).toBe(modularRun.id);
+    const reopened = deserializeProject(serializeProject(selected));
+    expect(reopened.groupsByTestItem[modular.id]).toEqual([modularRun]);
+    expect(reopened.groupsByTestItem["family-tubing-compatibility"]).toEqual([sharedRun]);
+    expect(selectTestItem(reopened, modular).groupsByTestItem[modular.id]).toHaveLength(1);
+  });
+});
+
 describe("Annex M.4.4 Test Run label", () => {
   it("uses Type in the sidebar and falls back to the Test Run name when Type is blank", () => {
     const project = previewProject();
@@ -91,5 +143,30 @@ describe("ATX Formula selection", () => {
     };
     const view = render(<GroupSidebar project={selected} activeItemId={item.id} groups={selected.groupsByTestItem[item.id]} update={vi.fn()} />);
     expect(view.getByRole("button", { name: /Test Run 1 · 180 W/ })).toBeTruthy();
+  });
+});
+
+describe("Y.4.3 test item selection", () => {
+  it("offers Y.4.3 for editions 3 and 4, and removes it when only edition 2 remains", async () => {
+    render(<App />);
+    await waitFor(() => expect(screen.getByRole("button", { name: /第 2 版/ })).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: /第 2 版/ }));
+    fireEvent.click(screen.getByRole("button", { name: /下一步：選擇測試項目/ }));
+    expect(screen.queryByText("Tensile strength and elongation tests")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "版本" }));
+    fireEvent.click(screen.getByRole("button", { name: /第 3 版/ }));
+    fireEvent.click(screen.getByRole("button", { name: /下一步：選擇測試項目/ }));
+    const item = screen.getByText("Tensile strength and elongation tests").closest("label");
+    expect(item?.textContent).toContain("E3");
+    fireEvent.click(item!.querySelector('input[type="checkbox"]')!);
+    fireEvent.click(screen.getByRole("button", { name: "版本" }));
+    fireEvent.click(screen.getByRole("button", { name: /第 3 版/ }));
+    fireEvent.click(screen.getByRole("button", { name: /下一步：選擇測試項目/ }));
+    expect(screen.queryByText("Tensile strength and elongation tests")).toBeNull();
+    expect(screen.getByRole("button", { name: /進入工作區/ }).hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "版本" }));
+    fireEvent.click(screen.getByRole("button", { name: /第 4 版/ }));
+    fireEvent.click(screen.getByRole("button", { name: /下一步：選擇測試項目/ }));
+    expect(screen.getByText("Tensile strength and elongation tests").closest("label")?.textContent).toContain("E4");
   });
 });

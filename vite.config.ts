@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [react()],
   cacheDir: ".vite",
   clearScreen: false,
-  server: { strictPort: true, port: 1420 },
+  server: { strictPort: true, port: 1420, watch: { ignored: ["**/src-tauri/target/**"] } },
   envPrefix: ["VITE_", "TAURI_ENV_"],
   build: { target: ["es2021", "chrome100", "safari13"] },
 });

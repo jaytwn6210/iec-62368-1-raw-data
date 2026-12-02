@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Y.4.3 計算結果表格預覽</title>
+  <style>
+    :root { font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif; color: #26332d; background: #f4f7f5; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    .topbar { display: flex; align-items: center; gap: 12px; min-height: 65px; padding: 13px 26px; background: #fff; border-bottom: 1px solid #d9e4dc; }
+    .mark { display: grid; place-items: center; width: 35px; height: 35px; border-radius: 8px; color: #fff; background: #17664c; font-size: 20px; }
+    .topbar strong, .topbar small { display: block; }
+    .topbar small { margin-top: 2px; color: #76857b; font-size: 11px; }
+    .edition { margin-left: auto; padding: 6px 9px; border-radius: 5px; background: #e7f3eb; color: #276c4e; font-size: 12px; font-weight: 700; }
+    .layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: calc(100vh - 65px); }
+    aside { padding: 22px 14px; background: #fff; border-right: 1px solid #d9e4dc; }
+    .side-title { padding: 0 10px 15px; color: #708176; font-size: 12px; font-weight: 700; }
+    .side-item { display: block; width: 100%; padding: 12px 10px; text-align: left; border: 1px solid #cce1d4; border-radius: 7px; background: #edf7f0; color: #166447; text-decoration: none; font-weight: 700; }
+    .side-item span, .side-item small { display: block; }
+    .side-item small { overflow-wrap: anywhere; margin-top: 5px; font-weight: 400; font-size: 11px; }
+    .run-list { display: grid; gap: 8px; }
+    .add-run { width: 100%; margin-top: 12px; padding: 10px; border: 1px solid #17664c; border-radius: 7px; background: #fff; color: #17664c; cursor: pointer; font-weight: 700; }
+    main { max-width: 1240px; width: 100%; margin: 0 auto; padding: 30px; }
+    .breadcrumb { color: #78877b; font-size: 12px; }
+    h1 { margin: 8px 0 18px; font-size: 27px; }
+    .tabs { display: flex; gap: 7px; border-bottom: 1px solid #d4dfd7; margin-bottom: 22px; }
+    .tabs a, .tabs span { padding: 11px 16px; color: #748176; font-size: 13px; text-decoration: none; }
+    .tabs .active { color: #17664c; border-bottom: 3px solid #17664c; font-weight: 700; }
+    .card { margin-bottom: 18px; padding: 20px; border: 1px solid #d9e4dc; border-radius: 9px; background: #fff; }
+    .card h2 { margin: 0 0 5px; font-size: 18px; }
+    .card > p { margin: 0 0 18px; color: #78877b; font-size: 12px; }
+    .table-scroll { overflow-x: auto; padding: 1px; }
+    /* 10858 twips total in the supplied DOCX: eight nearly equal columns. */
+    .annex-y-table { width: 724px; min-width: 724px; max-width: 724px; table-layout: fixed; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 10pt; font-weight: 400; line-height: 1.08; color: #000; background: #fff; }
+    .annex-y-table col { width: 90.5px; }
+    .annex-y-table th, .annex-y-table td { border: 1px solid #000; padding: 3px 5px; text-align: center; vertical-align: top; overflow-wrap: anywhere; font-weight: 400; }
+    .annex-y-table th { background: #d9d9d9; }
+    .annex-y-table .first-header { height: 86px; }
+    .annex-y-table .second-header { height: 72px; }
+    .annex-y-table .data-row { height: 24px; }
+    .annex-y-table .merged-value { vertical-align: top; }
+    .note { margin: 14px 0 0; color: #6c7b70; font-size: 12px; line-height: 1.5; }
+    .result-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .example-button { padding: 7px 10px; border: 1px solid #a9cbb3; border-radius: 6px; background: #eef7f0; color: #17664c; cursor: pointer; font-size: 12px; white-space: nowrap; }
+    .example-actions { display: flex; gap: 7px; }
+    .annex-y-table td.variation-fail { background: #fbd5d5; color: #991b1b; font-weight: 700; vertical-align: middle; }
+    .variation-fail strong { display: block; margin-top: 4px; font-size: 12px; }
+    @media (max-width: 700px) { .layout { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid #d9e4dc; padding: 12px; } .side-title { display: none; } main { padding: 18px 12px; } }
+  </style>
+</head>
+<body>
+  <div class="topbar"><span class="mark">◇</span><div><strong>IEC 62368-1 測試資料</strong><small>Y.4.3 版面預覽</small></div><span class="edition">E3 / E4</span></div>
+  <div class="layout">
+    <aside><div class="side-title">TEST RUN</div><div class="run-list" id="run-list"><a class="side-item" href="#result-run-1"><span>Test Run 1</span><small>Y.4.3 Tensile strength and elongation tests</small></a></div><button class="add-run" id="add-run" type="button">＋ 新增 Test Run（預覽）</button></aside>
+    <main>
+      <div class="breadcrumb">測試項目 › Annex Y</div>
+      <h1>Y.4.3 Tensile strength and elongation tests</h1>
+      <div class="tabs"><a href="y43-test-data.html">測試資料</a><span class="active">計算結果</span><span>各版本判定</span><span>修改歷程</span></div>
+      <section class="card">
+        <div class="result-heading"><h2>計算結果表格</h2><div class="example-actions"><button class="example-button" id="show-example" type="button" aria-pressed="false">顯示附件數值範例</button><button class="example-button" id="show-fail" type="button" aria-pressed="false">顯示 FAIL 範例</button></div></div>
+        <p>每個 Test Run 的資料接續在同一張表格下方。</p>
+        <div class="table-scroll">
+          <table class="annex-y-table" id="result-table" aria-label="Y.4.3 計算結果">
+            <colgroup><col><col><col><col><col><col><col><col></colgroup>
+            <tbody id="result-run-1" aria-label="Test Run 1">
+              <tr class="first-header">
+                <th scope="col">Manufacturer<br>/ Model</th>
+                <th scope="col">Sample No.</th>
+                <th scope="col">Measured<br>tensile<br>strength<br>before aged<br>(MPa)</th>
+                <th scope="col">Average<br>tensile<br>strength<br>before aged<br>(MPa)</th>
+                <th scope="col">Sample No.</th>
+                <th scope="col">Measured<br>tensile<br>strength after<br>aged<br>(MPa)</th>
+                <th scope="col">Average<br>tensile<br>strength after<br>aged<br>(MPa)</th>
+                <th scope="col">The tensile<br>strength<br>variation (%)</th>
+              </tr>
+              <tr class="data-row"><td class="merged-value" rowspan="7"></td><td></td><td></td><td class="merged-value" rowspan="3"></td><td></td><td></td><td class="merged-value" rowspan="3"></td><td class="merged-value" rowspan="3"></td></tr>
+              <tr class="data-row"><td></td><td></td><td></td><td></td></tr>
+              <tr class="data-row"><td></td><td></td><td></td><td></td></tr>
+              <tr class="second-header">
+                <th scope="col">Sample No.</th>
+                <th scope="col">Measured<br>elongation<br>before aged<br>(mm)</th>
+                <th scope="col">Average<br>elongation<br>before aged<br>(mm)</th>
+                <th scope="col">Sample No.</th>
+                <th scope="col">Measured<br>elongation<br>after aged<br>(mm)</th>
+                <th scope="col">Average<br>elongation<br>after aged<br>(mm)</th>
+                <th scope="col">The<br>elongation<br>variation (%)</th>
+              </tr>
+              <tr class="data-row"><td></td><td></td><td class="merged-value" rowspan="3"></td><td></td><td></td><td class="merged-value" rowspan="3"></td><td class="merged-value" rowspan="3"></td></tr>
+              <tr class="data-row"><td></td><td></td><td></td><td></td></tr>
+              <tr class="data-row"><td></td><td></td><td></td><td></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">Variation = After 平均值 ÷ Before 平均值 × 100，顯示整數並捨去小數；應力低於 75%、延伸量低於 60% 時顯示紅底 FAIL。HTML 按鈕僅示範已提供附件與門檻情境，不保存資料。</p>
+      </section>
+    </main>
+  </div>
+  <script>
+    const resultTable = document.getElementById("result-table");
+    const runList = document.getElementById("run-list");
+    const emptyRunRows = resultTable.tBodies[0].cloneNode(true);
+    const examples = {
+      attachment: { beforeTensile: ["6.40", "6.40", "6.74"], beforeTensileAverage: "6.52", afterTensile: ["7.27", "7.00", "7.14"], afterTensileAverage: "7.14", beforeElongation: ["391", "385", "401"], beforeElongationAverage: "393", afterElongation: ["373", "369", "370"], afterElongationAverage: "371" },
+      fail: { beforeTensile: ["10.00", "10.00", "10.00"], beforeTensileAverage: "10.00", afterTensile: ["7.40", "7.40", "7.40"], afterTensileAverage: "7.40", beforeElongation: ["100", "100", "100"], beforeElongationAverage: "100", afterElongation: ["59", "59", "59"], afterElongationAverage: "59" }
+    };
+    const parseDecimal = value => { const [whole, fraction = ""] = value.split("."); const denominator = 10n ** BigInt(fraction.length); return { numerator: BigInt(whole) * denominator + BigInt(fraction || "0"), denominator }; };
+    function renderVariation(rows, row, cellIndex, before, after, limit) {
+      const cell = rows[row].cells[cellIndex];
+      cell.classList.remove("variation-fail");
+      cell.textContent = "";
+      if (!before || !after) return;
+      const b = parseDecimal(before), a = parseDecimal(after);
+      const numerator = a.numerator * b.denominator * 100n;
+      const denominator = a.denominator * b.numerator;
+      if (!denominator) return;
+      const percent = (numerator / denominator).toString();
+      cell.textContent = percent;
+      if (numerator < BigInt(limit) * denominator) {
+        cell.classList.add("variation-fail");
+        const label = document.createElement("strong"); label.textContent = "FAIL"; cell.append(label);
+      }
+    }
+    let exampleMode = "";
+    function renderExample(mode) {
+      exampleMode = mode;
+      document.getElementById("show-example").setAttribute("aria-pressed", String(mode === "attachment"));
+      document.getElementById("show-fail").setAttribute("aria-pressed", String(mode === "fail"));
+      const data = examples[mode];
+      const rows = resultTable.tBodies[0].rows;
+      const put = (row, cell, value) => { rows[row].cells[cell].textContent = value || ""; };
+      for (let index = 0; index < 3; index++) {
+        put(index + 1, index ? 1 : 2, data?.beforeTensile[index]);
+        put(index + 1, index ? 3 : 5, data?.afterTensile[index]);
+        put(index + 5, 1, data?.beforeElongation[index]);
+        put(index + 5, index ? 3 : 4, data?.afterElongation[index]);
+      }
+      put(1, 3, data?.beforeTensileAverage); put(1, 6, data?.afterTensileAverage);
+      put(5, 2, data?.beforeElongationAverage); put(5, 5, data?.afterElongationAverage);
+      renderVariation(rows, 1, 7, data?.beforeTensileAverage, data?.afterTensileAverage, 75);
+      renderVariation(rows, 5, 6, data?.beforeElongationAverage, data?.afterElongationAverage, 60);
+    }
+    document.getElementById("show-example").addEventListener("click", () => renderExample(exampleMode === "attachment" ? "" : "attachment"));
+    document.getElementById("show-fail").addEventListener("click", () => renderExample(exampleMode === "fail" ? "" : "fail"));
+    let runCount = 1;
+    document.getElementById("add-run").addEventListener("click", () => {
+      runCount += 1;
+      const name = `Test Run ${runCount}`;
+      const runRows = emptyRunRows.cloneNode(true);
+      runRows.id = `result-run-${runCount}`;
+      runRows.setAttribute("aria-label", name);
+      resultTable.append(runRows);
+      const link = document.createElement("a");
+      link.className = "side-item";
+      link.href = `#${runRows.id}`;
+      const label = document.createElement("span"); label.textContent = name;
+      const detail = document.createElement("small"); detail.textContent = "Y.4.3 Tensile strength and elongation tests";
+      link.append(label, detail);
+      runList.append(link);
+    });
+  </script>
+</body>
+</html>

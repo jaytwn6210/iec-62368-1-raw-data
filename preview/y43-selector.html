@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Y.4.3 選擇測試項目預覽</title>
+  <style>
+    :root { font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif; color: #26332d; background: #f5f7f5; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header { display: flex; align-items: center; gap: 12px; padding: 17px 32px; background: #fff; border-bottom: 1px solid #dbe4de; }
+    .mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; background: #17654c; color: white; font-size: 19px; }
+    header strong { font-size: 15px; }
+    header small { display: block; color: #718078; margin-top: 2px; }
+    main { max-width: 1040px; margin: 42px auto; padding: 0 20px; }
+    .eyebrow { color: #27785e; font-size: 12px; font-weight: 700; letter-spacing: .08em; }
+    h1 { margin: 8px 0; font-size: 28px; }
+    p { color: #6b7870; margin: 0; }
+    .card { margin-top: 24px; background: white; border: 1px solid #dbe4de; border-radius: 14px; box-shadow: 0 10px 32px #213d2910; overflow: hidden; }
+    .edition-panel { padding: 22px 24px; border-bottom: 1px solid #e7ede8; }
+    .edition-panel strong { display: block; margin-bottom: 12px; }
+    .edition-options { display: flex; flex-wrap: wrap; gap: 10px; }
+    .edition-options label { cursor: pointer; padding: 9px 14px; border: 1px solid #cbd8cf; border-radius: 8px; background: #fff; }
+    .edition-options label:has(input:checked) { border-color: #258064; background: #e9f6ef; color: #145b43; }
+    .edition-options input { accent-color: #17654c; margin-right: 6px; }
+    .filters { display: flex; align-items: center; gap: 16px; padding: 20px 24px; border-bottom: 1px solid #e7ede8; }
+    .filters input[type=search] { flex: 1; min-width: 120px; padding: 11px 13px; border: 1px solid #cbd8cf; border-radius: 7px; font: inherit; }
+    .filters label { white-space: nowrap; font-size: 14px; }
+    .catalog { min-height: 180px; padding: 4px 24px 20px; }
+    .chapter { margin: 22px 0 8px; color: #567264; font-size: 13px; font-weight: 700; }
+    .row { display: grid; grid-template-columns: 24px 110px 1fr auto; gap: 14px; align-items: center; padding: 15px 12px; border: 1px solid #e4ebe5; border-radius: 8px; margin: 7px 0; cursor: pointer; }
+    .row:hover { background: #f6faf7; }
+    .row input { accent-color: #17654c; }
+    .code { font-weight: 700; color: #22634d; }
+    .name { font-weight: 600; }
+    .name small { display: block; color: #7a887e; font-weight: 400; margin-top: 4px; }
+    .badges { display: flex; gap: 5px; }
+    .badge { padding: 4px 7px; border-radius: 5px; background: #eaf4ee; color: #2a7256; font-size: 12px; font-weight: 700; }
+    .empty { padding: 36px 12px; color: #78857b; }
+    .note { padding: 16px 24px; background: #f4f8f5; color: #5d7264; font-size: 13px; }
+    @media (max-width: 700px) { .filters { flex-wrap: wrap; } .filters input[type=search] { width: 100%; flex-basis: 100%; } .row { grid-template-columns: 20px 75px 1fr; gap: 8px; } .badges { grid-column: 3; } }
+  </style>
+</head>
+<body>
+  <header><span class="mark">◇</span><div><strong>IEC 62368-1 測試資料</strong><small>Y.4.3 選擇測試項目預覽</small></div></header>
+  <main>
+    <div class="eyebrow">建立案件 · 步驟 2 / 2</div>
+    <h1>選擇測試項目</h1>
+    <p>切換適用版本，查看 Y.4.3 的顯示條件。</p>
+    <div class="card">
+      <div class="edition-panel"><strong>適用 IEC 版本</strong><div class="edition-options">
+        <label><input type="checkbox" name="edition" value="2">第 2 版</label>
+        <label><input type="checkbox" name="edition" value="3" checked>第 3 版</label>
+        <label><input type="checkbox" name="edition" value="4" checked>第 4 版</label>
+      </div></div>
+      <div class="filters"><input id="search" type="search" placeholder="搜尋條款、測試名稱或章節"><label><input id="differences" type="checkbox"> 只顯示版本差異</label></div>
+      <div id="catalog" class="catalog"></div>
+      <div class="note">此預覽僅展示測項選擇與版本篩選；Y.4.3 的表格、公式與判定尚待設計。</div>
+    </div>
+  </main>
+  <script>
+    const items = [
+      { id: "family-plug-torque", code: "4.7", name: "Plug torque（插頭扭力）", chapter: "4 一般要求", editions: ["2", "3", "4"] },
+      { id: "family-temperature-rise", code: "5.4.1.4", name: "Temperature rise（溫升）", chapter: "5 電氣傷害", editions: ["2", "3", "4"] },
+      { id: "family-y43-tensile-elongation", code: "Y.4.3", name: "Tensile strength and elongation tests", chapter: "Annex Y", editions: ["3", "4"] }
+    ];
+    const selected = new Set();
+    const catalog = document.getElementById("catalog");
+    function render() {
+      const editions = [...document.querySelectorAll('input[name="edition"]:checked')].map(input => input.value);
+      const query = document.getElementById("search").value.trim().toLowerCase();
+      const differences = document.getElementById("differences").checked;
+      for (const id of [...selected]) {
+        const item = items.find(candidate => candidate.id === id);
+        if (!item || !item.editions.some(edition => editions.includes(edition))) selected.delete(id);
+      }
+      const available = items.filter(item => item.editions.some(edition => editions.includes(edition)))
+        .filter(item => !differences || item.editions.length !== editions.length)
+        .filter(item => `${item.code} ${item.name} ${item.chapter}`.toLowerCase().includes(query));
+      catalog.replaceChildren();
+      if (!available.length) {
+        const empty = document.createElement("p"); empty.className = "empty"; empty.textContent = "沒有符合目前版本與搜尋條件的測試項目。"; catalog.append(empty); return;
+      }
+      for (const chapter of [...new Set(available.map(item => item.chapter))]) {
+        const heading = document.createElement("div"); heading.className = "chapter"; heading.textContent = chapter; catalog.append(heading);
+        for (const item of available.filter(candidate => candidate.chapter === chapter)) {
+          const row = document.createElement("label"); row.className = "row";
+          const checkbox = document.createElement("input"); checkbox.type = "checkbox"; checkbox.checked = selected.has(item.id);
+          checkbox.addEventListener("change", () => checkbox.checked ? selected.add(item.id) : selected.delete(item.id));
+          const code = document.createElement("span"); code.className = "code"; code.textContent = item.code;
+          const name = document.createElement("span"); name.className = "name"; name.textContent = item.name;
+          const status = document.createElement("small"); status.textContent = "模板待設計"; name.append(status);
+          const badges = document.createElement("span"); badges.className = "badges";
+          for (const edition of item.editions.filter(value => editions.includes(value))) {
+            const badge = document.createElement("span"); badge.className = "badge"; badge.textContent = `E${edition}`; badges.append(badge);
+          }
+          row.append(checkbox, code, name, badges); catalog.append(row);
+        }
+      }
+    }
+    document.querySelectorAll('input[name="edition"]').forEach(input => input.addEventListener("change", render));
+    document.getElementById("search").addEventListener("input", render);
+    document.getElementById("differences").addEventListener("change", render);
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Y.4.3 測試資料頁面預覽</title>
+  <style>
+    :root { font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif; color: #26332d; background: #f4f7f5; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    button, input { font: inherit; }
+    .topbar { display: flex; align-items: center; gap: 12px; min-height: 65px; padding: 13px 26px; background: #fff; border-bottom: 1px solid #d9e4dc; }
+    .mark { display: grid; place-items: center; width: 35px; height: 35px; border-radius: 8px; color: #fff; background: #17664c; font-size: 20px; }
+    .topbar strong, .topbar small { display: block; }
+    .topbar small { margin-top: 2px; color: #76857b; font-size: 11px; }
+    .edition { margin-left: auto; padding: 6px 9px; border-radius: 5px; background: #e7f3eb; color: #276c4e; font-size: 12px; font-weight: 700; }
+    .layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: calc(100vh - 65px); }
+    aside { padding: 22px 14px; background: #fff; border-right: 1px solid #d9e4dc; }
+    .side-title { padding: 0 10px 15px; color: #708176; font-size: 12px; font-weight: 700; }
+    .side-item { width: 100%; padding: 12px 10px; text-align: left; border: 1px solid #cce1d4; border-radius: 7px; background: #edf7f0; color: #166447; font-weight: 700; }
+    .side-item span, .side-item small { display: block; }
+    .side-item small { overflow-wrap: anywhere; margin-top: 5px; font-weight: 400; font-size: 11px; }
+    main { max-width: 1240px; width: 100%; margin: 0 auto; padding: 30px; }
+    .breadcrumb { color: #78877b; font-size: 12px; }
+    h1 { margin: 8px 0 18px; font-size: 27px; }
+    .tabs { display: flex; gap: 7px; border-bottom: 1px solid #d4dfd7; margin-bottom: 22px; }
+    .tabs span, .tabs a { padding: 11px 16px; color: #748176; font-size: 13px; text-decoration: none; }
+    .tabs .active { color: #17664c; border-bottom: 3px solid #17664c; font-weight: 700; }
+    .heading { margin: 0 0 18px; }
+    .heading h2 { margin: 0; font-size: 18px; }
+    .heading p { margin: 5px 0 0; color: #78877b; font-size: 12px; }
+    .card { margin: 0 0 18px; padding: 20px; border: 1px solid #d9e4dc; border-radius: 9px; background: #fff; }
+    .card h3 { margin: 0 0 17px; font-size: 15px; }
+    .meta label { display: block; max-width: 420px; }
+    label > span { display: block; margin-bottom: 7px; color: #61766a; font-size: 12px; font-weight: 700; }
+    input[type=text] { width: 100%; min-height: 38px; padding: 8px 10px; border: 1px solid #bfcfc3; border-radius: 6px; background: #fff; color: #26332d; }
+    input[type=text]:focus { outline: 2px solid #73b392; outline-offset: 1px; }
+    input[readonly] { background: #f1f5f2; color: #6d7c71; }
+    .field-note { display: block; margin-top: 7px; color: #7a897e; font-size: 11px; }
+    .groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .group { min-width: 0; }
+    .group-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .group-head h3 { line-height: 1.45; }
+    .source-note { margin: -8px 0 14px; color: #77887b; font-size: 11px; }
+    .phase { flex: none; padding: 4px 7px; border-radius: 5px; background: #e9f5ed; color: #267454; font-size: 11px; }
+    .measure-grid { display: grid; grid-template-columns: minmax(88px, .8fr) minmax(170px, 1.8fr); gap: 10px 14px; }
+    .measure-grid label { min-width: 0; }
+    .measure-grid .column-label { color: #697b6d; font-size: 11px; font-weight: 700; }
+    .average { margin-top: 16px; padding-top: 16px; border-top: 1px solid #e3ebe5; }
+    .average output { display: block; width: 100%; min-height: 38px; padding: 9px 10px; border: 1px solid #c9d8ce; border-radius: 6px; background: #f1f5f2; color: #576e5c; }
+    .import-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .dropbox { display: grid; align-content: center; justify-items: start; gap: 10px; min-height: 135px; padding: 18px; border: 1px dashed #94b9a3; border-radius: 8px; background: #f7faf8; }
+    .dropbox strong { color: #276e50; }
+    .dropbox p { margin: 0; color: #728277; font-size: 12px; }
+    .dropbox button { padding: 8px 12px; border: 0; border-radius: 6px; background: #17664c; color: white; cursor: pointer; }
+    .dropbox small { min-height: 15px; color: #667e6c; overflow-wrap: anywhere; }
+    .notice { margin: 0; color: #6c7b70; font-size: 12px; line-height: 1.5; }
+    /* Match the compact desktop data editor: before on the left, after on the right. */
+    main { padding: 14px 24px; }
+    h1 { margin: 4px 0 8px; font-size: 23px; }
+    .tabs { margin-bottom: 9px; }
+    .tabs span, .tabs a { padding: 8px 13px; }
+    .heading { margin-bottom: 8px; }
+    .heading h2 { font-size: 16px; }
+    .heading p { margin-top: 2px; }
+    .heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .example-button { flex: none; padding: 6px 9px; border: 1px solid #a9cbb3; border-radius: 6px; background: #eef7f0; color: #17664c; cursor: pointer; font-size: 12px; }
+    .card { margin-bottom: 9px; padding: 9px 11px; }
+    .meta label { display: flex; align-items: center; gap: 11px; max-width: 650px; }
+    .meta label > span { flex: none; margin: 0; }
+    .meta input { min-height: 29px; padding: 4px 8px; }
+    .field-note { margin: 0; }
+    .groups { gap: 9px 13px; }
+    .group-head h3 { margin: 0 0 5px; font-size: 14px; line-height: 1.2; }
+    .phase { padding: 2px 5px; font-size: 10px; }
+    .source-note { display: none; }
+    .measure-grid { grid-template-columns: minmax(105px, .9fr) minmax(150px, 1.4fr); gap: 4px 7px; }
+    .measure-grid .column-label { min-height: 26px; font-size: 11px; line-height: 1.15; }
+    .measure-grid input { min-height: 29px; padding: 4px 8px; }
+    .measure-grid input.sample-input.is-empty { border-color: #d4b86b; background: #fff3c9; }
+    .measure-grid input.sample-input.is-filled { background: #fff; }
+    .average { display: flex; align-items: center; gap: 8px; margin-top: 7px; padding-top: 6px; font-size: 12px; }
+    .average output { display: inline; width: auto; min-height: 0; padding: 0; border: 0; background: transparent; font-size: 14px; font-weight: 700; }
+    .import-grid { gap: 12px; }
+    .dropbox { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; align-content: center; justify-items: stretch; gap: 8px; min-height: 54px; padding: 7px 10px; }
+    .dropbox p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dropbox button { padding: 6px 9px; white-space: nowrap; }
+    .dropbox small { grid-column: 1 / -1; min-height: 0; }
+    .notice { font-size: 11px; }
+    @media (max-height: 800px) and (min-width: 1001px) { .groups { max-height: calc(100vh - 365px); overflow-y: auto; } }
+    @media (max-width: 1000px) { .groups { grid-template-columns: 1fr; } }
+    @media (max-width: 700px) { .layout { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid #d9e4dc; padding: 12px; } .side-title { display: none; } main { padding: 18px 12px; } .import-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="topbar"><span class="mark">◇</span><div><strong>IEC 62368-1 測試資料</strong><small>Y.4.3 版面預覽</small></div><span class="edition">E3 / E4</span></div>
+  <div class="layout">
+    <aside><div class="side-title">TEST RUN</div><button class="side-item" type="button"><span id="run-name">Test Run 1</span><small>Y.4.3 Tensile strength and elongation tests</small></button></aside>
+    <main>
+      <div class="breadcrumb">測試項目 › Annex Y</div>
+      <h1>Y.4.3 Tensile strength and elongation tests</h1>
+      <div class="tabs"><span class="active">測試資料</span><a href="y43-results.html">計算結果</a><span>各版本判定</span><span>修改歷程</span></div>
+      <div class="heading"><div><h2 id="run-heading">Test Run 1</h2><p>請輸入樣品編號；PDF 表格編號 1～3 依序對應三個唯讀量測欄位。</p></div><button class="example-button" id="show-example" type="button" aria-pressed="false">顯示附件數值範例</button></div>
+      <section class="card meta"><label><span>Manufacturer / Model</span><input id="manufacturer-model" type="text" data-auto autocomplete="off" placeholder="請輸入 Manufacturer / Model"><small class="field-note">輸入後同步作為 Test Run 名稱。</small></label></section>
+      <div class="groups" id="groups"></div>
+      <section class="card"><h3>PDF 資料匯入</h3><div class="import-grid">
+        <div class="dropbox"><strong>Before aged</strong><p>最大荷重點應力 MPa → tensile strength；最大荷重點位移 mm → elongation</p><button type="button" data-pick="before">選擇 PDF</button><input type="file" accept="application/pdf,.pdf" data-file="before" hidden><small data-file-name="before">尚未選擇檔案</small></div>
+        <div class="dropbox"><strong>After aged</strong><p>最大荷重點應力 MPa → tensile strength；最大荷重點位移 mm → elongation</p><button type="button" data-pick="after">選擇 PDF</button><input type="file" accept="application/pdf,.pdf" data-file="after" hidden><small data-file-name="after">尚未選擇檔案</small></div>
+      </div></section>
+      <p class="notice">HTML 預覽只顯示 PDF 檔名，不讀取或保存檔案。「附件數值範例」僅示範已提供的兩份 PDF：應力三筆先無條件進位至小數第 2 位，延伸量三筆先進位至整數；平均值由三筆已處理值計算，再依相同位數無條件進位。</p>
+    </main>
+  </div>
+  <script>
+    const definitions = [
+      { title: "Measured tensile strength before aged (MPa)", average: "Average tensile strength before aged (MPa)", phase: "Before aged", source: "最大荷重點應力 MPa", places: 2, example: ["6.400", "6.400", "6.733"] },
+      { title: "Measured tensile strength after aged (MPa)", average: "Average tensile strength after aged (MPa)", phase: "After aged", source: "最大荷重點應力 MPa", places: 2, example: ["7.267", "7.000", "7.133"] },
+      { title: "Measured elongation before aged (mm)", average: "Average elongation before aged (mm)", phase: "Before aged", source: "最大荷重點位移 mm", places: 0, example: ["390.985", "384.775", "400.983"] },
+      { title: "Measured elongation after aged (mm)", average: "Average elongation after aged (mm)", phase: "After aged", source: "最大荷重點位移 mm", places: 0, example: ["372.423", "368.159", "369.635"] }
+    ];
+    const groups = document.getElementById("groups");
+    const exampleViews = [];
+    for (const definition of definitions) {
+      const card = document.createElement("section"); card.className = "card group";
+      const head = document.createElement("div"); head.className = "group-head";
+      const title = document.createElement("h3"); title.textContent = definition.title;
+      const phase = document.createElement("span"); phase.className = "phase"; phase.textContent = definition.phase;
+      head.append(title, phase); card.append(head);
+      const sourceNote = document.createElement("p"); sourceNote.className = "source-note"; sourceNote.textContent = `PDF 來源欄位：${definition.source}（編號 1～3）`; card.append(sourceNote);
+      const grid = document.createElement("div"); grid.className = "measure-grid";
+      const measuredFields = [];
+      for (const labelText of ["Sample No.", definition.title]) {
+        const label = document.createElement("span"); label.className = "column-label"; label.textContent = labelText; grid.append(label);
+      }
+      for (let index = 1; index <= 3; index++) {
+        const sample = document.createElement("label");
+        const sampleInput = document.createElement("input"); sampleInput.type = "text"; sampleInput.className = "sample-input is-empty"; sampleInput.setAttribute("aria-label", `${definition.title} Sample No. ${index}`); sampleInput.placeholder = `Sample ${index}`; sampleInput.dataset.auto = ""; sampleInput.addEventListener("input", () => { sampleInput.classList.toggle("is-empty", !sampleInput.value.trim()); sampleInput.classList.toggle("is-filled", Boolean(sampleInput.value.trim())); }); sample.append(sampleInput);
+        const measured = document.createElement("label");
+        const measuredInput = document.createElement("input"); measuredInput.type = "text"; measuredInput.setAttribute("aria-label", `${definition.title} ${index}`); measuredInput.placeholder = "PDF 匯入後顯示"; measuredInput.readOnly = true; measuredFields.push(measuredInput); measured.append(measuredInput);
+        grid.append(sample, measured);
+      }
+      card.append(grid);
+      const average = document.createElement("div"); average.className = "average";
+      const averageLabel = document.createElement("span"); averageLabel.textContent = definition.average;
+      const output = document.createElement("output"); output.textContent = "—"; output.setAttribute("aria-label", definition.average);
+      average.append(averageLabel, output); card.append(average); groups.append(card);
+      exampleViews.push({ definition, measuredFields, output });
+    }
+
+    function ceilingDisplay(numerator, denominator, places) {
+      const scale = 10n ** BigInt(places);
+      const roundedUp = (numerator * scale + denominator - 1n) / denominator;
+      return places ? `${roundedUp / scale}.${String(roundedUp % scale).padStart(places, "0")}` : roundedUp.toString();
+    }
+    function decimalFraction(value) {
+      const [whole, fraction = ""] = value.split(".");
+      const scale = 10n ** BigInt(fraction.length);
+      return [BigInt(whole) * scale + BigInt(fraction || "0"), scale];
+    }
+    function processedAverage(values, places) {
+      const processed = values.map(value => { const [n, d] = decimalFraction(value); return ceilingDisplay(n, d, places); });
+      const scale = 10n ** BigInt(places);
+      const sum = processed.reduce((total, value) => total + decimalFraction(value)[0] * (scale / decimalFraction(value)[1]), 0n);
+      return { processed, average: ceilingDisplay(sum, 3n * scale, places) };
+    }
+    const exampleButton = document.getElementById("show-example");
+    exampleButton.addEventListener("click", () => {
+      const show = exampleButton.getAttribute("aria-pressed") !== "true";
+      exampleButton.setAttribute("aria-pressed", String(show));
+      exampleButton.textContent = show ? "隱藏附件數值範例" : "顯示附件數值範例";
+      for (const { definition, measuredFields, output } of exampleViews) {
+        const result = show ? processedAverage(definition.example, definition.places) : null;
+        measuredFields.forEach((field, index) => { field.value = result?.processed[index] ?? ""; field.title = show ? `原始擷取值：${definition.example[index]}` : ""; });
+        output.textContent = result?.average ?? "—";
+      }
+    });
+
+    const manufacturer = document.getElementById("manufacturer-model");
+    manufacturer.addEventListener("input", () => {
+      const name = manufacturer.value.trim() || "Test Run 1";
+      document.getElementById("run-name").textContent = name;
+      document.getElementById("run-heading").textContent = name;
+    });
+    for (const button of document.querySelectorAll("[data-pick]")) button.addEventListener("click", () => document.querySelector(`[data-file="${button.dataset.pick}"]`).click());
+    for (const input of document.querySelectorAll("[data-file]")) input.addEventListener("change", () => {
+      const file = input.files[0];
+      document.querySelector(`[data-file-name="${input.dataset.file}"]`).textContent = file ? /\.pdf$/i.test(file.name) ? file.name : "請選擇 PDF 檔案" : "尚未選擇檔案";
+      if (file && !/\.pdf$/i.test(file.name)) input.value = "";
+    });
+
+    const AUTO_ADVANCE_MS = 1000;
+    let timer;
+    let composing = false;
+    function nextField(current) {
+      const fields = [...document.querySelectorAll("input[data-auto]:not([readonly]):not([disabled])")].filter(field => field.offsetParent !== null);
+      return fields[fields.indexOf(current) + 1];
+    }
+    for (const input of document.querySelectorAll("input[data-auto]")) {
+      input.addEventListener("compositionstart", () => { composing = true; clearTimeout(timer); });
+      input.addEventListener("compositionend", () => { composing = false; input.dispatchEvent(new Event("input", { bubbles: true })); });
+      input.addEventListener("input", () => {
+        clearTimeout(timer);
+        if (composing || !input.value.trim()) return;
+        timer = setTimeout(() => { if (document.activeElement !== input) return; const next = nextField(input); if (next) { next.focus(); if (next.value) next.select(); } }, AUTO_ADVANCE_MS);
+      });
+      input.addEventListener("blur", () => clearTimeout(timer));
+      input.addEventListener("keydown", event => {
+        if (event.key !== "Enter" || composing) return;
+        event.preventDefault(); clearTimeout(timer);
+        const next = nextField(input); if (next) { next.focus(); if (next.value) next.select(); }
+      });
+    }
+  </script>
+</body>
+</html>

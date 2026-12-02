@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Archive, ChevronLeft, ChevronRight, Copy, FlaskConical, GripVertical, History, MoreHorizontal, Plus, Search, Trash2 } from "lucide-react";
 import { getTestItemDefinition, LEGACY_TEST_CATALOG, TEST_CATALOG } from "./domain/catalog";
+import { dataFamilyId } from "./domain/catalog";
 import { audit, duplicateMeasurementGroup, newProject, previewProject, uid, type Edition, type MeasurementGroup, type ProjectState, type TestItemDefinition } from "./domain/model";
 import { deserializeProject, loadProject, saveProject, serializeProject } from "./data/project-store";
 import { Badge, Button, EmptyState, Input } from "./components/ui";
@@ -13,6 +14,34 @@ import { RACK_MOUNTING_ID, emptyRackMountingData, reconcileRackMountingEditions,
 const EDITIONS: Edition[] = ["2", "3", "4"];
 const INPUT_TEST_VERIFICATION_ID = "family-input-test-verification";
 type View = "editions" | "items" | "workspace";
+const DEFAULT_TEST_RUN_ITEMS = new Set([
+  "family-annex-q1",
+  "family-mechanical-energy-fan-blades",
+  "family-insulation-requirements-5-4",
+  "family-transformer-construction",
+  "family-atx-formula",
+  "family-m4-drop",
+  "family-input-test-verification",
+  "family-y43-tensile-elongation",
+  "family-tubing-compatibility-e2",
+  "family-tubing-compatibility",
+  "family-tubing-compatibility-modular-lfc",
+]);
+
+function toggleEdition(state: ProjectState, edition: Edition, activeRackEdition: Edition): ProjectState {
+  const selectedEditions = (state.selectedEditions.includes(edition)
+    ? state.selectedEditions.filter((value) => value !== edition)
+    : [...state.selectedEditions, edition].sort()) as Edition[];
+  const selectedTestItemIds = state.selectedTestItemIds.filter((id) =>
+    TEST_CATALOG.some((item) => item.id === id && item.editions.some((value) => selectedEditions.includes(value))),
+  );
+  const reconciled = reconcileRackMountingEditions(state, selectedEditions, activeRackEdition);
+  return {
+    ...reconciled,
+    selectedTestItemIds,
+    activeTestItemId: selectedTestItemIds.includes(state.activeTestItemId ?? "") ? state.activeTestItemId : selectedTestItemIds[0],
+  };
+}
 
 export function previewRackMountingProject(): ProjectState {
   const project = newProject();
@@ -44,8 +73,9 @@ export function previewInputTestProject(): ProjectState {
 }
 
 export function selectTestItem(state: ProjectState, item: TestItemDefinition): ProjectState {
-  const existing = state.groupsByTestItem[item.id];
-  const createDefault = (item.id === "family-annex-q1" || item.id === "family-mechanical-energy-fan-blades" || item.id === "family-insulation-requirements-5-4" || item.id === "family-transformer-construction" || item.id === "family-atx-formula" || item.id === "family-m4-drop" || item.id === "family-input-test-verification") && (!existing || existing.length === 0);
+  const storageId = dataFamilyId(item.id);
+  const existing = state.groupsByTestItem[storageId];
+  const createDefault = DEFAULT_TEST_RUN_ITEMS.has(item.id) && (!existing || existing.length === 0);
   const firstRun: MeasurementGroup | undefined = createDefault ? {
     id: uid(), name: "Test Run 1", sortOrder: 0,
     rows: TEMPLATE_REGISTRY[item.id]?.createInitialRows?.() ?? [],
@@ -54,7 +84,7 @@ export function selectTestItem(state: ProjectState, item: TestItemDefinition): P
     ...state,
     activeTestItemId: item.id,
     activeGroupId: existing?.find((group) => !group.voidedAt)?.id ?? firstRun?.id,
-    groupsByTestItem: firstRun ? { ...state.groupsByTestItem, [item.id]: [firstRun] } : state.groupsByTestItem,
+    groupsByTestItem: firstRun ? { ...state.groupsByTestItem, [storageId]: [firstRun] } : state.groupsByTestItem,
   };
   return firstRun ? audit(selected, "group.created", firstRun.id, `${item.code}：建立預設 Test Run 1`) : selected;
 }
@@ -127,7 +157,7 @@ export function App() {
 
   const workspaceCatalog = [...TEST_CATALOG, ...LEGACY_TEST_CATALOG];
   const activeItem = workspaceCatalog.find((item) => item.id === project.activeTestItemId) ?? workspaceCatalog.find((item) => project.selectedTestItemIds.includes(item.id));
-  const groups = activeItem ? project.groupsByTestItem[activeItem.id] ?? [] : [];
+  const groups = activeItem ? project.groupsByTestItem[dataFamilyId(activeItem.id)] ?? [] : [];
   const activeGroup = groups.find((group) => group.id === project.activeGroupId && !group.voidedAt) ?? groups.find((group) => !group.voidedAt);
   const activeRackEdition = project.selectedEditions.includes(rackEdition) ? rackEdition : project.selectedEditions[0] ?? "2";
 
@@ -179,7 +209,7 @@ export function App() {
 }
 
 function EditionStep({ project, update, activeRackEdition, next }: { project: ProjectState; update: (fn: (p: ProjectState) => ProjectState) => void; activeRackEdition: Edition; next: () => void }) {
-  return <main className="setup-page"><div className="stepper"><span className="current">1</span><i /><span>2</span><div><strong>選擇 IEC 版本</strong><small>可複選適用版本</small></div></div><div className="setup-card"><div className="eyebrow">建立案件 · 步驟 1 / 2</div><h1>這個案件適用哪些 IEC 版本？</h1><p className="lead">版本是案件的適用條件。之後可針對相同原始資料，使用各版獨立規則計算與判定。</p><div className="edition-grid">{EDITIONS.map((edition) => { const selected = project.selectedEditions.includes(edition); return <button key={edition} className={selected ? "selected" : ""} onClick={() => update((state) => reconcileRackMountingEditions(state, selected ? state.selectedEditions.filter((x) => x !== edition) : [...state.selectedEditions, edition].sort() as Edition[], activeRackEdition))}><span className="check">{selected ? "✓" : ""}</span><strong>IEC 62368-1</strong><b>第 {edition} 版</b><small>{edition === "2" ? "Edition 2.0" : edition === "3" ? "Edition 3.0" : "Edition 4.0"}</small></button>; })}</div><div className="demo-warning">目前僅建立資料架構與示範測項，不含正式標準內容或限制值。</div><div className="setup-actions"><Button disabled={!project.selectedEditions.length} onClick={next}>下一步：選擇測試項目 <ChevronRight size={16} /></Button></div></div></main>;
+  return <main className="setup-page"><div className="stepper"><span className="current">1</span><i /><span>2</span><div><strong>選擇 IEC 版本</strong><small>可複選適用版本</small></div></div><div className="setup-card"><div className="eyebrow">建立案件 · 步驟 1 / 2</div><h1>這個案件適用哪些 IEC 版本？</h1><p className="lead">版本是案件的適用條件。之後可針對相同原始資料，使用各版獨立規則計算與判定。</p><div className="edition-grid">{EDITIONS.map((edition) => { const selected = project.selectedEditions.includes(edition); return <button key={edition} className={selected ? "selected" : ""} onClick={() => update((state) => toggleEdition(state, edition, activeRackEdition))}><span className="check">{selected ? "✓" : ""}</span><strong>IEC 62368-1</strong><b>第 {edition} 版</b><small>{edition === "2" ? "Edition 2.0" : edition === "3" ? "Edition 3.0" : "Edition 4.0"}</small></button>; })}</div><div className="demo-warning">目前僅建立資料架構與示範測項，不含正式標準內容或限制值。</div><div className="setup-actions"><Button disabled={!project.selectedEditions.length} onClick={next}>下一步：選擇測試項目 <ChevronRight size={16} /></Button></div></div></main>;
 }
 
 function ItemStep({ project, update, back, next }: { project: ProjectState; update: (fn: (p: ProjectState) => ProjectState) => void; back: () => void; next: () => void }) {
@@ -216,7 +246,7 @@ export function GroupSidebar({ project, activeItemId, groups, update }: { projec
       document.removeEventListener("keydown", closeMenusOnEscape);
     };
   }, []);
-  function replace(next: MeasurementGroup[], action: string, entityId: string, detail: string) { if (!activeItemId) return; update((state) => audit({ ...state, groupsByTestItem: { ...state.groupsByTestItem, [activeItemId]: next }, activeGroupId: state.activeGroupId ?? next.find((g) => !g.voidedAt)?.id }, action, entityId, detail)); }
+  function replace(next: MeasurementGroup[], action: string, entityId: string, detail: string) { if (!activeItemId) return; update((state) => audit({ ...state, groupsByTestItem: { ...state.groupsByTestItem, [dataFamilyId(activeItemId)]: next }, activeGroupId: state.activeGroupId ?? next.find((g) => !g.voidedAt)?.id }, action, entityId, detail)); }
   function add() { if (!activeItemId) return; const createInitialRows = TEMPLATE_REGISTRY[activeItemId]?.createInitialRows ?? (() => [{ id: uid(), sequence: 1, torqueNm: "", note: "" }]); const created = Array.from({ length: Math.max(1, Math.min(50, count)) }, (_, index) => ({ id: uid(), name: `${activeItem?.groupLabel ?? "資料組"} ${active.length + index + 1}`, sortOrder: active.length + index, rows: createInitialRows() })); replace([...groups, ...created], "group.created", created[0].id, `新增 ${created.length} 組`); update((state) => ({ ...state, activeGroupId: created[0].id })); }
   function rename(group: MeasurementGroup) { const value = prompt("資料組名稱", group.name)?.trim(); if (value) replace(groups.map((g) => g.id === group.id ? { ...g, name: value } : g), "group.renamed", group.id, `${group.name} → ${value}`); }
   function duplicate(group: MeasurementGroup) { const copy = duplicateMeasurementGroup(group, `${group.name} 副本`, active.length); replace([...groups, copy], "group.duplicated", copy.id, `複製自 ${group.id}`); update((state) => ({ ...state, activeGroupId: copy.id })); }
@@ -224,6 +254,7 @@ export function GroupSidebar({ project, activeItemId, groups, update }: { projec
   function deleteGroup(group: MeasurementGroup) { if (!confirm(`確定刪除「${group.eutDescription?.trim() || group.name}」？`)) return; const now = new Date().toISOString(); replace(groups.map((g) => g.id === group.id ? { ...g, voidedAt: now, voidedBy: "目前使用者", voidReason: "使用者刪除" } : g), "group.deleted", group.id, "使用者刪除"); update((state) => ({ ...state, activeGroupId: active.find((g) => g.id !== group.id)?.id })); }
   function displayName(group: MeasurementGroup) {
     const total = group.atxFormula?.inputs.totalPowerW?.trim();
+    if (activeItemId === "family-y43-tensile-elongation" && group.y43ManufacturerModel?.trim()) return group.y43ManufacturerModel.trim();
     if (activeItemId === "family-m4-drop" && group.m44Type?.trim()) return group.m44Type.trim();
     return activeItemId === "family-atx-formula" && total && !atxInputError("totalPowerW", total)
       ? `${group.name} · ${total} W`

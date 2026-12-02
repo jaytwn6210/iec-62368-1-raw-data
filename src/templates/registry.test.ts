@@ -52,4 +52,12 @@ describe("test template registry", () => {
     expect(transformerRows).toHaveLength(28);
     expect(transformerRows?.[0].id).not.toBe(clearanceRows?.[0].id);
   });
+
+  it("uses the G.15 editor and result layout for modular LFC", () => {
+    const shared = TEMPLATE_REGISTRY["family-tubing-compatibility-e2"];
+    const modular = TEMPLATE_REGISTRY["family-tubing-compatibility-modular-lfc"];
+    expect(modular.editor).toBe(shared.editor);
+    expect(modular.resultEditor).toBe(shared.resultEditor);
+    expect(modular.createInitialRows?.()).toEqual([]);
+  });
 });

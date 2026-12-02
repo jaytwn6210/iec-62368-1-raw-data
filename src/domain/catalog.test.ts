@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { getTestItemDefinition, TEST_CATALOG } from "./catalog";
+import { getTestItemDefinition, TEST_CATALOG, dataFamilyId } from "./catalog";
 import { previewProject } from "./model";
 
 describe("provided test item catalog", () => {
-  it("contains 16 selectable families with matching edition revisions", () => {
-    expect(TEST_CATALOG).toHaveLength(16);
-    expect(new Set(TEST_CATALOG.map((item) => item.id)).size).toBe(16);
+  it("contains 18 selectable families with matching edition revisions", () => {
+    expect(TEST_CATALOG).toHaveLength(18);
+    expect(new Set(TEST_CATALOG.map((item) => item.id)).size).toBe(18);
     for (const item of TEST_CATALOG) {
       expect(item.revisions.map((revision) => revision.edition).sort()).toEqual([...item.editions].sort());
     }
@@ -28,11 +28,15 @@ describe("provided test item catalog", () => {
     expect(TEST_CATALOG.filter((item) => item.templateStatus === "layout_ready").map((item) => item.id)).toEqual([
       "family-power-source-circuit-classification",
       "family-mechanical-energy-fan-blades",
+      "family-tubing-compatibility-e2",
+      "family-tubing-compatibility",
+      "family-tubing-compatibility-modular-lfc",
       "family-m4-drop",
       "family-annex-q1",
       "family-transformer-construction",
       "family-insulation-requirements-5-4",
       "family-atx-formula",
+      "family-y43-tensile-elongation",
     ]);
   });
 
@@ -40,6 +44,15 @@ describe("provided test item catalog", () => {
     const item = TEST_CATALOG.find((candidate) => candidate.id === "family-tubing-compatibility-modular-lfc");
     expect(item?.editions).toEqual(["4"]);
     expect(item?.revisions[0].clause).toBe("Annex G.15.3.4");
+    expect(item?.templateStatus).toBe("layout_ready");
+    expect(dataFamilyId(item!.id)).toBe(item!.id);
+  });
+
+  it("lists E2 before E3/E4 and shares the same G.15 Test Run storage", () => {
+    const items = TEST_CATALOG.filter((item) => item.chapter === "Annex G.15");
+    expect(items.map((item) => item.code)).toEqual(["Annex G.15.3.3", "Annex G.15.2.3"]);
+    expect(items.map((item) => item.editions)).toEqual([["2"], ["3", "4"]]);
+    expect(items.map((item) => dataFamilyId(item.id))).toEqual(["family-tubing-compatibility", "family-tubing-compatibility"]);
   });
 
   it("preserves temperature edition differences and review status", () => {
