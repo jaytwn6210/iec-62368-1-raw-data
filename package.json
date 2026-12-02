@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b --pretty false",
     "test": "vitest run",
+    "setup:windows": "tauri build --bundles nsis",
     "tauri": "tauri"
   },
   "dependencies": {

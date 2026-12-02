@@ -68,7 +68,7 @@ Tauri / Rust
 - Visual Studio Build Tools：Desktop development with C++
 - Microsoft Edge WebView2 Runtime
 
-目前工作區已通過前端建置與 Tauri/Rust `cargo check`；完整安裝程式與桌面實機匯入／重開仍須另行驗證。
+目前整合版可建立 Windows x64 Setup 安裝程式；桌面實機匯入／重開仍須另行驗證。
 
 ## 安裝與執行
 
@@ -100,6 +100,14 @@ http://127.0.0.1:1420/?preview=b.2.5
 ```powershell
 npm run tauri dev
 ```
+
+建立繁體中文優先的 Windows Setup（NSIS，x64）：
+
+```powershell
+npm run setup:windows
+```
+
+產物位於 `src-tauri/target/release/bundle/nsis/`。Setup 以目前使用者權限安裝，建立「博翰國際」開始功能表捷徑，並包含 WebView2 離線安裝元件，因此無網路的電腦也可安裝，但檔案較大。既有應用程式識別未變更；專案自動儲存在使用者的應用程式資料目錄，`.iecproj` 另存路徑仍由使用者選擇。安裝包目前未簽署程式碼憑證，正式對外發佈前需由公司簽署並測試安裝、升級、移除與資料重開。
 
 ## 驗證
 

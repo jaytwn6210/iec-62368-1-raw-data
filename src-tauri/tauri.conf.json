@@ -23,7 +23,19 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
-    "icon": ["icons/icon.ico"]
+    "targets": ["nsis"],
+    "publisher": "博翰國際股份有限公司",
+    "shortDescription": "IEC 62368-1 測試資料管理桌面程式",
+    "icon": ["icons/icon.ico"],
+    "windows": {
+      "allowDowngrades": false,
+      "webviewInstallMode": { "type": "offlineInstaller" },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["TradChinese", "English"],
+        "startMenuFolder": "博翰國際",
+        "installerIcon": "icons/icon.ico"
+      }
+    }
   }
 }
