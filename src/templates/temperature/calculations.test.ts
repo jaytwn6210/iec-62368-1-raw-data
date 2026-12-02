@@ -1,8 +1,43 @@
 import { describe, expect, it } from "vitest";
 import { newProject } from "../../domain/model";
-import { ambientRule, applyTemperatureEditions, createTemperatureCondition, createTemperatureData, duplicateTemperatureData, editableTemperatureConditionName, isAtOrBelow, parseWordCells, pastePointColumn, processTemperatureValue, recalculateTemperatureData, reserveAdvantechConditions, shiftTemperature, temperatureConditionLabel, upgradeTemperatureResultRules } from "./calculations";
+import { ambientRule, applyTemperatureEditions, createTemperatureCondition, createTemperatureData, createTemperatureDataWithPointSetup, duplicateTemperatureData, editableTemperatureConditionName, isAtOrBelow, parseWordCells, pastePointColumn, processTemperatureValue, recalculateTemperatureData, reserveAdvantechConditions, shiftTemperature, temperatureConditionLabel, temperatureSettingsForGroup, upgradeTemperatureResultRules } from "./calculations";
 
 describe("Temperature measurements", () => {
+  it("keeps each run's Tma independent through edition recalculation and supports legacy fallback", () => {
+    const project = newProject();
+    project.temperatureSettings = { customer: "other", tmaC: "35" };
+    const makeData = (tmaC?: string) => {
+      const data = createTemperatureData();
+      const point = { ...data.points[0], name: "Component", limitC: "90" };
+      data.points[0] = point;
+      data.conditions[0] = { ...data.conditions[0], actualAmbientC: "20", measurements: { [point.id]: { rawC: "60" } } };
+      if (tmaC !== undefined) data.tmaC = tmaC;
+      return data;
+    };
+    project.groupsByTestItem["family-temperature-rise"] = [
+      { id: "first", name: "Test Run 1", sortOrder: 0, rows: [], temperature: makeData("40") },
+      { id: "second", name: "Test Run 2", sortOrder: 1, rows: [], temperature: makeData("45") },
+      { id: "legacy", name: "Test Run 3", sortOrder: 2, rows: [], temperature: makeData() },
+    ];
+    const changed = applyTemperatureEditions(project, ["2"]);
+    const runs = changed.groupsByTestItem["family-temperature-rise"];
+    expect(runs.map((run) => temperatureSettingsForGroup(changed, run).tmaC)).toEqual(["40", "45", "35"]);
+    expect(runs.map((run) => Object.values(run.temperature!.conditions[0].measurements)[0].result?.shiftedC)).toEqual(["80.0", "85.0", "75.0"]);
+  });
+
+  it("copies previous run point names and limits independently without carrying measurements", () => {
+    const source = createTemperatureData();
+    source.points = [
+      { id: "a", name: "Component", kind: "component", channel: "CH1", limitC: "80" },
+      { id: "b", name: "Enclosure", kind: "accessible", channel: "CH2", limitC: "60" },
+    ];
+    const namesOnly = createTemperatureDataWithPointSetup(source, "other", { names: true, limits: false });
+    const limitsOnly = createTemperatureDataWithPointSetup(source, "other", { names: false, limits: true });
+    expect(namesOnly.points.map((point) => [point.name, point.kind, point.limitC, point.channel])).toEqual([["Component", "component", "", ""], ["Enclosure", "accessible", "", ""]]);
+    expect(limitsOnly.points.map((point) => [point.name, point.kind, point.limitC, point.channel])).toEqual([["", "component", "80", ""], ["", "accessible", "60", ""]]);
+    expect(namesOnly.conditions.every((condition) => Object.keys(condition.measurements).length === 0)).toBe(true);
+  });
+
   it("uses entered condition names and hides old generated defaults without changing stored text", () => {
     expect(createTemperatureData().conditions).toHaveLength(4);
     expect(createTemperatureData("advantech").conditions).toHaveLength(2);

@@ -1,10 +1,29 @@
-import { audit, uid, type Edition, type ProjectState, type TemperatureCondition, type TemperatureData, type TemperatureMeasurement, type TemperaturePoint, type TemperatureSettings } from "../../domain/model";
+import { audit, uid, type Edition, type MeasurementGroup, type ProjectState, type TemperatureCondition, type TemperatureData, type TemperatureMeasurement, type TemperaturePoint, type TemperatureSettings } from "../../domain/model";
 
 const DECIMAL = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/;
 export const DEFAULT_TEMPERATURE_SETTINGS: TemperatureSettings = { customer: "other", tmaC: "" };
 export const ACCESSIBLE_TARGET_C = "25";
 export const TEMPERATURE_ITEM_ID = "family-temperature-rise";
 export const MAX_TEMPERATURE_CONDITIONS = 8;
+export function temperatureSettingsForGroup(project: ProjectState, group: MeasurementGroup): TemperatureSettings {
+  const defaults = project.temperatureSettings ?? DEFAULT_TEMPERATURE_SETTINGS;
+  return { ...defaults, tmaC: group.temperature?.tmaC ?? defaults.tmaC };
+}
+export const TEMPERATURE_RUN_OPTIONS = [
+  "5.4.1.4 - Heating Test",
+  "B.3 - Abnormal condition",
+  "B.4 - Single Fault condition",
+  "G.5.3.3 - Transformer overload",
+] as const;
+
+export function temperatureRunLabel(name: string): string {
+  const previousDefault = /^Heating Test(?: (\d+))?$/i.exec(name.trim());
+  return previousDefault ? `Test Run ${previousDefault[1] ?? "1"}` : name || "未命名測試";
+}
+
+export function temperatureRunInputValue(name: string): string {
+  return /^(?:Test Run \d+|Heating Test(?: \d+)?)$/i.test(name.trim()) ? "" : name;
+}
 
 export function editableTemperatureConditionName(name: string): string {
   return /^Condition \d+$/i.test(name.trim()) ? "" : name;
@@ -97,10 +116,10 @@ export function reserveAdvantechConditions(data: TemperatureData): TemperatureDa
   return { ...data, conditions: Array.from({ length: count }, (_, index) => data.conditions[index] ?? createTemperatureCondition(index + 1)) };
 }
 
-export function createTemperatureDataWithPointSetup(source: TemperatureData, customer: TemperatureSettings["customer"] = "other"): TemperatureData {
+export function createTemperatureDataWithPointSetup(source: TemperatureData, customer: TemperatureSettings["customer"] = "other", copy: { names: boolean; limits: boolean } = { names: true, limits: true }): TemperatureData {
   const fresh = createTemperatureData(customer);
   const points = source.points.filter((point) => point.kind !== "ambient").map((point) => ({
-    id: uid(), name: point.name, kind: point.kind, channel: "", limitC: point.limitC,
+    id: uid(), name: copy.names ? point.name : "", kind: point.kind, channel: "", limitC: copy.limits ? point.limitC : "",
   }));
   return { ...fresh, points: points.length ? points : fresh.points };
 }
@@ -108,6 +127,7 @@ export function createTemperatureDataWithPointSetup(source: TemperatureData, cus
 export function duplicateTemperatureData(data: TemperatureData): TemperatureData {
   return {
     resultFormat: data.resultFormat ?? "default",
+    tmaC: data.tmaC,
     points: data.points.map((point) => ({ ...point, id: uid() })),
     conditions: data.conditions.map((condition) => ({
       id: uid(), name: condition.name, ambientChannel: "", tmaOverrideC: condition.tmaOverrideC,
@@ -154,7 +174,7 @@ export function upgradeTemperatureResultRules(project: ProjectState): ProjectSta
     const needsUpgrade = data.conditions.some((condition) => Object.values(condition.measurements).some((measurement) => measurement.result && (measurement.result.ruleVersion !== ruleVersion || measurement.result.resultFormat !== format || ambientRule(condition.actualAmbientC, project.selectedEditions) === "invalid")));
     if (!needsUpgrade) return group;
     changed = true;
-    return { ...group, temperature: recalculateTemperatureData(data, project.temperatureSettings ?? DEFAULT_TEMPERATURE_SETTINGS, undefined, project.selectedEditions) };
+    return { ...group, temperature: recalculateTemperatureData(data, temperatureSettingsForGroup(project, group), undefined, project.selectedEditions) };
   });
   return changed ? audit({ ...project, groupsByTestItem: { ...project.groupsByTestItem, [TEMPERATURE_ITEM_ID]: updated } }, "temperature.results-upgraded", project.id, "以保留的原始數值更新溫升版本規則") : project;
 }
@@ -163,7 +183,7 @@ export function applyTemperatureEditions(project: ProjectState, selectedEditions
   const groups = project.groupsByTestItem[TEMPERATURE_ITEM_ID];
   if (!groups?.length) return { ...project, selectedEditions };
   return { ...project, selectedEditions, groupsByTestItem: { ...project.groupsByTestItem,
-    [TEMPERATURE_ITEM_ID]: groups.map((group) => group.temperature ? { ...group, temperature: recalculateTemperatureData(group.temperature, project.temperatureSettings ?? DEFAULT_TEMPERATURE_SETTINGS, undefined, selectedEditions) } : group),
+    [TEMPERATURE_ITEM_ID]: groups.map((group) => group.temperature ? { ...group, temperature: recalculateTemperatureData(group.temperature, temperatureSettingsForGroup(project, group), undefined, selectedEditions) } : group),
   } };
 }
 

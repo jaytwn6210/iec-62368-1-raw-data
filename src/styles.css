@@ -568,7 +568,9 @@ button { cursor: pointer; }
 .all-results > h2 { margin: 0; font-size: 16px; }
 .all-results > .temp-results + .temp-results { border-top: 1px solid var(--border); padding-top: 20px; }
 .temp-panel { min-width: 0; padding: 14px 18px; background: #fff; border: 1px solid var(--border); border-radius: 11px; }
-.temp-settings { display: grid; grid-template-columns: minmax(250px,1.35fr) minmax(100px,.8fr) minmax(120px,.8fr); align-items: end; gap: 12px; }
+.temp-settings { display: grid; grid-template-columns: minmax(185px,1fr) minmax(220px,1.3fr) minmax(100px,.8fr) minmax(120px,.8fr); align-items: end; gap: 12px; }
+.temp-run-name .input { background: #fff0c8; border-bottom-color: #d99a19; font-weight: 600; }
+.temp-run-name .input:focus { outline: 2px solid #a56d00; outline-offset: 1px; }
 .temp-choice { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; min-height: 38px; font-size: 12px; }
 .temp-choice strong { color: #53645a; white-space: nowrap; }
 .temp-choice output { font-weight: 700; color: var(--green); }
