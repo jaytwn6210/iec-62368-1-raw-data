@@ -225,13 +225,15 @@ button { cursor: pointer; }
 .temp-table-wrap, .temp-results-wrap { overflow-x: auto; max-width: 100%; }
 .temp-grid-row { display: grid; align-items: center; gap: 12px; min-height: 52px; padding: 5px 11px; border-bottom: 1px solid #edf1ee; font-size: 12px; }
 .temp-grid-head { min-height: 39px; background: #f1f6f2; color: #537060; font-size: 11px; font-weight: 700; }
+.temp-grid-head > span:nth-child(n+3):not(:last-child) { text-align: center; }
 .temp-grid-head small { display: block; color: #71847a; font-size: 10px; font-weight: 400; }
 .temp-grid-row .temp-line { min-height: 31px; }
 .temp-grid-row .temp-line .input { font-size: 12px; }
 .temp-index { color: #8ca098; font-size: 11px; }
-.temp-select { width: 100%; border: 0; border-bottom: 1px solid #b9cdc0; background: transparent; min-height: 31px; color: #283e31; font: inherit; }
-.temp-readonly { color: #63776b; font-size: 11px; }
-.temp-value { display: flex; align-items: center; gap: 7px; min-width: 0; border-bottom: 1px solid #d9e9df; min-height: 30px; }
+.temp-select { width: 100%; border: 0; border-bottom: 1px solid #b9cdc0; background: transparent; min-height: 31px; color: #283e31; font: inherit; text-align: center; text-align-last: center; }
+.temp-grid-row > label:nth-child(5) .input { text-align: center; }
+.temp-readonly { color: #63776b; font-size: 11px; text-align: center; }
+.temp-value { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; border-bottom: 1px solid #d9e9df; min-height: 30px; text-align: center; }
 .temp-value output { color: #205740; font-size: 13px; font-weight: 700; }
 .temp-value small { color: #63776b; font-size: 11px; }
 .temp-row-actions { display: flex; align-items: center; gap: 2px; }
