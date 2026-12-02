@@ -58,11 +58,12 @@ export function createTemperatureCondition(_index: number): TemperatureCondition
 export function createTemperatureData(customer: TemperatureSettings["customer"] = "other"): TemperatureData {
   return { points: [
     { id: uid(), name: "", kind: "component", channel: "", limitC: "" },
-  ], conditions: Array.from({ length: customer === "advantech" ? 2 : 4 }, (_, index) => createTemperatureCondition(index + 1)) };
+  ], conditions: Array.from({ length: customer === "advantech" ? 2 : 4 }, (_, index) => createTemperatureCondition(index + 1)), resultFormat: "default" };
 }
 
 export function duplicateTemperatureData(data: TemperatureData): TemperatureData {
   return {
+    resultFormat: data.resultFormat ?? "default",
     points: data.points.map((point) => ({ ...point, id: uid() })),
     conditions: data.conditions.map((condition) => ({
       id: uid(), name: condition.name, ambientChannel: "", tmaOverrideC: condition.tmaOverrideC,

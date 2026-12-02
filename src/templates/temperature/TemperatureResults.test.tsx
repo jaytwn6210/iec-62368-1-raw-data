@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { newProject, uid } from "../../domain/model";
+import { deserializeProject, serializeProject } from "../../data/project-store";
 import { createTemperatureCondition, createTemperatureData, recalculateTemperatureData, TEMPERATURE_ITEM_ID } from "./calculations";
 import { TemperatureResults } from "./TemperatureEditor";
 
@@ -32,6 +33,28 @@ function renderResults(customer: "other" | "advantech", secondCondition = false,
 }
 
 describe("Temperature results table", () => {
+  it("saves an exclusive result version per Test Run without changing the current table", () => {
+    let project = newProject();
+    const first = { id: uid(), name: "Test Run 1", sortOrder: 0, rows: [], temperature: createTemperatureData() };
+    const second = { id: uid(), name: "Test Run 2", sortOrder: 1, rows: [], temperature: createTemperatureData() };
+    delete (first.temperature as { resultFormat?: string }).resultFormat;
+    project.groupsByTestItem[TEMPERATURE_ITEM_ID] = [first, second];
+    const update = (change: (state: typeof project) => typeof project) => { project = change(project); view.rerender(renderView()); };
+    const renderView = () => <TemperatureResults project={project} group={project.groupsByTestItem[TEMPERATURE_ITEM_ID][0]} activeItemId={TEMPERATURE_ITEM_ID} update={update} />;
+    const view = render(renderView());
+    const before = view.container.querySelector("table")?.innerHTML;
+    expect(screen.getByRole("radio", { name: "默認" })).toHaveProperty("checked", true);
+    fireEvent.click(screen.getByRole("radio", { name: "TUV/RH 專用" }));
+    expect(screen.getByRole("radio", { name: "TUV/RH 專用" })).toHaveProperty("checked", true);
+    expect(view.container.querySelector("table")?.innerHTML).toBe(before);
+    const saved = deserializeProject(serializeProject(project));
+    expect(saved.groupsByTestItem[TEMPERATURE_ITEM_ID][0].temperature?.resultFormat).toBe("tuv-rh");
+    expect(saved.groupsByTestItem[TEMPERATURE_ITEM_ID][1].temperature?.resultFormat).toBe("default");
+    expect(saved.audit.at(-1)?.action).toBe("temperature.result-format-updated");
+    fireEvent.click(screen.getByRole("radio", { name: "默認" }));
+    expect(screen.getByRole("radio", { name: "默認" })).toHaveProperty("checked", true);
+  });
+
   it("places source values after each point category and marks failures without verdict text", () => {
     const rows = renderResults("other");
     expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual([

@@ -238,6 +238,11 @@ button { cursor: pointer; }
 .temp-channel-adjust { display: grid; gap: 6px; margin-top: 9px; }
 .temp-channel-adjust label { display: grid; gap: 3px; min-width: 0; }
 .temp-channel-adjust select { width: 100%; min-width: 0; border: 1px solid #cadbd0; border-radius: 6px; padding: 4px; background: white; font-size: 11px; }
+.temp-results-format { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 12px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; background: white; font-size: 13px; }
+.temp-results-format strong { margin-right: 4px; }
+.temp-results-format label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.temp-results-format input { accent-color: var(--green); }
+.temp-results-format label:focus-within { outline: 2px solid var(--green); outline-offset: 3px; }
 .temp-results-wrap table { width: 100%; min-width: 620px; border-collapse: collapse; table-layout: fixed; background: white; font-family: Arial, sans-serif; font-size: 10pt; }
 .temp-results-wrap th, .temp-results-wrap td { border: 1px solid #222; min-width: 85px; padding: 7px 9px; text-align: center; }
 .temp-results-wrap th:first-child { text-align: left; }

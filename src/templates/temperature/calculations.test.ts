@@ -75,12 +75,14 @@ describe("Temperature measurements", () => {
 
   it("duplicates a Test Run without copying imported PDF values", () => {
     const data = createTemperatureData();
+    data.resultFormat = "tuv-rh";
     data.conditions[0].actualAmbientC = "23.4";
     data.conditions[0].measurements = { point: { rawC: "61.2" } };
     const copy = duplicateTemperatureData(data);
     expect(copy.conditions[0].measurements).toEqual({});
     expect(copy.conditions[0].actualAmbientC).toBeUndefined();
     expect(copy.points[0].id).not.toBe(data.points[0].id);
+    expect(copy.resultFormat).toBe("tuv-rh");
   });
 
   it("keeps unmatched PDF value rows when fewer names are pasted", () => {

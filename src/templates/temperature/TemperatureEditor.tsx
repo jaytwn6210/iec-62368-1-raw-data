@@ -232,11 +232,19 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
   </SequentialInputGroup>;
 }
 
-export function TemperatureResults({ project, group }: TemplateEditorProps) {
+export function TemperatureResults({ project, group, activeItemId, update }: TemplateEditorProps) {
   const data = group.temperature;
   const settings = project.temperatureSettings ?? DEFAULT_TEMPERATURE_SETTINGS;
   const showRaw = settings.customer === "advantech";
   if (!data) return <div className="temp-panel temp-empty">尚無溫升資料。請至「測試資料」新增點位並匯入 PDF。</div>;
+  const resultFormat = data.resultFormat ?? "default";
+  function changeResultFormat(format: "default" | "tuv-rh") {
+    if (format === resultFormat) return;
+    update((state) => audit({ ...state, groupsByTestItem: {
+      ...state.groupsByTestItem,
+      [activeItemId]: (state.groupsByTestItem[activeItemId] ?? []).map((item) => item.id === group.id && item.temperature ? { ...item, temperature: { ...item.temperature, resultFormat: format } } : item),
+    } }, "temperature.result-format-updated", group.id, `計算結果版本：${format === "default" ? "默認" : "TUV/RH 專用"}`));
+  }
   const points = orderedPoints(data.points).filter((point) => point.kind !== "ambient");
   function measuredRows(kind: "component" | "accessible") {
     return points.filter((point) => point.kind === kind).map((point) => <tr key={point.id}>
@@ -259,7 +267,7 @@ export function TemperatureResults({ project, group }: TemplateEditorProps) {
     const preceding = points.filter((point) => point.kind === kind).at(-1);
     return preceding ? Boolean(displayMeasurement(preceding, condition, settings).shiftedC) : false;
   }
-  return <div className="temp-results"><div className="table-title"><div><h2>{group.name} · Temperature measurements</h2><p>計算結果使用完整精度；畫面顯示精度待後續定義。</p></div></div><div className="temp-results-wrap"><table style={{ minWidth: `${Math.max(620, 300 + data.conditions.length * (showRaw ? 180 : 110))}px` }}><thead><tr><th rowSpan={showRaw ? 2 : undefined}>Maximum measured temperature T of part/at</th>{data.conditions.map((condition) => <th key={condition.id} colSpan={showRaw ? 2 : undefined} className={Object.keys(condition.measurements).length === 0 ? "temp-empty-condition" : undefined}>{Object.keys(condition.measurements).length === 0 && !editableTemperatureConditionName(condition.name).trim() ? "" : temperatureConditionLabel(condition.name)}</th>)}<th rowSpan={showRaw ? 2 : undefined}>Allowed Tmax (°C)／文字</th></tr>{showRaw && <tr>{data.conditions.flatMap((condition) => [<th key={`${condition.id}-raw`}>原始 A (°C)</th>, <th key={`${condition.id}-shift`}>shift B (°C)</th>])}</tr>}</thead><tbody>
+  return <div className="temp-results"><div className="table-title"><div><h2>{group.name} · Temperature measurements</h2><p>計算結果使用完整精度；畫面顯示精度待後續定義。</p></div></div><div className="temp-results-format" role="radiogroup" aria-label="計算結果版本"><strong>計算結果版本</strong><label><input type="radio" name={`temperature-result-format-${group.id}`} checked={resultFormat === "default"} onChange={() => changeResultFormat("default")} />默認</label><label><input type="radio" name={`temperature-result-format-${group.id}`} checked={resultFormat === "tuv-rh"} onChange={() => changeResultFormat("tuv-rh")} />TUV/RH 專用</label></div><div className="temp-results-wrap"><table style={{ minWidth: `${Math.max(620, 300 + data.conditions.length * (showRaw ? 180 : 110))}px` }}><thead><tr><th rowSpan={showRaw ? 2 : undefined}>Maximum measured temperature T of part/at</th>{data.conditions.map((condition) => <th key={condition.id} colSpan={showRaw ? 2 : undefined} className={Object.keys(condition.measurements).length === 0 ? "temp-empty-condition" : undefined}>{Object.keys(condition.measurements).length === 0 && !editableTemperatureConditionName(condition.name).trim() ? "" : temperatureConditionLabel(condition.name)}</th>)}<th rowSpan={showRaw ? 2 : undefined}>Allowed Tmax (°C)／文字</th></tr>{showRaw && <tr>{data.conditions.flatMap((condition) => [<th key={`${condition.id}-raw`}>原始 A (°C)</th>, <th key={`${condition.id}-shift`}>shift B (°C)</th>])}</tr>}</thead><tbody>
     {measuredRows("component")}
     {referenceRow("Tma", (condition) => hasValueAbove("component", condition) ? condition.tmaOverrideC?.trim() || settings.tmaC : undefined, "shift")}
     {referenceRow("Tamb", (condition) => condition.actualAmbientC, "raw")}

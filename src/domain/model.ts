@@ -85,6 +85,7 @@ export interface TemperatureCondition {
 export interface TemperatureData {
   points: TemperaturePoint[];
   conditions: TemperatureCondition[];
+  resultFormat?: "default" | "tuv-rh";
 }
 
 export interface AuditEvent {
