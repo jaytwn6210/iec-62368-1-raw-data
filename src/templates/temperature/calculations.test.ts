@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { newProject } from "../../domain/model";
-import { createTemperatureData, duplicateTemperatureData, editableTemperatureConditionName, isAtOrBelow, parseWordCells, pastePointColumn, processTemperatureValue, recalculateTemperatureData, shiftTemperature, temperatureConditionLabel, upgradeTemperatureResultRules } from "./calculations";
+import { createTemperatureCondition, createTemperatureData, duplicateTemperatureData, editableTemperatureConditionName, isAtOrBelow, parseWordCells, pastePointColumn, processTemperatureValue, recalculateTemperatureData, reserveAdvantechConditions, shiftTemperature, temperatureConditionLabel, upgradeTemperatureResultRules } from "./calculations";
 
 describe("Temperature measurements", () => {
   it("uses entered condition names and hides old generated defaults without changing stored text", () => {
@@ -10,6 +10,21 @@ describe("Temperature measurements", () => {
     expect(editableTemperatureConditionName("Condition 1")).toBe("");
     expect(temperatureConditionLabel("Condition 1")).toBe("未命名條件");
     expect(temperatureConditionLabel("Heating 180 V")).toBe("Heating 180 V");
+  });
+  it("reserves two Advantech conditions while preserving used or expanded conditions", () => {
+    const blank = createTemperatureData("other");
+    expect(reserveAdvantechConditions(blank).conditions).toHaveLength(2);
+    expect(blank.conditions).toHaveLength(4);
+
+    blank.conditions[2].name = "Heating 264 V";
+    expect(reserveAdvantechConditions(blank).conditions.map((condition) => condition.id)).toEqual(blank.conditions.slice(0, 3).map((condition) => condition.id));
+    blank.conditions[3].measurements = { point: { rawC: "52.1" } };
+    expect(reserveAdvantechConditions(blank).conditions).toHaveLength(4);
+
+    const expanded = { ...blank, conditions: [...blank.conditions, createTemperatureCondition(5)] };
+    expect(reserveAdvantechConditions(expanded)).toBe(expanded);
+    const reduced = { ...blank, conditions: blank.conditions.slice(0, 1) };
+    expect(reserveAdvantechConditions(reduced).conditions).toHaveLength(2);
   });
   it("shifts with exact decimal values and judges the shifted number", () => {
     expect(createTemperatureData().points).toMatchObject([{ name: "", kind: "component" }]);

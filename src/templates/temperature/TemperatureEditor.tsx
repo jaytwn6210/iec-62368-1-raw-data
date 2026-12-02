@@ -4,7 +4,7 @@ import { SequentialInput, SequentialInputGroup, isDecimalInputValue } from "../.
 import { Button } from "../../components/ui";
 import { audit, uid, type TemperatureCondition, type TemperatureData, type TemperaturePoint, type TemperatureSettings } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
-import { ACCESSIBLE_TARGET_C, createTemperatureCondition, createTemperatureData, DEFAULT_TEMPERATURE_SETTINGS, editableTemperatureConditionName, isDecimal, MAX_TEMPERATURE_CONDITIONS, parseWordCells, pastePointColumn, processTemperatureValue, recalculateTemperatureData, shiftTemperature, temperatureConditionLabel } from "./calculations";
+import { ACCESSIBLE_TARGET_C, createTemperatureCondition, createTemperatureData, DEFAULT_TEMPERATURE_SETTINGS, editableTemperatureConditionName, isDecimal, MAX_TEMPERATURE_CONDITIONS, parseWordCells, pastePointColumn, processTemperatureValue, recalculateTemperatureData, reserveAdvantechConditions, shiftTemperature, temperatureConditionLabel } from "./calculations";
 import { fillSequentialChannels } from "./channel-mapping";
 import { readTemperaturePdf } from "./pdf-import";
 import type { TemperaturePdfValues } from "./pdf-values";
@@ -70,10 +70,13 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
   }
 
   function changeSettings(next: TemperatureSettings, detail = "更新 Tma") {
-    update((state) => audit({ ...state, temperatureSettings: next, groupsByTestItem: {
-      ...state.groupsByTestItem,
-      [ITEM_ID]: (state.groupsByTestItem[ITEM_ID] ?? []).map((item) => item.temperature ? { ...item, temperature: recalculateTemperatureData(item.temperature, next) } : item),
-    } }, "temperature.settings-updated", state.id, detail));
+    update((state) => {
+      const choosingAdvantech = next.customer === "advantech" && state.temperatureSettings?.customer !== "advantech";
+      return audit({ ...state, temperatureSettings: next, groupsByTestItem: {
+        ...state.groupsByTestItem,
+        [ITEM_ID]: (state.groupsByTestItem[ITEM_ID] ?? []).map((item) => item.temperature ? { ...item, temperature: recalculateTemperatureData(choosingAdvantech ? reserveAdvantechConditions(item.temperature) : item.temperature, next) } : item),
+      } }, "temperature.settings-updated", state.id, detail);
+    });
   }
 
   function chooseCustomer() {
@@ -215,7 +218,7 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
       <label className="temp-line temp-editable temp-settings-value"><span>客戶定義 Tma</span><SequentialInput inputMode="decimal" value={settings.tmaC} aria-label="客戶定義 Tma" aria-invalid={Boolean(settings.tmaC && !isDecimal(settings.tmaC))} isValidForAutoAdvance={isDecimalInputValue} onChange={(event) => changeSettings({ ...settings, tmaC: event.target.value })} /><em>°C</em></label>
       <div className="temp-line temp-settings-value"><span>可碰觸點目標溫度</span><output>{ACCESSIBLE_TARGET_C}</output><em>°C</em></div>
     </section>
-    {choosingCustomer && <div className="temp-customer-overlay" onKeyDown={(event) => { if (event.key === "Escape") setChoosingCustomer(false); }}><div className="temp-customer-dialog" role="dialog" aria-modal="true" aria-label="重新選擇客戶類型"><h2>重新選擇客戶類型</h2><p>新選擇會套用到此測項的所有 Test Run 及之後新增的 Test Run。已輸入的點位、限制值、condition 與 PDF 數值會保留。</p><div className="temp-customer-options" role="radiogroup" aria-label="客戶類型"><label><input autoFocus type="radio" name="change-temperature-customer" checked={customerChoice === "other"} onChange={() => setCustomerChoice("other")} />其它客戶</label><label><input type="radio" name="change-temperature-customer" checked={customerChoice === "advantech"} onChange={() => setCustomerChoice("advantech")} />研華</label></div><div className="temp-customer-actions"><Button className="button-ghost" onClick={() => setChoosingCustomer(false)}>取消</Button><Button onClick={confirmCustomer}>確認變更</Button></div></div></div>}
+    {choosingCustomer && <div className="temp-customer-overlay" onKeyDown={(event) => { if (event.key === "Escape") setChoosingCustomer(false); }}><div className="temp-customer-dialog" role="dialog" aria-modal="true" aria-label="重新選擇客戶類型"><h2>重新選擇客戶類型</h2><p>新選擇會套用到此測項的所有 Test Run 及之後新增的 Test Run。已輸入的點位、限制值、condition 與 PDF 數值會保留；選研華時只收回未使用的預留 condition，預設顯示 2 組。</p><div className="temp-customer-options" role="radiogroup" aria-label="客戶類型"><label><input autoFocus type="radio" name="change-temperature-customer" checked={customerChoice === "other"} onChange={() => setCustomerChoice("other")} />其它客戶</label><label><input type="radio" name="change-temperature-customer" checked={customerChoice === "advantech"} onChange={() => setCustomerChoice("advantech")} />研華</label></div><div className="temp-customer-actions"><Button className="button-ghost" onClick={() => setChoosingCustomer(false)}>取消</Button><Button onClick={confirmCustomer}>確認變更</Button></div></div></div>}
     <section className="temp-panel" aria-label="測試 condition">
       <div className="temp-section-head"><div><h3>測試 condition</h3><p>每組各匯入一份 PDF；重新匯入僅取代該組成功驗證的資料。最多 {MAX_TEMPERATURE_CONDITIONS} 組。</p></div><Button className="button-ghost" disabled={data.conditions.length >= MAX_TEMPERATURE_CONDITIONS} title={data.conditions.length >= MAX_TEMPERATURE_CONDITIONS ? `最多 ${MAX_TEMPERATURE_CONDITIONS} 組 condition` : undefined} onClick={() => { if (data.conditions.length < MAX_TEMPERATURE_CONDITIONS) replaceData({ ...data, conditions: [...data.conditions, createTemperatureCondition(data.conditions.length + 1)] }, "temperature.condition-created", "新增 condition"); }}><Plus size={14} />新增 condition</Button></div>
       <div className="temp-conditions-scroll"><div className={`temp-conditions${data.conditions.length >= 5 ? " temp-conditions-dense" : ""}`} style={{ gridTemplateColumns: `repeat(${data.conditions.length}, minmax(${data.conditions.length > MAX_TEMPERATURE_CONDITIONS ? "115px" : "0"}, 1fr))`, minWidth: data.conditions.length > MAX_TEMPERATURE_CONDITIONS ? `${data.conditions.length * 122}px` : undefined }}>{data.conditions.map((condition, index) => <article className="temp-condition" key={condition.id}>

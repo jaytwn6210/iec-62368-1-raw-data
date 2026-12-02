@@ -128,12 +128,14 @@ describe("Temperature Test Run creation", () => {
     fireEvent.click(screen.getByRole("button", { name: "重新選擇" }));
     fireEvent.click(screen.getByRole("radio", { name: "研華" }));
     fireEvent.click(screen.getByRole("button", { name: "確認變更" }));
-    expect(screen.getAllByText("原始 A / shift B")).toHaveLength(4);
+    expect(screen.getAllByText("原始 A / shift B")).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "儲存" }));
     await waitFor(() => expect(saveProject).toHaveBeenCalledOnce());
     const saved = vi.mocked(saveProject).mock.calls[0][0];
     expect(saved.temperatureSettings).toEqual({ customer: "advantech", tmaC: "35" });
     const [savedFirst, savedSecond] = saved.groupsByTestItem[TEMPERATURE_ITEM_ID];
+    expect(savedFirst.temperature?.conditions).toHaveLength(2);
+    expect(savedSecond.temperature?.conditions).toHaveLength(2);
     expect(savedFirst.temperature?.points[0]).toMatchObject({ name: "Primary wire", limitC: "70", channel: "CH0391" });
     expect(savedFirst.temperature?.conditions[0]).toMatchObject({ ambientChannel: "CH0392", actualAmbientC: "25" });
     expect(savedFirst.temperature?.conditions[0].measurements[first.points[0].id].rawC).toBe("50");
@@ -143,7 +145,7 @@ describe("Temperature Test Run creation", () => {
     storage.project = saved;
     render(<App />);
     await screen.findByText("Test Run 1 · Temperature measurements");
-    expect(screen.getAllByText("原始 A / shift B")).toHaveLength(4);
+    expect(screen.getAllByText("原始 A / shift B")).toHaveLength(2);
     expect(screen.getByRole("textbox", { name: "第 1 列點位名稱" })).toHaveProperty("value", "Primary wire");
   });
 

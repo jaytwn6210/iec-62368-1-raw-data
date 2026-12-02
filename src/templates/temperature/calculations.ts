@@ -71,6 +71,22 @@ export function createTemperatureData(customer: TemperatureSettings["customer"] 
   ], conditions: Array.from({ length: customer === "advantech" ? 2 : 4 }, (_, index) => createTemperatureCondition(index + 1)), resultFormat: "default" };
 }
 
+export function reserveAdvantechConditions(data: TemperatureData): TemperatureData {
+  // More than four conditions indicates a manually expanded or legacy table; leave it intact.
+  if (data.conditions.length > 4) return data;
+  const isUsed = (condition: TemperatureCondition) => Boolean(
+    editableTemperatureConditionName(condition.name).trim() || condition.ambientChannel.trim()
+    || condition.actualAmbientC?.trim() || condition.tmaOverrideC?.trim() || condition.source
+    || Object.keys(condition.channels ?? {}).length || Object.keys(condition.measurements).length,
+  );
+  let lastUsed = -1;
+  for (let index = data.conditions.length - 1; index >= 0; index -= 1) {
+    if (isUsed(data.conditions[index])) { lastUsed = index; break; }
+  }
+  const count = Math.max(2, lastUsed + 1);
+  return { ...data, conditions: Array.from({ length: count }, (_, index) => data.conditions[index] ?? createTemperatureCondition(index + 1)) };
+}
+
 export function createTemperatureDataWithPointSetup(source: TemperatureData, customer: TemperatureSettings["customer"] = "other"): TemperatureData {
   const fresh = createTemperatureData(customer);
   const points = source.points.filter((point) => point.kind !== "ambient").map((point) => ({
