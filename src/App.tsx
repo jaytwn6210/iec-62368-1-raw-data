@@ -7,7 +7,7 @@ import { Badge, Button, EmptyState, Input } from "./components/ui";
 import { TEMPLATE_REGISTRY } from "./templates/registry";
 import { MainPageTemplate, type WorkspaceTab } from "./layouts/MainPageTemplate";
 import { WordExportPanel } from "./word-export/WordExportPanel";
-import { createTemperatureData, duplicateTemperatureData, TEMPERATURE_ITEM_ID, DEFAULT_TEMPERATURE_SETTINGS } from "./templates/temperature/calculations";
+import { createTemperatureData, duplicateTemperatureData, TEMPERATURE_ITEM_ID, DEFAULT_TEMPERATURE_SETTINGS, upgradeTemperatureResultRules } from "./templates/temperature/calculations";
 
 const EDITIONS: Edition[] = ["2", "3", "4"];
 type View = "editions" | "items" | "workspace";
@@ -28,7 +28,9 @@ export function App() {
         return;
       }
       if (!stored) return;
-      setProject(stored);
+      const upgraded = upgradeTemperatureResultRules(stored);
+      setProject(upgraded);
+      if (upgraded !== stored) setDirty(true);
       setView(stored.selectedTestItemIds.length ? "workspace" : stored.selectedEditions.length ? "items" : "editions");
       setSavedAt(stored.updatedAt);
     });
@@ -57,7 +59,7 @@ export function App() {
 
   async function importSnapshot(file?: File) {
     if (!file) return;
-    const loaded = deserializeProject(await file.text());
+    const loaded = upgradeTemperatureResultRules(deserializeProject(await file.text()));
     setProject(loaded);
     setView(loaded.selectedTestItemIds.length ? "workspace" : loaded.selectedEditions.length ? "items" : "editions");
     setDirty(true);

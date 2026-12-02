@@ -57,7 +57,8 @@ export interface TemperaturePoint {
 }
 
 export interface TemperatureResult {
-  ruleVersion: "temperature-shift-v1";
+  ruleVersion: "temperature-shift-v1" | "temperature-shift-v2";
+  resultFormat?: "default" | "tuv-rh";
   shiftedC: string;
   targetAmbientC: string;
   actualAmbientC: string;

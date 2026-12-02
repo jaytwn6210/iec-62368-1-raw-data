@@ -4,7 +4,7 @@ import { SequentialInput, SequentialInputGroup, isDecimalInputValue } from "../.
 import { Button } from "../../components/ui";
 import { audit, uid, type TemperatureCondition, type TemperatureData, type TemperaturePoint, type TemperatureSettings } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
-import { ACCESSIBLE_TARGET_C, createTemperatureCondition, createTemperatureData, DEFAULT_TEMPERATURE_SETTINGS, editableTemperatureConditionName, isDecimal, MAX_TEMPERATURE_CONDITIONS, parseWordCells, pastePointColumn, recalculateTemperatureData, shiftTemperature, temperatureConditionLabel } from "./calculations";
+import { ACCESSIBLE_TARGET_C, createTemperatureCondition, createTemperatureData, DEFAULT_TEMPERATURE_SETTINGS, editableTemperatureConditionName, isDecimal, MAX_TEMPERATURE_CONDITIONS, parseWordCells, pastePointColumn, processTemperatureValue, recalculateTemperatureData, shiftTemperature, temperatureConditionLabel } from "./calculations";
 import { fillSequentialChannels } from "./channel-mapping";
 import { readTemperaturePdf } from "./pdf-import";
 import type { TemperaturePdfValues } from "./pdf-values";
@@ -242,7 +242,7 @@ export function TemperatureResults({ project, group, activeItemId, update }: Tem
     if (format === resultFormat) return;
     update((state) => audit({ ...state, groupsByTestItem: {
       ...state.groupsByTestItem,
-      [activeItemId]: (state.groupsByTestItem[activeItemId] ?? []).map((item) => item.id === group.id && item.temperature ? { ...item, temperature: { ...item.temperature, resultFormat: format } } : item),
+      [activeItemId]: (state.groupsByTestItem[activeItemId] ?? []).map((item) => item.id === group.id && item.temperature ? { ...item, temperature: recalculateTemperatureData({ ...item.temperature, resultFormat: format }, state.temperatureSettings ?? DEFAULT_TEMPERATURE_SETTINGS) } : item),
     } }, "temperature.result-format-updated", group.id, `計算結果版本：${format === "default" ? "默認" : "TUV/RH 專用"}`));
   }
   const points = orderedPoints(data.points).filter((point) => point.kind !== "ambient");
@@ -252,14 +252,15 @@ export function TemperatureResults({ project, group, activeItemId, update }: Tem
       {data!.conditions.flatMap((condition) => {
         const measurement = displayMeasurement(point, condition, settings);
         const shifted = <td key={`${condition.id}-shift`} className={measurement.verdict === "FAIL" ? "temp-fail-cell" : undefined}>{measurement.shiftedC ?? "—"}</td>;
-        return showRaw ? [<td key={`${condition.id}-raw`}>{measurement.rawC ?? "—"}</td>, shifted] : [shifted];
+        return showRaw ? [<td key={`${condition.id}-raw`}>{measurement.rawC ? processTemperatureValue(measurement.rawC, resultFormat) : "—"}</td>, shifted] : [shifted];
       })}
       <td>{point.limitC || "—"}</td>
     </tr>);
   }
   function referenceRow(label: string, value: (condition: TemperatureCondition) => string | undefined, side: "raw" | "shift") {
     return <tr className="temp-meta"><th>{label}</th>{data!.conditions.flatMap((condition) => {
-      const shown = value(condition)?.trim() || "—";
+      const raw = value(condition)?.trim();
+      const shown = raw && isDecimal(raw) ? processTemperatureValue(raw, resultFormat) : raw || "—";
       return showRaw ? [<td key={`${condition.id}-raw`}>{side === "raw" ? shown : "—"}</td>, <td key={`${condition.id}-shift`}>{side === "shift" ? shown : "—"}</td>] : [<td key={condition.id}>{shown}</td>];
     })}<td>—</td></tr>;
   }
@@ -267,7 +268,7 @@ export function TemperatureResults({ project, group, activeItemId, update }: Tem
     const preceding = points.filter((point) => point.kind === kind).at(-1);
     return preceding ? Boolean(displayMeasurement(preceding, condition, settings).shiftedC) : false;
   }
-  return <div className="temp-results"><div className="table-title"><div><h2>{group.name} · Temperature measurements</h2><p>計算結果使用完整精度；畫面顯示精度待後續定義。</p></div></div><div className="temp-results-format" role="radiogroup" aria-label="計算結果版本"><strong>計算結果版本</strong><label><input type="radio" name={`temperature-result-format-${group.id}`} checked={resultFormat === "default"} onChange={() => changeResultFormat("default")} />默認</label><label><input type="radio" name={`temperature-result-format-${group.id}`} checked={resultFormat === "tuv-rh"} onChange={() => changeResultFormat("tuv-rh")} />TUV/RH 專用</label></div><div className="temp-results-wrap"><table style={{ minWidth: `${Math.max(620, 300 + data.conditions.length * (showRaw ? 180 : 110))}px` }}><thead><tr><th rowSpan={showRaw ? 2 : undefined}>Maximum measured temperature T of part/at</th>{data.conditions.map((condition) => <th key={condition.id} colSpan={showRaw ? 2 : undefined} className={Object.keys(condition.measurements).length === 0 ? "temp-empty-condition" : undefined}>{Object.keys(condition.measurements).length === 0 && !editableTemperatureConditionName(condition.name).trim() ? "" : temperatureConditionLabel(condition.name)}</th>)}<th rowSpan={showRaw ? 2 : undefined}>Allowed Tmax (°C)／文字</th></tr>{showRaw && <tr>{data.conditions.flatMap((condition) => [<th key={`${condition.id}-raw`}>原始 A (°C)</th>, <th key={`${condition.id}-shift`}>shift B (°C)</th>])}</tr>}</thead><tbody>
+  return <div className="temp-results"><div className="table-title"><div><h2>{group.name} · Temperature measurements</h2><p>依所選版本處理顯示數值，並以處理後數值計算及判定。</p></div></div><div className="temp-results-format" role="radiogroup" aria-label="計算結果版本"><strong>計算結果版本</strong><label><input type="radio" name={`temperature-result-format-${group.id}`} checked={resultFormat === "default"} onChange={() => changeResultFormat("default")} />默認</label><label><input type="radio" name={`temperature-result-format-${group.id}`} checked={resultFormat === "tuv-rh"} onChange={() => changeResultFormat("tuv-rh")} />TUV/RH 專用</label></div><div className="temp-results-wrap"><table style={{ minWidth: `${Math.max(620, 300 + data.conditions.length * (showRaw ? 180 : 110))}px` }}><thead><tr><th rowSpan={showRaw ? 2 : undefined}>Maximum measured temperature T of part/at</th>{data.conditions.map((condition) => <th key={condition.id} colSpan={showRaw ? 2 : undefined} className={Object.keys(condition.measurements).length === 0 ? "temp-empty-condition" : undefined}>{Object.keys(condition.measurements).length === 0 && !editableTemperatureConditionName(condition.name).trim() ? "" : temperatureConditionLabel(condition.name)}</th>)}<th rowSpan={showRaw ? 2 : undefined}>Allowed Tmax (°C)／文字</th></tr>{showRaw && <tr>{data.conditions.flatMap((condition) => [<th key={`${condition.id}-raw`}>原始 A (°C)</th>, <th key={`${condition.id}-shift`}>shift B (°C)</th>])}</tr>}</thead><tbody>
     {measuredRows("component")}
     {referenceRow("Tma", (condition) => hasValueAbove("component", condition) ? condition.tmaOverrideC?.trim() || settings.tmaC : undefined, "shift")}
     {referenceRow("Tamb", (condition) => condition.actualAmbientC, "raw")}

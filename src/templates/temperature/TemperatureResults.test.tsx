@@ -33,6 +33,28 @@ function renderResults(customer: "other" | "advantech", secondCondition = false,
 }
 
 describe("Temperature results table", () => {
+  it("updates displayed values and FAIL highlighting when the result version changes", () => {
+    let project = newProject();
+    project.temperatureSettings = { customer: "other", tmaC: "25" };
+    const data = createTemperatureData();
+    data.points = [{ id: "point", name: "Part A", kind: "component", channel: "CH1", limitC: "123.5" }];
+    data.conditions[0].name = "Heating 180 V";
+    data.conditions[0].actualAmbientC = "25";
+    data.conditions[0].measurements = { point: { rawC: "123.1" } };
+    project.groupsByTestItem[TEMPERATURE_ITEM_ID] = [{ id: "run-1", name: "Test Run 1", sortOrder: 0, rows: [], temperature: recalculateTemperatureData(data, project.temperatureSettings) }];
+    const update = (change: (state: typeof project) => typeof project) => { project = change(project); view.rerender(renderView()); };
+    const renderView = () => <TemperatureResults project={project} group={project.groupsByTestItem[TEMPERATURE_ITEM_ID][0]} activeItemId={TEMPERATURE_ITEM_ID} update={update} />;
+    const view = render(renderView());
+    expect(view.container.querySelector("tbody tr td")?.textContent).toBe("124");
+    expect(view.container.querySelector("tbody tr td")?.classList.contains("temp-fail-cell")).toBe(true);
+    fireEvent.click(screen.getByRole("radio", { name: "TUV/RH 專用" }));
+    expect(view.container.querySelector("tbody tr td")?.textContent).toBe("123.1");
+    expect(view.container.querySelector("tbody tr td")?.classList.contains("temp-fail-cell")).toBe(false);
+    expect(project.groupsByTestItem[TEMPERATURE_ITEM_ID][0].temperature?.conditions[0].measurements.point.rawC).toBe("123.1");
+    fireEvent.click(screen.getByRole("radio", { name: "默認" }));
+    expect(view.container.querySelector("tbody tr td")?.textContent).toBe("124");
+  });
+
   it("saves an exclusive result version per Test Run without changing the current table", () => {
     let project = newProject();
     const first = { id: uid(), name: "Test Run 1", sortOrder: 0, rows: [], temperature: createTemperatureData() };
@@ -62,7 +84,7 @@ describe("Temperature results table", () => {
     ]);
     expect(rows[0].querySelector("td")?.textContent).toBe("61.2");
     expect(rows[0].querySelector("td")?.classList.contains("temp-fail-cell")).toBe(true);
-    expect(rows[1].querySelector("td")?.textContent).toBe("35");
+    expect(rows[1].querySelector("td")?.textContent).toBe("35.0");
     expect(rows[2].querySelector("td")?.textContent).toBe("23.8");
     expect(rows[3].querySelector("td")?.textContent).toBe("31.2");
     expect(rows[3].querySelector("td")?.classList.contains("temp-fail-cell")).toBe(false);
@@ -74,10 +96,10 @@ describe("Temperature results table", () => {
 
   it("keeps the raw column separate and colors only the shifted failure cell for Advantech", () => {
     const rows = renderResults("advantech");
-    expect(Array.from(rows[0].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["50", "61.2", "60"]);
+    expect(Array.from(rows[0].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["50.0", "61.2", "60"]);
     expect(rows[0].querySelectorAll("td")[0].classList.contains("temp-fail-cell")).toBe(false);
     expect(rows[0].querySelectorAll("td")[1].classList.contains("temp-fail-cell")).toBe(true);
-    expect(Array.from(rows[1].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["—", "35", "—"]);
+    expect(Array.from(rows[1].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["—", "35.0", "—"]);
     expect(Array.from(rows[2].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["23.8", "—", "—"]);
     expect(Array.from(rows[4].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["—", "25.0", "—"]);
   });
@@ -86,7 +108,7 @@ describe("Temperature results table", () => {
     const rows = renderResults("other", true);
     expect(document.querySelectorAll("thead tr")).toHaveLength(1);
     expect(Array.from(document.querySelectorAll("thead tr:first-child th")).map((cell) => cell.textContent)).toEqual(["Maximum measured temperature T of part/at", "Heating 180 V", "Heating 264 V", "Allowed Tmax (°C)／文字"]);
-    expect(Array.from(rows[1].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["35", "40", "—"]);
+    expect(Array.from(rows[1].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["35.0", "40.0", "—"]);
     expect(Array.from(rows[2].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["23.8", "24.1", "—"]);
     expect(Array.from(rows[4].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["25.0", "25.0", "—"]);
     expect(Array.from(rows[5].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["23.8", "24.1", "—"]);
@@ -97,7 +119,7 @@ describe("Temperature results table", () => {
     expect(document.querySelectorAll("thead tr")).toHaveLength(1);
     expect(document.querySelectorAll("thead th")[2].classList.contains("temp-empty-condition")).toBe(true);
     expect(document.querySelectorAll("thead th")[2].textContent).toBe("");
-    expect(Array.from(rows[1].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["35", "—", "—"]);
+    expect(Array.from(rows[1].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["35.0", "—", "—"]);
     expect(Array.from(rows[4].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["25.0", "—", "—"]);
   });
 

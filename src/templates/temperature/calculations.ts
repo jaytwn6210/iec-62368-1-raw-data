@@ -1,4 +1,4 @@
-import { uid, type TemperatureCondition, type TemperatureData, type TemperatureMeasurement, type TemperaturePoint, type TemperatureSettings } from "../../domain/model";
+import { audit, uid, type ProjectState, type TemperatureCondition, type TemperatureData, type TemperatureMeasurement, type TemperaturePoint, type TemperatureSettings } from "../../domain/model";
 
 const DECIMAL = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/;
 export const DEFAULT_TEMPERATURE_SETTINGS: TemperatureSettings = { customer: "other", tmaC: "" };
@@ -16,6 +16,16 @@ export function temperatureConditionLabel(name: string): string {
 
 export function isDecimal(value: string): boolean {
   return DECIMAL.test(value.trim());
+}
+
+export function processTemperatureValue(value: string, format: NonNullable<TemperatureData["resultFormat"]>): string {
+  const trimmed = value.trim();
+  const match = /^(\d{2,3})(?:\.(\d))?$/.exec(trimmed);
+  if (!match) return trimmed;
+  const [, whole, fraction = "0"] = match;
+  if (whole.length === 2) return `${whole}.${fraction}`;
+  if (fraction === "0") return whole;
+  return format === "default" ? (BigInt(whole) + 1n).toString() : `${whole}.${fraction}`;
 }
 
 function decimalParts(value: string): { integer: bigint; scale: number } {
@@ -74,6 +84,7 @@ export function duplicateTemperatureData(data: TemperatureData): TemperatureData
 
 export function recalculateTemperatureData(data: TemperatureData, settings: TemperatureSettings, calculatedAt = new Date().toISOString()): TemperatureData {
   const points = new Map(data.points.map((point) => [point.id, point]));
+  const format = data.resultFormat ?? "default";
   return { ...data, conditions: data.conditions.map((condition) => {
     const actualAmbientC = condition.actualAmbientC;
     const measurements: Record<string, TemperatureMeasurement> = {};
@@ -83,13 +94,32 @@ export function recalculateTemperatureData(data: TemperatureData, settings: Temp
       const targetAmbientC = point.kind === "accessible" || (point.kind === "ambient" && point.ambientTarget === "accessible") ? ACCESSIBLE_TARGET_C : condition.tmaOverrideC?.trim() || settings.tmaC;
       let result: TemperatureMeasurement["result"];
       if (actualAmbientC && isDecimal(actualAmbientC) && isDecimal(measurement.rawC) && isDecimal(targetAmbientC) && (point.kind === "ambient" || point.name.trim())) {
-        const shiftedC = shiftTemperature(measurement.rawC, actualAmbientC, targetAmbientC);
-        result = { ruleVersion: "temperature-shift-v1", shiftedC, targetAmbientC, actualAmbientC, limitC: point.limitC, verdict: point.kind === "ambient" || !isDecimal(point.limitC) ? undefined : isAtOrBelow(shiftedC, point.limitC) ? "PASS" : "FAIL", calculatedAt };
+        const processedRawC = processTemperatureValue(measurement.rawC, format);
+        const processedAmbientC = processTemperatureValue(actualAmbientC, format);
+        const processedTargetC = processTemperatureValue(targetAmbientC, format);
+        const shiftedC = processTemperatureValue(shiftTemperature(processedRawC, processedAmbientC, processedTargetC), format);
+        result = { ruleVersion: "temperature-shift-v2", resultFormat: format, shiftedC, targetAmbientC: processedTargetC, actualAmbientC: processedAmbientC, limitC: point.limitC, verdict: point.kind === "ambient" || !isDecimal(point.limitC) ? undefined : isAtOrBelow(shiftedC, point.limitC) ? "PASS" : "FAIL", calculatedAt };
       }
       measurements[pointId] = { rawC: measurement.rawC, result };
     }
     return { ...condition, measurements };
   }) };
+}
+
+export function upgradeTemperatureResultRules(project: ProjectState): ProjectState {
+  const groups = project.groupsByTestItem[TEMPERATURE_ITEM_ID];
+  if (!groups?.length) return project;
+  let changed = false;
+  const updated = groups.map((group) => {
+    const data = group.temperature;
+    if (!data) return group;
+    const format = data.resultFormat ?? "default";
+    const needsUpgrade = data.conditions.some((condition) => Object.values(condition.measurements).some((measurement) => measurement.result && (measurement.result.ruleVersion !== "temperature-shift-v2" || measurement.result.resultFormat !== format)));
+    if (!needsUpgrade) return group;
+    changed = true;
+    return { ...group, temperature: recalculateTemperatureData(data, project.temperatureSettings ?? DEFAULT_TEMPERATURE_SETTINGS) };
+  });
+  return changed ? audit({ ...project, groupsByTestItem: { ...project.groupsByTestItem, [TEMPERATURE_ITEM_ID]: updated } }, "temperature.results-upgraded", project.id, "以保留的原始數值更新溫升版本規則") : project;
 }
 
 export function parseWordCells(text: string): string[] {
