@@ -22,6 +22,10 @@
 
 未經審核的限制值只允許 `rule_status = demo`，UI 必須明示不可作合規用途。
 
+## 資料組操作
+
+所有測項的 Test Run 或其它資料組共用 `App.tsx` 的 `GroupSidebar`。選單點擊外部或按 Escape 即關閉；刪除先顯示確認對話框，無須輸入原因。確認後從有效清單移除，並以「使用者確認刪除」記錄作廢原因、操作者與時間，同時保留原始內容及稽核事件；取消不變更資料。對話框依測項的 `groupLabel` 顯示 Test Run、Sample、Fault Case 等名稱。
+
 ## Word 匯出
 
 Word 路徑屬專案層級設定，所有測項共用。各測項以 `familyId` 在 mapping registry 註冊資料轉換，不得把測項欄位判斷放入共用寫入器。沒有 mapping 時前後端均拒絕寫入；詳細契約與安全限制見 `docs/word-export.md`。
