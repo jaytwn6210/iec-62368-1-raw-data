@@ -96,26 +96,33 @@ describe("Temperature results table", () => {
 
   it("keeps the raw column separate and colors only the shifted failure cell for Advantech", () => {
     const rows = renderResults("advantech");
-    expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(["—", "Component A", "Tamb", "Cover", "Tamb"]);
-    expect(Array.from(rows[0].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["Measured", "Shifted", "—"]);
-    expect(Array.from(rows[1].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["50.0", "61.2", "60"]);
-    expect(rows[1].querySelectorAll("td")[0].classList.contains("temp-fail-cell")).toBe(false);
-    expect(rows[1].querySelectorAll("td")[1].classList.contains("temp-fail-cell")).toBe(true);
-    expect(Array.from(rows[2].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["23.8", "35.0", "—"]);
-    expect(Array.from(rows[4].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["23.8", "25.0", "—"]);
+    expect(document.querySelector("table")?.classList.contains("temp-results-two-conditions")).toBe(true);
+    expect(document.querySelectorAll("thead tr")).toHaveLength(3);
+    expect(Array.from(document.querySelectorAll("thead tr:first-child th")).map((cell) => cell.textContent)).toEqual(["Maximum measured temperature T of part/at", "T (°C)", "Allowed Tmax (°C)"]);
+    expect(Array.from(document.querySelectorAll("thead tr:nth-child(2) th")).map((cell) => cell.textContent)).toEqual(["供電／測試條件", "Heating 180 V", "—"]);
+    expect(Array.from(document.querySelectorAll("thead tr:nth-child(3) th")).map((cell) => cell.textContent)).toEqual(["—", "Measured", "Shifted", "—"]);
+    expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(["Component A", "Tamb", "Cover", "Tamb"]);
+    expect(Array.from(rows[0].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["50.0", "61.2", "60"]);
+    expect(rows[0].querySelectorAll("td")[0].classList.contains("temp-fail-cell")).toBe(false);
+    expect(rows[0].querySelectorAll("td")[1].classList.contains("temp-fail-cell")).toBe(true);
+    expect(Array.from(rows[1].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["23.8", "35.0", "—"]);
+    expect(Array.from(rows[3].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["23.8", "25.0", "—"]);
   });
 
   it("shows a Measured and Shifted pair per Advantech condition and keeps empty pairs blank", () => {
     const rows = renderResults("advantech", true, false, true);
-    expect(Array.from(rows[0].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["Measured", "Shifted", "Measured", "Shifted", "Measured", "Shifted", "—"]);
-    expect(Array.from(rows[2].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["23.8", "35.0", "24.1", "40.0", "—", "—", "—"]);
-    expect(Array.from(rows[4].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["23.8", "25.0", "24.1", "25.0", "—", "—", "—"]);
+    expect(document.querySelector("table")?.classList.contains("temp-results-two-conditions")).toBe(false);
+    expect(document.querySelector("thead tr:first-child th:nth-child(2)")?.getAttribute("colspan")).toBe("6");
+    expect(Array.from(document.querySelectorAll("thead tr:nth-child(2) th")).map((cell) => cell.textContent)).toEqual(["供電／測試條件", "Heating 180 V", "Heating 264 V", "", "—"]);
+    expect(Array.from(document.querySelectorAll("thead tr:nth-child(3) th")).map((cell) => cell.textContent)).toEqual(["—", "Measured", "Shifted", "Measured", "Shifted", "Measured", "Shifted", "—"]);
+    expect(Array.from(rows[1].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["23.8", "35.0", "24.1", "40.0", "—", "—", "—"]);
+    expect(Array.from(rows[3].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["23.8", "25.0", "24.1", "25.0", "—", "—", "—"]);
   });
 
   it("uses each condition's own Tamb and Tma override", () => {
     const rows = renderResults("other", true);
     expect(document.querySelectorAll("thead tr")).toHaveLength(1);
-    expect(Array.from(document.querySelectorAll("thead tr:first-child th")).map((cell) => cell.textContent)).toEqual(["Maximum measured temperature T of part/at", "Heating 180 V", "Heating 264 V", "Allowed Tmax (°C)／文字"]);
+    expect(Array.from(document.querySelectorAll("thead tr:first-child th")).map((cell) => cell.textContent)).toEqual(["Maximum measured temperature T of part/at", "Heating 180 V", "Heating 264 V", "Allowed Tmax (°C)"]);
     expect(Array.from(rows[1].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["35.0", "40.0", "—"]);
     expect(Array.from(rows[2].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["23.8", "24.1", "—"]);
     expect(Array.from(rows[4].querySelectorAll("td")).map((cell) => cell.textContent)).toEqual(["25.0", "25.0", "—"]);
