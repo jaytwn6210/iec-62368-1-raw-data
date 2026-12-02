@@ -13,8 +13,12 @@ export const TEMPERATURE_RUN_OPTIONS = [
 ] as const;
 
 export function temperatureRunLabel(name: string): string {
-  const legacy = /^Test Run (\d+)$/i.exec(name.trim());
-  return legacy ? `Heating Test${legacy[1] === "1" ? "" : ` ${legacy[1]}`}` : name;
+  const previousDefault = /^Heating Test(?: (\d+))?$/i.exec(name.trim());
+  return previousDefault ? `Test Run ${previousDefault[1] ?? "1"}` : name || "未命名測試";
+}
+
+export function temperatureRunInputValue(name: string): string {
+  return /^(?:Test Run \d+|Heating Test(?: \d+)?)$/i.test(name.trim()) ? "" : name;
 }
 
 export function editableTemperatureConditionName(name: string): string {

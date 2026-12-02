@@ -192,7 +192,7 @@ function GroupSidebar({ project, activeItemId, groups, update }: { project: Proj
     const amount = Number.isFinite(count) ? Math.max(1, Math.min(50, Math.trunc(count))) : 1;
     const source = reusePointSetup ? [...groups].sort((a, b) => a.sortOrder - b.sortOrder)[0]?.temperature : undefined;
     const selectedCustomer = customer ?? project.temperatureSettings?.customer;
-    const created = Array.from({ length: amount }, (_, index) => ({ id: uid(), name: activeItemId === TEMPERATURE_ITEM_ID ? `Heating Test${start + index ? ` ${start + index + 1}` : ""}` : `${activeItem?.groupLabel ?? "資料組"} ${start + index + 1}`, sortOrder: start + index, rows: createInitialRows(), ...(activeItemId === TEMPERATURE_ITEM_ID ? { temperature: source ? createTemperatureDataWithPointSetup(source, selectedCustomer) : createTemperatureData(selectedCustomer) } : {}) }));
+    const created = Array.from({ length: amount }, (_, index) => ({ id: uid(), name: `${activeItem?.groupLabel ?? "資料組"} ${start + index + 1}`, sortOrder: start + index, rows: createInitialRows(), ...(activeItemId === TEMPERATURE_ITEM_ID ? { temperature: source ? createTemperatureDataWithPointSetup(source, selectedCustomer) : createTemperatureData(selectedCustomer) } : {}) }));
     update((state) => audit({ ...state, temperatureSettings: customer ? { ...(state.temperatureSettings ?? DEFAULT_TEMPERATURE_SETTINGS), customer } : state.temperatureSettings,
       groupsByTestItem: { ...state.groupsByTestItem, [activeItemId]: [...(state.groupsByTestItem[activeItemId] ?? []), ...created] }, activeGroupId: created[0].id }, "group.created", created[0].id, `新增 ${created.length} 組${customer ? `；客戶類型：${customer === "other" ? "其它客戶" : "研華"}` : ""}${source ? "；沿用 Test Run 1 點位與限制值" : ""}`));
   }

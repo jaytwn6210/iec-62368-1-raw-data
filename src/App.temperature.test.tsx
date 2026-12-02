@@ -27,14 +27,14 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Temperature Test Run creation", () => {
-  it("moves the legacy run label into an editable yellow suggestion field and links the sidebar name", async () => {
+  it("shows all run name suggestions from an empty field and links the sidebar name", async () => {
     const project = storage.project!;
     project.temperatureSettings = { customer: "other", tmaC: "35" };
     project.groupsByTestItem[TEMPERATURE_ITEM_ID] = [{ id: uid(), name: "Test Run 1", sortOrder: 0, rows: [], temperature: createTemperatureData() }];
     project.activeGroupId = project.groupsByTestItem[TEMPERATURE_ITEM_ID][0].id;
     render(<App />);
     const field = await screen.findByRole("combobox", { name: "測試名稱" });
-    expect(field).toHaveProperty("value", "Heating Test");
+    expect(field).toHaveProperty("value", "");
     expect(field.classList.contains("input")).toBe(true);
     expect(field.closest(".temp-run-name")).toBeTruthy();
     expect(Array.from(document.querySelectorAll("datalist option"), (option) => (option as HTMLOptionElement).value)).toEqual([
@@ -61,11 +61,11 @@ describe("Temperature Test Run creation", () => {
     render(<App />);
     await screen.findByRole("combobox", { name: "測試名稱" });
     fireEvent.click(screen.getByRole("tab", { name: "計算結果" }));
-    expect(screen.getByText("Heating Test · Temperature measurements")).toBeTruthy();
-    expect(screen.getByText("Heating Test 2 · Temperature measurements")).toBeTruthy();
+    expect(screen.getByText("Test Run 1 · Temperature measurements")).toBeTruthy();
+    expect(screen.getByText("Test Run 2 · Temperature measurements")).toBeTruthy();
     expect(document.querySelectorAll("table[data-result-export]")).toHaveLength(2);
     expect(screen.getByRole("button", { name: "匯出 Word" }).hasAttribute("disabled")).toBe(false);
-    fireEvent.click(screen.getByRole("button", { name: /Heating Test 2 0 列/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Test Run 2 0 列/ }));
     expect(document.querySelectorAll("table[data-result-export]")).toHaveLength(2);
   });
 
@@ -90,8 +90,8 @@ describe("Temperature Test Run creation", () => {
     expect(screen.queryByRole("dialog", { name: "選擇客戶類型" })).toBeNull();
     expect(screen.getByRole("dialog", { name: "沿用溫升點位與限制值" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "不沿用" }));
-    await waitFor(() => expect(screen.getByText("Heating Test 2")).toBeTruthy());
-    expect(screen.getByRole("combobox", { name: "測試名稱" })).toHaveProperty("value", "Heating Test 2");
+    await waitFor(() => expect(screen.getByText("Test Run 2")).toBeTruthy());
+    expect(screen.getByRole("combobox", { name: "測試名稱" })).toHaveProperty("value", "");
     expect(screen.getAllByText("原始 A / shift B")).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "匯出" }));
     await waitFor(() => expect(exportProjectFile).toHaveBeenCalledOnce());
@@ -118,7 +118,7 @@ describe("Temperature Test Run creation", () => {
     fireEvent.click(screen.getByRole("button", { name: "新增" }));
     expect(screen.getByRole("dialog", { name: "沿用溫升點位與限制值" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "取消" }));
-    expect(screen.queryByText("Heating Test 2")).toBeNull();
+    expect(screen.queryByText("Test Run 2")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "新增" }));
     fireEvent.click(screen.getByRole("button", { name: "沿用並新增" }));
     await screen.findByRole("combobox", { name: "測試名稱" });
@@ -209,12 +209,12 @@ describe("Temperature Test Run creation", () => {
     expect(screen.getByRole("dialog", { name: "刪除 Test Run" })).toBeTruthy();
     expect(screen.queryByRole("textbox", { name: "刪除原因" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "取消" }));
-    expect(screen.getByRole("combobox", { name: "測試名稱" })).toHaveProperty("value", "Heating Test 2");
+    expect(screen.getByRole("combobox", { name: "測試名稱" })).toHaveProperty("value", "");
     fireEvent.click(screen.getByRole("button", { name: "Test Run 2 更多操作" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "刪除" }));
     fireEvent.click(screen.getByRole("button", { name: "確認刪除" }));
     await screen.findByRole("combobox", { name: "測試名稱" });
-    expect(screen.queryByRole("button", { name: /Heating Test 2 0 列/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Test Run 2 0 列/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "匯出" }));
     await waitFor(() => expect(exportProjectFile).toHaveBeenCalledOnce());
     const saved = vi.mocked(exportProjectFile).mock.calls[0][0];

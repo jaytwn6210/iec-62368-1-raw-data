@@ -4,7 +4,7 @@ import { SequentialInput, SequentialInputGroup, isDecimalInputValue } from "../.
 import { Button } from "../../components/ui";
 import { audit, uid, type TemperatureCondition, type TemperatureData, type TemperaturePoint, type TemperatureSettings } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
-import { ACCESSIBLE_TARGET_C, ambientRule, createTemperatureCondition, createTemperatureData, DEFAULT_TEMPERATURE_SETTINGS, editableTemperatureConditionName, isDecimal, MAX_TEMPERATURE_CONDITIONS, parseWordCells, pastePointColumn, processTemperatureValue, recalculateTemperatureData, reserveAdvantechConditions, shiftTemperature, TEMPERATURE_RUN_OPTIONS, temperatureConditionLabel, temperatureRunLabel } from "./calculations";
+import { ACCESSIBLE_TARGET_C, ambientRule, createTemperatureCondition, createTemperatureData, DEFAULT_TEMPERATURE_SETTINGS, editableTemperatureConditionName, isDecimal, MAX_TEMPERATURE_CONDITIONS, parseWordCells, pastePointColumn, processTemperatureValue, recalculateTemperatureData, reserveAdvantechConditions, shiftTemperature, TEMPERATURE_RUN_OPTIONS, temperatureConditionLabel, temperatureRunInputValue, temperatureRunLabel } from "./calculations";
 import { fillSequentialChannels } from "./channel-mapping";
 import { readTemperaturePdf } from "./pdf-import";
 import type { TemperaturePdfValues } from "./pdf-values";
@@ -222,7 +222,7 @@ export function TemperatureEditor({ project, group, activeItemId, update }: Temp
     <div className="table-title"><div><h2>Temperature measurements</h2><p>每個 condition 匯入一份 PDF，依表格格式取「值 B」或「最大」；最後一個通道自動作為室溫 Tamb。</p></div></div>
     <section className="temp-panel temp-settings" aria-label="客戶與溫度設定">
       <div className="temp-choice"><strong>客戶類型</strong><output>{showRaw ? "研華" : "其它客戶"}</output><Button className="button-ghost" onClick={chooseCustomer}>重新選擇</Button></div>
-      <label className="temp-line temp-editable temp-run-name"><span>測試名稱</span><SequentialInput autoAdvance={false} list={`temperature-run-options-${group.id}`} value={temperatureRunLabel(group.name)} aria-label="測試名稱" placeholder="Heating Test" onChange={(event) => changeRunName(event.target.value)} onBlur={(event) => { if (!event.target.value.trim()) changeRunName("Heating Test"); }} /><datalist id={`temperature-run-options-${group.id}`}>{TEMPERATURE_RUN_OPTIONS.map((option) => <option value={option} key={option} />)}</datalist></label>
+      <label className="temp-line temp-editable temp-run-name"><span>測試名稱</span><SequentialInput autoAdvance={false} list={`temperature-run-options-${group.id}`} value={temperatureRunInputValue(group.name)} aria-label="測試名稱" placeholder="選擇或輸入測試名稱" onChange={(event) => changeRunName(event.target.value)} /><datalist id={`temperature-run-options-${group.id}`}>{TEMPERATURE_RUN_OPTIONS.map((option) => <option value={option} key={option} />)}</datalist></label>
       <label className="temp-line temp-editable temp-settings-value"><span>客戶定義 Tma</span><SequentialInput inputMode="decimal" value={settings.tmaC} aria-label="客戶定義 Tma" aria-invalid={Boolean(settings.tmaC && !isDecimal(settings.tmaC))} isValidForAutoAdvance={isDecimalInputValue} onChange={(event) => changeSettings({ ...settings, tmaC: event.target.value })} /><em>°C</em></label>
       <div className="temp-line temp-settings-value"><span>可碰觸點目標溫度</span><output>{ACCESSIBLE_TARGET_C}</output><em>°C</em></div>
     </section>
