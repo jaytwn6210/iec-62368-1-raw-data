@@ -101,7 +101,7 @@ describe("Temperature Test Run creation", () => {
     fireEvent.click(screen.getByRole("button", { name: "建立 Test Run" }));
     await screen.findByText("Test Run 1 · Temperature measurements");
     expect(screen.getByText("其它客戶")).toBeTruthy();
-    expect(screen.getAllByText("PDF B 值 / shift")).toHaveLength(4);
+    expect(screen.getAllByText("PDF 原值 / shift")).toHaveLength(4);
   });
 
   it("can reselect a mistaken customer type without losing existing Test Run data", async () => {
@@ -124,7 +124,7 @@ describe("Temperature Test Run creation", () => {
     fireEvent.click(screen.getByRole("button", { name: "重新選擇" }));
     fireEvent.click(screen.getByRole("radio", { name: "研華" }));
     fireEvent.click(screen.getByRole("button", { name: "取消" }));
-    expect(screen.getAllByText("PDF B 值 / shift")).toHaveLength(4);
+    expect(screen.getAllByText("PDF 原值 / shift")).toHaveLength(4);
     fireEvent.click(screen.getByRole("button", { name: "重新選擇" }));
     fireEvent.click(screen.getByRole("radio", { name: "研華" }));
     fireEvent.click(screen.getByRole("button", { name: "確認變更" }));

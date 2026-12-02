@@ -1,6 +1,6 @@
 import { getDocument, GlobalWorkerOptions } from "./pdfjs/pdf.min.mjs";
 import workerUrl from "./pdfjs/pdf.worker.min.mjs?url";
-import { extractBColumn, isTextItem, type TemperaturePdfValues } from "./pdf-values";
+import { extractTemperatureValues, isTextItem, type TemperaturePdfValues } from "./pdf-values";
 
 GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -18,13 +18,13 @@ export async function readTemperaturePdf(file: File): Promise<TemperaturePdfValu
       for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
         const page = await document.getPage(pageNumber);
         const content = await page.getTextContent();
-        const extracted = extractBColumn(content.items.filter(isTextItem), pageNumber);
+        const extracted = extractTemperatureValues(content.items.filter(isTextItem), pageNumber);
         if (extracted) matches.push(extracted);
       }
     } finally {
       await document.destroy();
     }
-    if (matches.length !== 1) throw new Error(matches.length ? "PDF 有多個符合的 B 欄表格，請使用單一 condition 的 PDF。" : "找不到完整的通道與 B 欄數值；既有資料未變更。");
+    if (matches.length !== 1) throw new Error(matches.length ? "PDF 有多個符合的溫升表格，請使用單一 condition 的 PDF。" : "找不到完整的通道與「值 B」或「最大」欄數值；既有資料未變更。");
     return { ...matches[0], sha256, byteLength: file.size };
   } finally {
     await task.destroy();
