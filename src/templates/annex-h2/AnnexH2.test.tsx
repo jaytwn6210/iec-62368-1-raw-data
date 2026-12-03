@@ -43,7 +43,10 @@ describe("Annex H.2 template", () => {
     const rows = within(table).getAllByRole("row");
     expect(rows).toHaveLength(5);
     expect(rows[1].textContent).toBe("Single-fault: U7 pin 2 to 1 short");
-    expect(Array.from((rows[2] as HTMLTableRowElement).cells).map((cell) => cell.textContent)).toEqual(["Tip-Ring", "0.0246913578", "0.5", "2", "1.25", "2.5", "", ""]);
+    const cells = Array.from((rows[2] as HTMLTableRowElement).cells).map((cell) => cell.textContent);
+    expect(cells.slice(0, 6)).toEqual(["Tip-Ring", "0.0246913578", "0.5", "2", "1.25", "2.5"]);
+    expect(cells[6]).toBe("0.36");
+    expect(cells[7]).toBe("");
     expect(reopened.groupsByTestItem[H2_FAMILY_ID][0].rows).toHaveLength(3);
     expect(reopened.groupsByTestItem[H2_FAMILY_ID][0].rows[0].h2?.ringing).toBe("intermittent");
   });
@@ -66,11 +69,66 @@ describe("Annex H.2 template", () => {
 
   it("keeps both ITS cells blank when ringing form is not selected", () => {
     render(<Harness />);
+    fireEvent.change(screen.getByLabelText("Test Run 條件"), { target: { value: "normal" } });
     fireEvent.click(screen.getByRole("button", { name: "切換頁面" }));
     const table = screen.getByRole("table", { name: "Annex H.2 計算結果" });
     const row = within(table).getAllByRole("row")[2] as HTMLTableRowElement;
     expect(row.cells[6].textContent).toBe("");
     expect(row.cells[7].textContent).toBe("");
-    expect(row.cells[6].getAttribute("aria-label")).toContain("未選擇響鈴形式");
+    expect(row.cells[6].getAttribute("aria-label")).toContain("響鈴形式");
+  });
+
+  it("shows one detailed warning per changed failure and clears the red cell after correction", () => {
+    render(<Harness />);
+    fireEvent.change(screen.getByLabelText("Test Run 條件"), { target: { value: "normal" } });
+    fireEvent.change(screen.getByLabelText("Tip to Ring Vp"), { target: { value: "500" } });
+    fireEvent.change(screen.getByLabelText("Tip to Ring t1 (ms)"), { target: { value: "100" } });
+    fireEvent.change(screen.getByLabelText("Tip to Ring 響鈴形式"), { target: { value: "intermittent" } });
+    fireEvent.click(screen.getByRole("button", { name: "切換頁面" }));
+    const warning = screen.getByRole("alertdialog", { name: "ITS1 超限警示" });
+    expect(warning.textContent).toContain("Normal");
+    expect(warning.textContent).toContain("間歇性");
+    expect(warning.textContent).toContain("ITS1 = Ip / √2");
+    expect(warning.textContent).toContain("ITS1_Limit = Curve_Limit");
+    expect(warning.textContent).toContain("超限差值");
+    const table = screen.getByRole("table", { name: "Annex H.2 計算結果" });
+    expect((within(table).getAllByRole("row")[2] as HTMLTableRowElement).cells[6].classList.contains("h2-its1-fail")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "關閉警示" }));
+    fireEvent.click(screen.getByRole("button", { name: "切換頁面" }));
+    fireEvent.click(screen.getByRole("button", { name: "切換頁面" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "切換頁面" }));
+    fireEvent.change(screen.getByLabelText("Tip to Ring Vp"), { target: { value: "100" } });
+    fireEvent.click(screen.getByRole("button", { name: "切換頁面" }));
+    expect((within(screen.getByRole("table", { name: "Annex H.2 計算結果" })).getAllByRole("row")[2] as HTMLTableRowElement).cells[6].classList.contains("h2-its1-fail")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "切換頁面" }));
+    fireEvent.change(screen.getByLabelText("Tip to Ring Vp"), { target: { value: "500" } });
+    fireEvent.click(screen.getByRole("button", { name: "切換頁面" }));
+    expect(screen.getByRole("alertdialog", { name: "ITS1 超限警示" })).toBeTruthy();
+  });
+
+  it("keeps Test Runs independent and includes the Single-fault MAX details", () => {
+    const project = newProject();
+    const firstRows = createInitialH2Rows();
+    firstRows[0].h2 = { ...firstRows[0].h2!, vp: "500", t1Ms: "100", ringing: "continuous" };
+    const secondRows = createInitialH2Rows();
+    secondRows[0].h2 = { ...secondRows[0].h2!, vp: "100", t1Ms: "100", ringing: "continuous" };
+    project.groupsByTestItem[H2_FAMILY_ID] = [
+      { id: uid(), name: "Single-fault: U7 short", h2Condition: "single-fault", h2FaultDescription: "U7 short", sortOrder: 0, rows: firstRows },
+      { id: uid(), name: "Normal", h2Condition: "normal", sortOrder: 1, rows: secondRows },
+    ];
+    render(<Harness initial={project} />);
+    fireEvent.click(screen.getByRole("button", { name: "切換頁面" }));
+    const warning = screen.getByRole("alertdialog", { name: "ITS1 超限警示" });
+    expect(warning.textContent).toContain("Single-fault: U7 short");
+    expect(warning.textContent).toContain("Figure H.2 Curve_Limit");
+    expect(warning.textContent).toContain("固定比較值：20 mA");
+    expect(warning.textContent).toContain("MAX(Curve_Limit, 20)");
+    expect(warning.textContent).toContain("Curve_Limit = 60 mA");
+    const table = screen.getByRole("table", { name: "Annex H.2 計算結果" });
+    const resultRows = within(table).getAllByRole("row") as HTMLTableRowElement[];
+    expect(resultRows[2].cells[6].classList.contains("h2-its1-fail")).toBe(true);
+    expect(resultRows[6].cells[6].classList.contains("h2-its1-fail")).toBe(false);
+    expect(resultRows[6].cells[6].textContent).toContain("PASS");
   });
 });
