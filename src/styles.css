@@ -231,7 +231,7 @@ button { cursor: pointer; }
 .h2-results-table thead sub { font-size: 0.75em; vertical-align: sub; }
 .h2-results-table tbody th:first-child { text-align: left; font-weight: 400; }
 .h2-results-table .h2-run-divider th { text-align: left; font-weight: 600; }
-.h2-results-table .h2-its1-fail { background: #f9dcdc; color: #9c1818; font-weight: 700; }
+.h2-results-table .h2-its1-fail, .h2-results-table .h2-its2-fail { background: #f9dcdc; color: #9c1818; font-weight: 700; }
 .h2-results-table td small { display: block; font-size: 10px; font-weight: 700; }
 .h2-curve-notice { margin: 0; padding: 8px 10px; border: 1px solid #dfb272; border-radius: 6px; background: #fff8e8; color: #754900; font-size: 13px; }
 .h2-warning-overlay { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; background: rgba(24, 40, 33, .42); }

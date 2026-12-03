@@ -46,7 +46,7 @@ describe("Annex H.2 template", () => {
     const cells = Array.from((rows[2] as HTMLTableRowElement).cells).map((cell) => cell.textContent);
     expect(cells.slice(0, 6)).toEqual(["Tip-Ring", "0.0246913578", "0.5", "2", "1.25", "2.5"]);
     expect(cells[6]).toBe("0.36");
-    expect(cells[7]).toBe("");
+    expect(cells[7]).toBe("0.26PASS");
     expect(reopened.groupsByTestItem[H2_FAMILY_ID][0].rows).toHaveLength(3);
     expect(reopened.groupsByTestItem[H2_FAMILY_ID][0].rows[0].h2?.ringing).toBe("intermittent");
   });
@@ -130,5 +130,51 @@ describe("Annex H.2 template", () => {
     expect(resultRows[2].cells[6].classList.contains("h2-its1-fail")).toBe(true);
     expect(resultRows[6].cells[6].classList.contains("h2-its1-fail")).toBe(false);
     expect(resultRows[6].cells[6].textContent).toContain("PASS");
+  });
+
+  it("warns once for an ITS2 failure, clears it after correction, and uses the selected condition limit", () => {
+    render(<Harness />);
+    fireEvent.change(screen.getByLabelText("Test Run 條件"), { target: { value: "normal" } });
+    fireEvent.change(screen.getByLabelText("Tip to Ring Vp"), { target: { value: "0" } });
+    fireEvent.change(screen.getByLabelText("Tip to Ring Vdc"), { target: { value: "500" } });
+    fireEvent.change(screen.getByLabelText("Tip to Ring t1 (ms)"), { target: { value: "100" } });
+    fireEvent.change(screen.getByLabelText("Tip to Ring t2 (ms)"), { target: { value: "200" } });
+    fireEvent.change(screen.getByLabelText("Tip to Ring 響鈴形式"), { target: { value: "continuous" } });
+    fireEvent.click(screen.getByRole("button", { name: "切換頁面" }));
+    const warning = screen.getByRole("alertdialog", { name: "ITS2 超限警示" });
+    expect(warning.textContent).toContain("Normal");
+    expect(warning.textContent).toContain("Limit：16 mA");
+    const table = screen.getByRole("table", { name: "Annex H.2 計算結果" });
+    expect((within(table).getAllByRole("row")[2] as HTMLTableRowElement).cells[7].classList.contains("h2-its2-fail")).toBe(true);
+    expect((within(table).getAllByRole("row")[2] as HTMLTableRowElement).cells[6].textContent).toContain("PASS");
+    fireEvent.click(screen.getByRole("button", { name: "關閉警示" }));
+    fireEvent.click(screen.getByRole("button", { name: "切換頁面" }));
+    fireEvent.click(screen.getByRole("button", { name: "切換頁面" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "切換頁面" }));
+    fireEvent.change(screen.getByLabelText("Test Run 條件"), { target: { value: "single-fault" } });
+    fireEvent.click(screen.getByRole("button", { name: "切換頁面" }));
+    const result = within(screen.getByRole("table", { name: "Annex H.2 計算結果" })).getAllByRole("row")[2] as HTMLTableRowElement;
+    expect(result.cells[7].classList.contains("h2-its2-fail")).toBe(false);
+    expect(result.cells[7].textContent).toContain("PASS");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("calculates ITS2 separately for each Test Run", () => {
+    const project = newProject();
+    const firstRows = createInitialH2Rows();
+    firstRows[0].h2 = { ...firstRows[0].h2!, vdc: "500", vp: "0", t1Ms: "100", t2Ms: "200", ringing: "continuous" };
+    const secondRows = createInitialH2Rows();
+    secondRows[0].h2 = { ...secondRows[0].h2!, vdc: "50", vp: "0", t1Ms: "100", t2Ms: "200", ringing: "continuous" };
+    project.groupsByTestItem[H2_FAMILY_ID] = [
+      { id: uid(), name: "Normal", h2Condition: "normal", sortOrder: 0, rows: firstRows },
+      { id: uid(), name: "Normal", h2Condition: "normal", sortOrder: 1, rows: secondRows },
+    ];
+    render(<Harness initial={project} />);
+    fireEvent.click(screen.getByRole("button", { name: "切換頁面" }));
+    const rows = within(screen.getByRole("table", { name: "Annex H.2 計算結果" })).getAllByRole("row") as HTMLTableRowElement[];
+    expect(rows[2].cells[7].textContent).toContain("FAIL");
+    expect(rows[6].cells[7].textContent).toContain("PASS");
+    expect(rows[6].cells[7].classList.contains("h2-its2-fail")).toBe(false);
   });
 });
