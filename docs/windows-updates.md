@@ -13,6 +13,8 @@
 
 更新來源是公開 GitHub 儲存庫 `jaytwn6210/iec-62368-1-raw-data` 的 Releases。未來發佈 `v<版本號>` 時，需上傳 Setup、Setup 的 `.sig` 及 `latest.json`。`latest.json` 內的 URL 必須指向同一 Release 的 Setup，signature 必須來自該 Setup 的 `.sig`。新安裝版應與前一版使用相同的識別碼、簽章公鑰與私鑰。
 
+GitHub Releases 會把附件檔名中的空格改成句點。產生 `latest.json` 時腳本會套用這個檔名變換；上傳後仍須核對 Release 的實際附件名稱與下載網址。
+
 既有 0.1.1 版沒有內建更新器，需先手動安裝一次 0.1.2 或更新版本，之後才可使用程式內更新。正式發佈前須以舊安裝版進行本機升級測試，確認案件資料仍可開啟。
 
 ## 本機驗證紀錄

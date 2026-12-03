@@ -11,7 +11,8 @@ $signaturePath = "$installerPath.sig"
 if (-not (Test-Path -LiteralPath $signaturePath -PathType Leaf)) { throw "Missing installer signature: $signaturePath" }
 $signature = (Get-Content -LiteralPath $signaturePath -Raw).Trim()
 if (-not $signature) { throw "Installer signature is empty." }
-$assetName = [Uri]::EscapeDataString([IO.Path]::GetFileName($installerPath))
+$githubAssetName = [IO.Path]::GetFileName($installerPath) -replace ' ', '.'
+$assetName = [Uri]::EscapeDataString($githubAssetName)
 $assetUrl = "https://github.com/$Repository/releases/download/v$Version/$assetName"
 $manifest = [ordered]@{
   version = $Version
