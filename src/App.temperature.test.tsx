@@ -26,6 +26,14 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+async function openStoredWorkspace() {
+  render(<App />);
+  const next = screen.getByRole("button", { name: /下一步：選擇測試項目/ });
+  await waitFor(() => expect(next.hasAttribute("disabled")).toBe(false));
+  fireEvent.click(next);
+  fireEvent.click(screen.getByRole("button", { name: /進入工作區/ }));
+}
+
 describe("Temperature Test Run creation", () => {
   it("inherits Test Run 1 Tma, then saves an independent editable value for Test Run 2", async () => {
     const project = storage.project!;
@@ -34,7 +42,7 @@ describe("Temperature Test Run creation", () => {
     first.tmaC = "40";
     project.groupsByTestItem[TEMPERATURE_ITEM_ID] = [{ id: uid(), name: "Test Run 1", sortOrder: 0, rows: [], temperature: first }];
     project.activeGroupId = project.groupsByTestItem[TEMPERATURE_ITEM_ID][0].id;
-    render(<App />);
+    await openStoredWorkspace();
     expect(await screen.findByRole("textbox", { name: "客戶定義 Tma" })).toHaveProperty("value", "40");
     fireEvent.click(screen.getByRole("button", { name: "新增" }));
     fireEvent.click(within(screen.getByRole("dialog", { name: "沿用溫升點位" })).getByRole("button", { name: "不沿用" }));
@@ -52,7 +60,7 @@ describe("Temperature Test Run creation", () => {
     expect(saved.temperatureSettings?.tmaC).toBe("35");
     cleanup();
     storage.project = saved;
-    render(<App />);
+    await openStoredWorkspace();
     fireEvent.click(await screen.findByRole("button", { name: /Test Run 2 0 列/ }));
     expect(screen.getByRole("textbox", { name: "客戶定義 Tma" })).toHaveProperty("value", "45");
   });
@@ -62,7 +70,7 @@ describe("Temperature Test Run creation", () => {
     project.temperatureSettings = { customer: "other", tmaC: "35" };
     project.groupsByTestItem[TEMPERATURE_ITEM_ID] = [{ id: uid(), name: "Test Run 1", sortOrder: 0, rows: [], temperature: createTemperatureData() }];
     project.activeGroupId = project.groupsByTestItem[TEMPERATURE_ITEM_ID][0].id;
-    render(<App />);
+    await openStoredWorkspace();
     const field = await screen.findByRole("combobox", { name: "測試名稱" });
     expect(field).toHaveProperty("value", "");
     expect(field.classList.contains("input")).toBe(true);
@@ -88,7 +96,7 @@ describe("Temperature Test Run creation", () => {
       { id: uid(), name: "Test Run 2", sortOrder: 1, rows: [], temperature: createTemperatureData("advantech") },
     ];
     project.activeGroupId = project.groupsByTestItem[TEMPERATURE_ITEM_ID][0].id;
-    render(<App />);
+    await openStoredWorkspace();
     await screen.findByRole("combobox", { name: "測試名稱" });
     fireEvent.click(screen.getByRole("tab", { name: "計算結果" }));
     expect(screen.getByText("Test Run 1 · Temperature measurements")).toBeTruthy();
@@ -100,7 +108,7 @@ describe("Temperature Test Run creation", () => {
   });
 
   it("waits for the first customer choice, then reuses it for the next run", async () => {
-    render(<App />);
+    await openStoredWorkspace();
     await screen.findByText("尚無資料組");
     expect(screen.queryByText("Test Run 1")).toBeNull();
 
@@ -145,7 +153,7 @@ describe("Temperature Test Run creation", () => {
     source.conditions[0].measurements = { [source.points[0].id]: { rawC: "62.1" } };
     project.groupsByTestItem[TEMPERATURE_ITEM_ID] = [{ id: uid(), name: "Test Run 1", sortOrder: 0, rows: [], temperature: source }];
     project.activeGroupId = project.groupsByTestItem[TEMPERATURE_ITEM_ID][0].id;
-    render(<App />);
+    await openStoredWorkspace();
     await screen.findByRole("combobox", { name: "測試名稱" });
     fireEvent.click(screen.getByRole("button", { name: "新增" }));
     expect(screen.getByRole("dialog", { name: "沿用溫升點位" })).toBeTruthy();
@@ -185,7 +193,7 @@ describe("Temperature Test Run creation", () => {
       { id: uid(), name: "Test Run 2", sortOrder: 1, rows: [], temperature: second },
     ];
     project.activeGroupId = project.groupsByTestItem[TEMPERATURE_ITEM_ID][1].id;
-    render(<App />);
+    await openStoredWorkspace();
     await screen.findByRole("combobox", { name: "測試名稱" });
     fireEvent.click(screen.getByRole("button", { name: "新增" }));
     const namesDialog = screen.getByRole("dialog", { name: "沿用溫升點位" });
@@ -199,7 +207,7 @@ describe("Temperature Test Run creation", () => {
   });
 
   it("uses the default other-customer table when the first choice is confirmed", async () => {
-    render(<App />);
+    await openStoredWorkspace();
     await screen.findByText("尚無資料組");
     fireEvent.click(screen.getByRole("button", { name: "新增" }));
     fireEvent.click(screen.getByRole("button", { name: "建立 Test Run" }));
@@ -223,7 +231,7 @@ describe("Temperature Test Run creation", () => {
       { id: uid(), name: "Test Run 2", sortOrder: 1, rows: [], temperature: second },
     ];
     project.activeGroupId = project.groupsByTestItem[TEMPERATURE_ITEM_ID][0].id;
-    render(<App />);
+    await openStoredWorkspace();
     await screen.findByRole("combobox", { name: "測試名稱" });
     fireEvent.click(screen.getByRole("button", { name: "重新選擇" }));
     fireEvent.click(screen.getByRole("radio", { name: "研華" }));
@@ -247,7 +255,7 @@ describe("Temperature Test Run creation", () => {
     expect(saved.audit.at(-1)?.detail).toContain("客戶類型改為研華");
     cleanup();
     storage.project = saved;
-    render(<App />);
+    await openStoredWorkspace();
     await screen.findByRole("combobox", { name: "測試名稱" });
     expect(screen.getAllByText("原始 A / shift B")).toHaveLength(2);
     expect(screen.getByRole("textbox", { name: "第 1 列點位名稱" })).toHaveProperty("value", "Primary wire");
@@ -260,7 +268,7 @@ describe("Temperature Test Run creation", () => {
     const second = { id: uid(), name: "Test Run 2", sortOrder: 1, rows: [], temperature: createTemperatureData("advantech") };
     project.groupsByTestItem[TEMPERATURE_ITEM_ID] = [first, second];
     project.activeGroupId = second.id;
-    render(<App />);
+    await openStoredWorkspace();
     await screen.findByRole("combobox", { name: "測試名稱" });
     fireEvent.click(screen.getByRole("button", { name: "Test Run 2 更多操作" }));
     expect(screen.getByRole("menuitem", { name: "刪除" })).toBeTruthy();
@@ -285,7 +293,7 @@ describe("Temperature Test Run creation", () => {
     expect(saved.activeGroupId).toBe(first.id);
     cleanup();
     storage.project = saved;
-    render(<App />);
+    await openStoredWorkspace();
     await screen.findByRole("combobox", { name: "測試名稱" });
     expect(screen.queryByRole("button", { name: "Test Run 2 更多操作" })).toBeNull();
   });

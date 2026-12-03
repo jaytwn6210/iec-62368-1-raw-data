@@ -8,6 +8,28 @@ import { deserializeProject, serializeProject } from "./data/project-store";
 
 afterEach(() => { cleanup(); localStorage.clear(); });
 
+describe("startup version confirmation", () => {
+  it("shows saved editions first and opens the saved workspace only after confirmation", async () => {
+    const saved = previewRackMountingProject();
+    localStorage.setItem("iec62368.mvp.project.v1", serializeProject(saved));
+    render(<App />);
+
+    await screen.findByText(saved.fileName);
+    expect(screen.getByRole("heading", { name: "請確認這個案件適用的 IEC 版本" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /第 2 版/ }).classList.contains("selected")).toBe(true);
+    expect(screen.getByRole("button", { name: /第 3 版/ }).classList.contains("selected")).toBe(true);
+    expect(screen.getByRole("button", { name: /第 4 版/ }).classList.contains("selected")).toBe(true);
+    expect(screen.queryByRole("tablist", { name: "測項工作區" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /下一步：選擇測試項目/ }));
+    expect(screen.getByRole("heading", { name: "選擇測試項目" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /進入工作區/ }));
+    expect(screen.getByRole("tablist", { name: "測項工作區" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Test Run 1.*8\.11 資料/ })).toBeTruthy();
+    expect(localStorage.getItem("iec62368.mvp.project.v1")).toBe(serializeProject(saved));
+  });
+});
+
 describe("B.2.5 verification preview", () => {
   it("opens the verification data page with Test Run 1 and eight rows on reload", () => {
     const project = previewInputTestProject();

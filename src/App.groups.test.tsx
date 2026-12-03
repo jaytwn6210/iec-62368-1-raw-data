@@ -18,6 +18,14 @@ vi.mock("./templates/temperature/pdf-import", () => ({ readTemperaturePdf: vi.fn
 beforeEach(() => { vi.mocked(exportProjectFile).mockClear(); });
 afterEach(cleanup);
 
+async function openStoredWorkspace() {
+  render(<App />);
+  const next = screen.getByRole("button", { name: /下一步：選擇測試項目/ });
+  await waitFor(() => expect(next.hasAttribute("disabled")).toBe(false));
+  fireEvent.click(next);
+  fireEvent.click(screen.getByRole("button", { name: /進入工作區/ }));
+}
+
 describe("shared test item group deletion", () => {
   it.each(TEST_CATALOG)("confirms deletion of $groupLabel in $name without asking for a reason", async (item) => {
     const project = newProject();
@@ -29,7 +37,7 @@ describe("shared test item group deletion", () => {
     project.activeGroupId = second.id;
     project.groupsByTestItem[dataFamilyId(item.id)] = [first, second];
     storage.project = project;
-    render(<App />);
+    await openStoredWorkspace();
 
     fireEvent.click(await screen.findByRole("button", { name: `${second.name} 更多操作` }));
     fireEvent.click(screen.getByRole("menuitem", { name: "刪除" }));

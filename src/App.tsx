@@ -128,8 +128,8 @@ export function App() {
       const upgraded = upgradeTemperatureResultRules(upgradeRackMountingRules(stored));
       setProject(upgraded);
       if (upgraded !== stored) setDirty(true);
-      setRackEdition(stored.selectedEditions[0] ?? "2");
-      setView(stored.selectedTestItemIds.length ? "workspace" : stored.selectedEditions.length ? "items" : "editions");
+      setRackEdition(upgraded.selectedEditions[0] ?? "2");
+      setView("editions");
     });
   }, []);
 
@@ -245,7 +245,7 @@ export function App() {
 }
 
 function EditionStep({ project, update, activeRackEdition, next }: { project: ProjectState; update: (fn: (p: ProjectState) => ProjectState) => void; activeRackEdition: Edition; next: () => void }) {
-  return <main className="setup-page"><div className="stepper"><span className="current">1</span><i /><span>2</span><div><strong>選擇 IEC 版本</strong><small>可複選適用版本</small></div></div><div className="setup-card"><div className="eyebrow">建立案件 · 步驟 1 / 2</div><h1>這個案件適用哪些 IEC 版本？</h1><p className="lead">版本是案件的適用條件。之後可針對相同原始資料，使用各版獨立規則計算與判定。</p><div className="edition-grid">{EDITIONS.map((edition) => { const selected = project.selectedEditions.includes(edition); return <button key={edition} className={selected ? "selected" : ""} onClick={() => update((state) => toggleEdition(state, edition, activeRackEdition))}><span className="check">{selected ? "✓" : ""}</span><strong>IEC 62368-1</strong><b>第 {edition} 版</b><small>{edition === "2" ? "Edition 2.0" : edition === "3" ? "Edition 3.0" : "Edition 4.0"}</small></button>; })}</div><div className="demo-warning">目前僅建立資料架構與示範測項，不含正式標準內容或限制值。</div><div className="setup-actions"><Button disabled={!project.selectedEditions.length} onClick={next}>下一步：選擇測試項目 <ChevronRight size={16} /></Button></div></div></main>;
+  return <main className="setup-page"><div className="stepper"><span className="current">1</span><i /><span>2</span><div><strong>確認 IEC 版本</strong><small>可複選適用版本</small></div></div><div className="setup-card"><div className="eyebrow">版本確認 · 步驟 1 / 2</div><h1>請確認這個案件適用的 IEC 版本</h1><p className="lead">版本是案件的適用條件。之後可針對相同原始資料，使用各版獨立規則計算與判定。</p><div className="edition-grid">{EDITIONS.map((edition) => { const selected = project.selectedEditions.includes(edition); return <button key={edition} className={selected ? "selected" : ""} onClick={() => update((state) => toggleEdition(state, edition, activeRackEdition))}><span className="check">{selected ? "✓" : ""}</span><strong>IEC 62368-1</strong><b>第 {edition} 版</b><small>{edition === "2" ? "Edition 2.0" : edition === "3" ? "Edition 3.0" : "Edition 4.0"}</small></button>; })}</div><div className="demo-warning">目前僅建立資料架構與示範測項，不含正式標準內容或限制值。</div><div className="setup-actions"><Button disabled={!project.selectedEditions.length} onClick={next}>下一步：選擇測試項目 <ChevronRight size={16} /></Button></div></div></main>;
 }
 
 function ItemStep({ project, update, back, next }: { project: ProjectState; update: (fn: (p: ProjectState) => ProjectState) => void; back: () => void; next: () => void }) {
