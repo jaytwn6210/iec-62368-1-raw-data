@@ -212,6 +212,7 @@ button { cursor: pointer; }
 .h2-run-controls label:first-child { width: 260px; }
 .h2-run-controls label:not(:first-child) { flex: 1; }
 .h2-run-controls select, .h2-run-controls .input { width: 100%; min-height: 36px; border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px; background: white; color: var(--foreground); font: inherit; }
+.h2-run-controls select.h2-select-pending, .h2-data-table select.h2-select-pending { background: #fff1a8; }
 .h2-table-wrap, .h2-results-wrap { max-width: 100%; overflow-x: auto; background: white; border: 1px solid var(--border); border-radius: 9px; }
 .h2-data-table { width: 100%; min-width: 735px; border-collapse: collapse; table-layout: fixed; color: #24332c; font-size: 13px; }
 .h2-data-table th, .h2-data-table td { height: 48px; border-bottom: 1px solid #e0e7e2; padding: 6px; text-align: center; vertical-align: middle; }
@@ -223,16 +224,16 @@ button { cursor: pointer; }
 .h2-data-table select { border: 1px solid var(--border); border-radius: 6px; background: white; color: var(--foreground); font: inherit; }
 .h2-data-table :is(.input, select):focus-visible, .h2-run-controls :is(.input, select):focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .h2-data-table .input[aria-invalid="true"] { border-color: #c34646; background: #fff0f0; }
-.h2-results-table { width: 100%; min-width: 760px; border-collapse: collapse; table-layout: fixed; background: white; color: #111; font-family: Arial, "Microsoft JhengHei", sans-serif; font-size: 13px; }
+.h2-results-table { width: 100%; min-width: 760px; border-collapse: collapse; table-layout: fixed; background: white; color: #111; font-family: Arial, "Microsoft JhengHei", sans-serif; font-size: 12px; }
 .h2-results-table .h2-condition-col { width: 33.83%; }
 .h2-results-table col:not(.h2-condition-col) { width: 9.45%; }
 .h2-results-table th, .h2-results-table td { height: 32px; border: 1px solid #111; padding: 5px 7px; text-align: center; vertical-align: middle; }
 .h2-results-table thead th { background: #d9d9d9; font-weight: 600; line-height: 1.2; white-space: nowrap; }
-.h2-results-table thead sub { font-size: 0.75em; vertical-align: sub; }
+.h2-results-table thead sub { font-size: 1em; vertical-align: sub; }
 .h2-results-table tbody th:first-child { text-align: left; font-weight: 400; }
 .h2-results-table .h2-run-divider th { text-align: left; font-weight: 600; }
 .h2-results-table .h2-its1-fail, .h2-results-table .h2-its2-fail { background: #f9dcdc; color: #9c1818; font-weight: 700; }
-.h2-results-table td small { display: block; font-size: 10px; font-weight: 700; }
+.h2-results-table td small { display: block; font-size: 12px; font-weight: 700; }
 .h2-curve-notice { margin: 0; padding: 8px 10px; border: 1px solid #dfb272; border-radius: 6px; background: #fff8e8; color: #754900; font-size: 13px; }
 .h2-warning-overlay { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; background: rgba(24, 40, 33, .42); }
 .h2-warning-dialog { width: min(680px, 100%); max-height: min(85vh, 760px); overflow: auto; padding: 20px; border: 1px solid #cf8585; border-radius: 10px; background: #fff; box-shadow: 0 18px 55px rgba(0, 0, 0, .18); color: #3a2424; }

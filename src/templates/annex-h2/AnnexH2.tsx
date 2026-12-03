@@ -71,7 +71,7 @@ export function AnnexH2Editor(props: TemplateEditorProps) {
     <div className="table-title"><div><h2>{group.h2Condition ? h2RunName(group.h2Condition, group.h2FaultDescription) : group.name}</h2><p>Annex H.2 · 測試資料</p></div><Badge tone="warning">demo／不可用於合規判定</Badge></div>
     <div className="h2-run-controls">
       <label>Test Run {group.sortOrder + 1} 條件
-        <select aria-label="Test Run 條件" value={condition} onChange={(event) => changeCondition(event.target.value as "normal" | "single-fault")}>
+        <select aria-label="Test Run 條件" className={condition ? undefined : "h2-select-pending"} value={condition} onChange={(event) => changeCondition(event.target.value as "normal" | "single-fault")}>
           <option value="" disabled>請選擇</option><option value="normal">Normal</option><option value="single-fault">Single-fault:</option>
         </select>
       </label>
@@ -90,7 +90,7 @@ export function AnnexH2Editor(props: TemplateEditorProps) {
           return <tr key={location.id}>
             <th scope="row">{location.dataLabel}</th>
             {NUMERIC_FIELDS.map((field, index) => <td key={field}><SequentialInput className="numeric-input" aria-label={`${location.dataLabel} ${FIELD_LABELS[index]}`} inputMode="decimal" value={data[field]} aria-invalid={Boolean(data[field].trim() && !isValidH2Number(data[field]))} isValidForAutoAdvance={isValidH2Number} onChange={(event) => updateH2Row(props, location.id, { [field]: event.target.value }, `${location.dataLabel} ${FIELD_LABELS[index]}`)} /></td>)}
-            <td><SequentialSelect aria-label={`${location.dataLabel} 響鈴形式`} value={data.ringing} onChange={(event) => updateH2Row(props, location.id, { ringing: event.target.value as H2RowData["ringing"] }, `${location.dataLabel} 響鈴形式`)}><option value="">請選擇</option><option value="intermittent">間歇性</option><option value="continuous">連續性</option></SequentialSelect></td>
+            <td><SequentialSelect aria-label={`${location.dataLabel} 響鈴形式`} className={data.ringing ? undefined : "h2-select-pending"} value={data.ringing} onChange={(event) => updateH2Row(props, location.id, { ringing: event.target.value as H2RowData["ringing"] }, `${location.dataLabel} 響鈴形式`)}><option value="">請選擇</option><option value="intermittent">間歇性</option><option value="continuous">連續性</option></SequentialSelect></td>
           </tr>;
         })}</tbody>
       </table>
