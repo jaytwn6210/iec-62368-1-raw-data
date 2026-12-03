@@ -3,7 +3,7 @@ import { Badge } from "../../components/ui";
 import { SequentialInput, SequentialInputGroup, SequentialSelect } from "../../components/SequentialInput";
 import { audit, uid, type H2RowData, type MeasurementGroup, type MeasurementRow } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
-import { createInitialH2Rows, currentMilliampExact, H2_LOCATIONS, h2RowData, h2RunName, isValidH2Number } from "./calculations";
+import { currentMilliampExact, formatH2Time, H2_LOCATIONS, h2RowData, h2RunName, isValidH2Number } from "./calculations";
 
 const NUMERIC_FIELDS = ["vdc", "vp", "vpp", "t1Ms", "t2Ms"] as const;
 const FIELD_LABELS = ["Vdc", "Vp", "Vpp", "t1 (ms)", "t2 (ms)"];
@@ -43,11 +43,11 @@ export function AnnexH2Editor(props: TemplateEditorProps) {
   }
 
   return <div className="h2-editor">
-    <div className="table-title"><div><h2>{group.name}</h2><p>Annex H.2 · 測試資料</p></div><Badge tone="warning">demo／不可用於合規判定</Badge></div>
+    <div className="table-title"><div><h2>{group.h2Condition ? h2RunName(group.h2Condition, group.h2FaultDescription) : group.name}</h2><p>Annex H.2 · 測試資料</p></div><Badge tone="warning">demo／不可用於合規判定</Badge></div>
     <div className="h2-run-controls">
       <label>Test Run {group.sortOrder + 1} 條件
         <select aria-label="Test Run 條件" value={condition} onChange={(event) => changeCondition(event.target.value as "normal" | "single-fault")}>
-          <option value="" disabled>請選擇</option><option value="normal">Normal</option><option value="single-fault">Single-fault</option>
+          <option value="" disabled>請選擇</option><option value="normal">Normal</option><option value="single-fault">Single-fault:</option>
         </select>
       </label>
       {condition === "single-fault" && <label>故障說明
@@ -79,15 +79,15 @@ export function AnnexH2Results(props: TemplateEditorProps) {
     <div className="table-title"><div><h2>計算結果</h2><p>Annex H.2 · {runs.length} 組 Test Run</p></div><Badge tone="warning">demo／不可用於合規判定</Badge></div>
     <div className="h2-results-wrap"><table className="h2-results-table" aria-label="Annex H.2 計算結果" data-result-export="true">
       <colgroup><col className="h2-condition-col" />{Array.from({ length: 7 }, (_, index) => <col key={index} />)}</colgroup>
-      <thead><tr><th>Condition</th><th>IDC (mA)</th><th>IP(mA)</th><th>IPP(mA)</th><th>t1(ms)</th><th>t2(ms)</th><th>ITS1(mA)</th><th>ITS2(mA)</th></tr></thead>
+      <thead><tr><th>Condition</th><th>I<sub>DC</sub><br />(mA)</th><th>I<sub>P</sub><br />(mA)</th><th>I<sub>PP</sub><br />(mA)</th><th>t<sub>1</sub><br />(ms)</th><th>t<sub>2</sub><br />(ms)</th><th>I<sub>TS1</sub><br />(mA)</th><th>I<sub>TS2</sub><br />(mA)</th></tr></thead>
       {runs.map((run) => <tbody key={run.id}>
         <tr className="h2-run-divider"><th colSpan={8} scope="rowgroup">{run.h2Condition ? h2RunName(run.h2Condition, run.h2FaultDescription) : run.name}</th></tr>
         {H2_LOCATIONS.map((location) => {
           const data = h2RowData(run.rows.find((row) => row.h2?.location === location.id), location.id);
           return <tr key={location.id}><th scope="row">{location.resultLabel}</th>
             <td>{currentMilliampExact(data.vdc) ?? ""}</td><td>{currentMilliampExact(data.vp) ?? ""}</td><td>{currentMilliampExact(data.vpp) ?? ""}</td>
-            <td>{isValidH2Number(data.t1Ms) ? data.t1Ms : ""}</td><td>{isValidH2Number(data.t2Ms) ? data.t2Ms : ""}</td>
-            <td aria-label="ITS1 公式待補" /><td aria-label="ITS2 公式待補" />
+            <td>{formatH2Time(data.t1Ms)}</td><td>{formatH2Time(data.t2Ms)}</td>
+            <td aria-label={data.ringing ? "ITS1 公式待補" : "未選擇響鈴形式，ITS1 留空"} /><td aria-label={data.ringing ? "ITS2 公式待補" : "未選擇響鈴形式，ITS2 留空"} />
           </tr>;
         })}
       </tbody>)}

@@ -34,7 +34,22 @@ export function currentMilliampExact(voltage: string): string | undefined {
 }
 
 export function h2RunName(condition: "normal" | "single-fault", description = ""): string {
-  return condition === "normal" ? "Normal" : `Single-fault${description.trim() ? ` ${description.trim()}` : ""}`;
+  return condition === "normal" ? "Normal" : `Single-fault:${description.trim() ? ` ${description.trim()}` : ""}`;
+}
+
+/** Keep the saved millisecond input intact; abbreviate only the result display. */
+export function formatH2Time(milliseconds: string): string {
+  if (!isValidH2Number(milliseconds)) return "";
+  const raw = milliseconds.trim();
+  const match = /^([+-]?)(?:(\d+)(?:\.(\d*))?|\.(\d+))$/.exec(raw)!;
+  const fraction = match[3] ?? match[4] ?? "";
+  const coefficient = BigInt(`${match[2] ?? "0"}${fraction}`);
+  const scale = 10n ** BigInt(fraction.length);
+  if (match[1] === "-" || coefficient < 1000n * scale) return raw;
+  const hundredths = (coefficient + 10n * scale - 1n) / (10n * scale);
+  const whole = hundredths / 100n;
+  const decimals = (hundredths % 100n).toString().padStart(2, "0").replace(/0+$/, "");
+  return `${whole}${decimals ? `.${decimals}` : ""} s`;
 }
 
 export function h2RowData(row: MeasurementRow | undefined, location: H2RowData["location"]): H2RowData {

@@ -17,7 +17,7 @@ import { createResultWordDocument } from "./word-export/result-document";
 import { RACK_MOUNTING_ID, emptyRackMountingData, reconcileRackMountingEditions, updateRackMountingData, upgradeRackMountingRules } from "./domain/rack-mounting";
 import { applyTemperatureEditions, createTemperatureData, createTemperatureDataWithPointSetup, duplicateTemperatureData, TEMPERATURE_ITEM_ID, DEFAULT_TEMPERATURE_SETTINGS, upgradeTemperatureResultRules } from "./templates/temperature/calculations";
 import { temperatureRunLabel } from "./templates/temperature/calculations";
-import { createInitialH2Rows, H2_FAMILY_ID } from "./templates/annex-h2/calculations";
+import { createInitialH2Rows, H2_FAMILY_ID, h2RunName } from "./templates/annex-h2/calculations";
 
 const EDITIONS: Edition[] = ["2", "3", "4"];
 const INPUT_TEST_VERIFICATION_ID = "family-input-test-verification";
@@ -346,6 +346,7 @@ export function GroupSidebar({ project, activeItemId, groups, update }: { projec
   }
   function displayName(group: MeasurementGroup) {
     const total = group.atxFormula?.inputs.totalPowerW?.trim();
+    if (activeItemId === H2_FAMILY_ID && group.h2Condition) return h2RunName(group.h2Condition, group.h2FaultDescription);
     if (activeItemId === "family-y43-tensile-elongation" && group.y43ManufacturerModel?.trim()) return group.y43ManufacturerModel.trim();
     if (activeItemId === "family-m4-drop" && group.m44Type?.trim()) return group.m44Type.trim();
     if (activeItemId === "family-atx-formula" && total && !atxInputError("totalPowerW", total)) return `${group.name} · ${total} W`;
