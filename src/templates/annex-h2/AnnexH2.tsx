@@ -3,7 +3,7 @@ import { Badge, Button } from "../../components/ui";
 import { SequentialInput, SequentialInputGroup, SequentialSelect } from "../../components/SequentialInput";
 import { audit, uid, type H2RowData, type MeasurementGroup, type MeasurementRow } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
-import { currentMilliampExact, formatH2Time, H2_LOCATIONS, h2RowData, h2RunName, isValidH2Number } from "./calculations";
+import { displayMilliamp, formatH2Time, H2_LOCATIONS, h2RowData, h2RunName, isValidH2Number } from "./calculations";
 import { evaluateITS1, formatITS1WarningNumber, type ITS1Evaluation } from "./its1";
 import { evaluateITS2, type ITS2Evaluation } from "./its2";
 
@@ -168,12 +168,12 @@ export function AnnexH2Results(props: TemplateEditorProps) {
           const its1Display = evaluation.status === "inactive" ? "" : evaluation.status === "incomplete" ? "--" : evaluation.calculation?.displayMa ?? "--";
           const its2Display = its2.status === "inactive" ? "" : its2.status === "incomplete" ? "--" : its2.calculation?.displayMa ?? "--";
           return <tr key={location.id}><th scope="row">{location.resultLabel}</th>
-            <td>{currentMilliampExact(data.vdc) ?? ""}</td><td>{currentMilliampExact(data.vp) ?? ""}</td><td>{currentMilliampExact(data.vpp) ?? ""}</td>
+            <td>{displayMilliamp(data.vdc)}</td><td>{displayMilliamp(data.vp)}</td><td>{displayMilliamp(data.vpp)}</td>
             <td>{formatH2Time(data.t1Ms)}</td><td>{formatH2Time(data.t2Ms)}</td>
             <td className={evaluation.status === "FAIL" ? "h2-its1-fail" : ""} aria-label={evaluation.status === "inactive" ? "未選擇測試條件或響鈴形式，ITS1 留空" : `ITS1 ${its1Display} ${evaluation.status}`}>
-              {its1Display}{(evaluation.status === "PASS" || evaluation.status === "FAIL") && <small>{evaluation.status}</small>}
+              {its1Display}{evaluation.status === "FAIL" && <small>FAIL</small>}
             </td><td className={its2.status === "FAIL" ? "h2-its2-fail" : ""} aria-label={its2.status === "inactive" ? "未選擇測試條件或響鈴形式，ITS2 留空" : `ITS2 ${its2Display} ${its2.status}`}>
-              {its2Display}{(its2.status === "PASS" || its2.status === "FAIL") && <small>{its2.status}</small>}
+              {its2Display}{its2.status === "FAIL" && <small>FAIL</small>}
             </td>
           </tr>;
         })}

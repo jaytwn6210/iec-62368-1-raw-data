@@ -1,4 +1,5 @@
 import { uid, type H2RowData, type MeasurementRow } from "../../domain/model";
+import { formatDisplayNumber } from "../../domain/number-display";
 
 export const H2_FAMILY_ID = "family-ringing-signal-method-a-europe";
 
@@ -31,6 +32,12 @@ export function currentMilliampExact(voltage: string): string | undefined {
   const fractional = doubled.slice(-places).replace(/0+$/, "");
   const result = fractional ? `${whole}.${fractional}` : whole;
   return match[1] === "-" && coefficient !== 0n ? `-${result}` : result;
+}
+
+/** Round the visible current only; calculations keep currentMilliampExact. */
+export function displayMilliamp(voltage: string): string {
+  const exact = currentMilliampExact(voltage);
+  return exact === undefined ? "" : formatDisplayNumber(exact);
 }
 
 export function h2RunName(condition: "normal" | "single-fault", description = ""): string {

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { deserializeProject, serializeProject } from "../../data/project-store";
 import { newProject, uid, type ProjectState } from "../../domain/model";
 import { AnnexH2Editor, AnnexH2Results } from "./AnnexH2";
-import { createInitialH2Rows, currentMilliampExact, formatH2Time, H2_FAMILY_ID } from "./calculations";
+import { createInitialH2Rows, currentMilliampExact, displayMilliamp, formatH2Time, H2_FAMILY_ID } from "./calculations";
 
 afterEach(cleanup);
 
@@ -44,9 +44,9 @@ describe("Annex H.2 template", () => {
     expect(rows).toHaveLength(5);
     expect(rows[1].textContent).toBe("Single-fault: U7 pin 2 to 1 short");
     const cells = Array.from((rows[2] as HTMLTableRowElement).cells).map((cell) => cell.textContent);
-    expect(cells.slice(0, 6)).toEqual(["Tip-Ring", "0.0246913578", "0.5", "2", "1.25", "2.5"]);
+    expect(cells.slice(0, 6)).toEqual(["Tip-Ring", "0.025", "0.5", "2", "1.25", "2.5"]);
     expect(cells[6]).toBe("0.36");
-    expect(cells[7]).toBe("0.26PASS");
+    expect(cells[7]).toBe("0.26");
     expect(reopened.groupsByTestItem[H2_FAMILY_ID][0].rows).toHaveLength(3);
     expect(reopened.groupsByTestItem[H2_FAMILY_ID][0].rows[0].h2?.ringing).toBe("intermittent");
   });
@@ -55,6 +55,14 @@ describe("Annex H.2 template", () => {
     expect(currentMilliampExact("")).toBeUndefined();
     expect(currentMilliampExact("12abc")).toBeUndefined();
     expect(currentMilliampExact("-0.0005")).toBe("-0.0001");
+  });
+
+  it("rounds displayed IDC, IP and IPP upward without changing their exact calculation inputs", () => {
+    expect(["615", "61.5", "6.15", "617", "61.7", "6.17", "0.617"].map(displayMilliamp)).toEqual(["123", "12.3", "1.23", "124", "12.4", "1.24", "0.13"]);
+    expect(displayMilliamp("66.4")).toBe("13.3");
+    expect(currentMilliampExact("66.4")).toBe("13.28");
+    expect(displayMilliamp("")).toBe("");
+    expect(displayMilliamp("bad")).toBe("");
   });
 
   it("formats millisecond results at and above 1000 using upward hundredth-second rounding", () => {
@@ -129,7 +137,8 @@ describe("Annex H.2 template", () => {
     const resultRows = within(table).getAllByRole("row") as HTMLTableRowElement[];
     expect(resultRows[2].cells[6].classList.contains("h2-its1-fail")).toBe(true);
     expect(resultRows[6].cells[6].classList.contains("h2-its1-fail")).toBe(false);
-    expect(resultRows[6].cells[6].textContent).toContain("PASS");
+    expect(resultRows[6].cells[6].textContent).not.toContain("PASS");
+    expect(resultRows[6].cells[6].textContent).not.toBe("");
   });
 
   it("warns once for an ITS2 failure, clears it after correction, and uses the selected condition limit", () => {
@@ -146,7 +155,7 @@ describe("Annex H.2 template", () => {
     expect(warning.textContent).toContain("Limit：16 mA");
     const table = screen.getByRole("table", { name: "Annex H.2 計算結果" });
     expect((within(table).getAllByRole("row")[2] as HTMLTableRowElement).cells[7].classList.contains("h2-its2-fail")).toBe(true);
-    expect((within(table).getAllByRole("row")[2] as HTMLTableRowElement).cells[6].textContent).toContain("PASS");
+    expect((within(table).getAllByRole("row")[2] as HTMLTableRowElement).cells[6].textContent).toBe("0");
     fireEvent.click(screen.getByRole("button", { name: "關閉警示" }));
     fireEvent.click(screen.getByRole("button", { name: "切換頁面" }));
     fireEvent.click(screen.getByRole("button", { name: "切換頁面" }));
@@ -156,7 +165,7 @@ describe("Annex H.2 template", () => {
     fireEvent.click(screen.getByRole("button", { name: "切換頁面" }));
     const result = within(screen.getByRole("table", { name: "Annex H.2 計算結果" })).getAllByRole("row")[2] as HTMLTableRowElement;
     expect(result.cells[7].classList.contains("h2-its2-fail")).toBe(false);
-    expect(result.cells[7].textContent).toContain("PASS");
+    expect(result.cells[7].textContent).toBe("18.9");
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
@@ -174,7 +183,7 @@ describe("Annex H.2 template", () => {
     fireEvent.click(screen.getByRole("button", { name: "切換頁面" }));
     const rows = within(screen.getByRole("table", { name: "Annex H.2 計算結果" })).getAllByRole("row") as HTMLTableRowElement[];
     expect(rows[2].cells[7].textContent).toContain("FAIL");
-    expect(rows[6].cells[7].textContent).toContain("PASS");
+    expect(rows[6].cells[7].textContent).toBe("1.89");
     expect(rows[6].cells[7].classList.contains("h2-its2-fail")).toBe(false);
   });
 });
