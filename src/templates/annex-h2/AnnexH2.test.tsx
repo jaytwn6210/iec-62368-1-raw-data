@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { deserializeProject, serializeProject } from "../../data/project-store";
 import { newProject, uid, type ProjectState } from "../../domain/model";
 import { AnnexH2Editor, AnnexH2Results } from "./AnnexH2";
-import { createInitialH2Rows, currentMilliampExact, displayMilliamp, formatH2Time, H2_FAMILY_ID } from "./calculations";
+import { createInitialH2Rows, currentMilliampExact, displayMilliamp, displayedH2TimeMs, formatH2Time, H2_FAMILY_ID } from "./calculations";
 
 afterEach(cleanup);
 
@@ -72,6 +72,8 @@ describe("Annex H.2 template", () => {
     expect(formatH2Time("1520")).toBe("1.52 s");
     expect(formatH2Time("1555")).toBe("1.56 s");
     expect(formatH2Time("1000.001")).toBe("1.01 s");
+    expect(displayedH2TimeMs("1000.001")).toBe("1010");
+    expect(displayedH2TimeMs("999.999")).toBe("999.999");
     expect(formatH2Time("bad")).toBe("");
   });
 

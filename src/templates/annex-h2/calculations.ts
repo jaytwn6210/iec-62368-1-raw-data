@@ -59,6 +59,15 @@ export function formatH2Time(milliseconds: string): string {
   return `${whole}${decimals ? `.${decimals}` : ""} s`;
 }
 
+/** Convert the visible time back to milliseconds for downstream formulas. */
+export function displayedH2TimeMs(milliseconds: string): string | undefined {
+  const visible = formatH2Time(milliseconds);
+  if (!visible) return undefined;
+  if (!visible.endsWith(" s")) return visible;
+  const [whole, fraction = ""] = visible.slice(0, -2).split(".");
+  return (BigInt(whole) * 1000n + BigInt(fraction.padEnd(3, "0"))).toString();
+}
+
 export function h2RowData(row: MeasurementRow | undefined, location: H2RowData["location"]): H2RowData {
   return row?.h2 ?? { location, vdc: "", vp: "", vpp: "", t1Ms: "", t2Ms: "", ringing: "" };
 }

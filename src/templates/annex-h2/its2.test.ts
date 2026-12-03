@@ -23,6 +23,15 @@ describe("Annex H.2 ITS2 calculation", () => {
     expect(calculateITS2(500, 1000, 12, 15)?.rawMa).toBeCloseTo(Math.sqrt(0.5 * 12 ** 2 + 0.5 * (15 ** 2 / 3.75 ** 2)), 12);
   });
 
+  it("uses the visible IDC and t1/t2 values in ITS2", () => {
+    const its1 = first(0);
+    const fromIdc = evaluateITS2({ h2Condition: "normal" }, row({ vdc: "0.617", t1Ms: "0", t2Ms: "100" }), its1);
+    expect(fromIdc.calculation?.rawMa).toBeCloseTo(0.13 / 3.75, 12);
+    expect(fromIdc.calculation?.displayMa).toBe("0.035");
+    const roundedTime = evaluateITS2({ h2Condition: "normal" }, row({ vdc: "50", t1Ms: "1000", t2Ms: "1000.001" }), first(20));
+    expect(roundedTime.calculation?.rawMa).toBeCloseTo(Math.sqrt((1000 / 1010) * first(20).calculation!.comparedMa ** 2 + (10 / 1010) * (10 ** 2 / 3.75 ** 2)), 12);
+  });
+
   it("uses 16 mA for Normal and 20 mA for Single-fault regardless of ringing form", () => {
     const data = row();
     const its1 = first(25.4);

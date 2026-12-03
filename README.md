@@ -95,7 +95,7 @@ Annex B.2.5 Input test（驗算）獨立預覽，重新整理後仍停留在該�
 http://127.0.0.1:1420/?preview=b.2.5
 ```
 
-Annex H.2 獨立預覽（三個固定 Location；ITS1 分段計算與限制值 demo 判定；ITS2 依 t1／t2、顯示後 ITS1 與 IDC 計算，Normal 16 mA／Single-fault 20 mA 限制值 demo 判定）：
+Annex H.2 獨立預覽（三個固定 Location；衍生欄位取用顯示後數值；ITS1 分段計算與限制值 demo 判定；ITS2 依 t1／t2、ITS1 與 IDC 計算，Normal 16 mA／Single-fault 20 mA 限制值 demo 判定）：
 
 ```text
 http://127.0.0.1:1420/?preview=h.2

@@ -1,6 +1,6 @@
 import { formatDisplayNumber } from "../../domain/number-display";
 import type { H2RowData, MeasurementGroup } from "../../domain/model";
-import { currentMilliampExact, isValidH2Number } from "./calculations";
+import { displayedH2TimeMs, displayMilliamp, isValidH2Number } from "./calculations";
 
 export type ITS1Formula = "ip" | "transition" | "ipp";
 export type ITS1Status = "inactive" | "incomplete" | "out-of-range" | "PASS" | "FAIL";
@@ -95,10 +95,11 @@ function curveFormula(t1Ms: string): string {
 export function evaluateITS1(run: Pick<MeasurementGroup, "h2Condition">, data: H2RowData): ITS1Evaluation {
   const condition = run.h2Condition;
   if (!condition || !data.ringing) return { status: "inactive" };
-  if (!isValidH2Number(data.t1Ms)) return { status: "incomplete" };
-  const ipExact = currentMilliampExact(data.vp);
-  const ippExact = currentMilliampExact(data.vpp);
-  const calculation = calculateITS1(data.t1Ms, ipExact === undefined ? undefined : Number(ipExact), ippExact === undefined ? undefined : Number(ippExact));
+  const t1Ms = displayedH2TimeMs(data.t1Ms);
+  if (t1Ms === undefined) return { status: "incomplete" };
+  const ipDisplayed = displayMilliamp(data.vp);
+  const ippDisplayed = displayMilliamp(data.vpp);
+  const calculation = calculateITS1(t1Ms, ipDisplayed === "" ? undefined : Number(ipDisplayed), ippDisplayed === "" ? undefined : Number(ippDisplayed));
   if (!calculation) return { status: "incomplete" };
 
   if (condition === "normal" && data.ringing === "continuous") {
@@ -106,9 +107,9 @@ export function evaluateITS1(run: Pick<MeasurementGroup, "h2Condition">, data: H
     return { status: calculation.comparedMa <= limitMa ? "PASS" : "FAIL", calculation, limitMa, limitFormula: "Normal／連續性：ITS1_Limit = 16 mA", overageMa: calculation.comparedMa - limitMa };
   }
 
-  const curveLimitMa = calculateITS1CurveLimit(data.t1Ms);
+  const curveLimitMa = calculateITS1CurveLimit(t1Ms);
   if (curveLimitMa === undefined) return { status: "out-of-range", calculation };
-  const curveFormulaText = curveFormula(data.t1Ms);
+  const curveFormulaText = curveFormula(t1Ms);
   const limitMa = condition === "single-fault" ? Math.max(curveLimitMa, 20) : curveLimitMa;
   const limitFormula = condition === "single-fault"
     ? "Single-fault：ITS1_Limit = MAX(Curve_Limit, 20 mA)"

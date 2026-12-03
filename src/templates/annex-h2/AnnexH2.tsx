@@ -3,7 +3,7 @@ import { Badge, Button } from "../../components/ui";
 import { SequentialInput, SequentialInputGroup, SequentialSelect } from "../../components/SequentialInput";
 import { audit, uid, type H2RowData, type MeasurementGroup, type MeasurementRow } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
-import { displayMilliamp, formatH2Time, H2_LOCATIONS, h2RowData, h2RunName, isValidH2Number } from "./calculations";
+import { displayMilliamp, displayedH2TimeMs, formatH2Time, H2_LOCATIONS, h2RowData, h2RunName, isValidH2Number } from "./calculations";
 import { evaluateITS1, formatITS1WarningNumber, type ITS1Evaluation } from "./its1";
 import { evaluateITS2, type ITS2Evaluation } from "./its2";
 
@@ -128,7 +128,7 @@ export function AnnexH2Results(props: TemplateEditorProps) {
         key: item.key, signature: item.signature, runName: item.runName,
         condition: item.run.h2Condition === "normal" ? "Normal" : "Single-fault",
         ringing: item.data.ringing === "continuous" ? "連續性" : "間歇性",
-        location: item.location.resultLabel, t1Ms: item.data.t1Ms, evaluation: item.evaluation,
+        location: item.location.resultLabel, t1Ms: displayedH2TimeMs(item.data.t1Ms) ?? item.data.t1Ms, evaluation: item.evaluation,
       };
     });
     setWarnings((previous) => {
@@ -180,7 +180,7 @@ export function AnnexH2Results(props: TemplateEditorProps) {
       </tbody>)}
     </table></div>
     {outOfRange.map((item) => <p className="h2-curve-notice" role="alert" key={item.key}>{item.runName} · {item.location.resultLabel}：t1 超出 Figure H.2 適用範圍（{item.data.t1Ms} ms）；ITS1 暫不判定。</p>)}
-    <p className="precision-note">IDC、IP、IPP 依原始輸入除以 5。ITS1 與 ITS2 依顯示後數值判定；ITS2 使用顯示後 ITS1 計算。</p>
+    <p className="precision-note">IDC、IP、IPP 依原始輸入除以 5；後續計算引用各欄目前顯示的數值，時間以 ms 換算。ITS1 與 ITS2 依顯示後數值判定。</p>
     {warning && <div className="h2-warning-overlay" onKeyDown={(event) => { if (event.key === "Escape") setWarnings((items) => items.slice(1)); }}>
       <div className="h2-warning-dialog" role="alertdialog" aria-modal="true" aria-label="ITS1 超限警示">
         <h3>ITS1 超限警示</h3>

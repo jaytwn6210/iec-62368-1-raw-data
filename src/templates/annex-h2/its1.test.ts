@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { H2RowData } from "../../domain/model";
+import { displayMilliamp } from "./calculations";
 import { calculateITS1, calculateITS1CurveLimit, evaluateITS1, formatITS1WarningNumber } from "./its1";
 
 function row(patch: Partial<H2RowData> = {}): H2RowData {
@@ -60,10 +61,20 @@ describe("Annex H.2 ITS1 calculation", () => {
     const curve = calculateITS1CurveLimit(300)!;
     const vp = String(44.77 * Math.SQRT2 * 5);
     const rounded = evaluateITS1({ h2Condition: "normal" }, row({ t1Ms: "300", vp }));
-    expect(rounded.calculation?.rawMa).toBeLessThan(curve);
-    expect(rounded.calculation?.displayMa).toBe("44.8");
+    expect(rounded.calculation?.rawMa).toBeCloseTo(Number(displayMilliamp(vp)) / Math.SQRT2, 12);
+    expect(rounded.calculation?.displayMa).toBe("44.9");
     expect(rounded.status).toBe("FAIL");
-    expect(rounded.overageMa).toBeCloseTo(44.8 - curve, 12);
+    expect(rounded.overageMa).toBeCloseTo(44.9 - curve, 12);
+  });
+
+  it("uses the visible IP, IPP and t1 values in ITS1 and the curve limit", () => {
+    const fromIp = evaluateITS1({ h2Condition: "normal" }, row({ t1Ms: "100", vp: "66.4" }));
+    expect(fromIp.calculation?.rawMa).toBeCloseTo(13.3 / Math.SQRT2, 12);
+    const fromIpp = evaluateITS1({ h2Condition: "normal" }, row({ t1Ms: "1200", vpp: "66.4" }));
+    expect(fromIpp.calculation?.rawMa).toBeCloseTo(13.3 / (2 * Math.SQRT2), 12);
+    const roundedTime = evaluateITS1({ h2Condition: "normal" }, row({ t1Ms: "1000.001", vp: "100", vpp: "200" }));
+    expect(roundedTime.calculation?.rawMa).toBeCloseTo(calculateITS1(1010, 20, 40)!.rawMa, 12);
+    expect(roundedTime.curveLimitMa).toBeCloseTo(calculateITS1CurveLimit(1010)!, 12);
   });
 
   it("keeps missing, invalid or inactive cases unjudged", () => {

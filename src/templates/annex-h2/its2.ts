@@ -1,6 +1,6 @@
 import { formatDisplayNumber } from "../../domain/number-display";
 import type { H2RowData, MeasurementGroup } from "../../domain/model";
-import { currentMilliampExact, isValidH2Number } from "./calculations";
+import { displayedH2TimeMs, displayMilliamp, isValidH2Number } from "./calculations";
 import type { ITS1Evaluation } from "./its1";
 
 export interface ITS2Calculation {
@@ -43,9 +43,11 @@ export function calculateITS2(t1Ms: number, t2Ms: number, its1DisplayedMa: numbe
 export function evaluateITS2(run: Pick<MeasurementGroup, "h2Condition">, data: H2RowData, its1: ITS1Evaluation): ITS2Evaluation {
   if ((run.h2Condition !== "normal" && run.h2Condition !== "single-fault") || (data.ringing !== "continuous" && data.ringing !== "intermittent")) return { status: "inactive" };
   if (!isValidH2Number(data.t1Ms) || !isValidH2Number(data.t2Ms) || compareDecimals(data.t1Ms, "0") < 0 || compareDecimals(data.t2Ms, "0") <= 0 || compareDecimals(data.t2Ms, data.t1Ms) < 0) return { status: "incomplete" };
-  const idcExact = currentMilliampExact(data.vdc);
-  if (!its1.calculation || idcExact === undefined) return { status: "incomplete" };
-  const calculation = calculateITS2(Number(data.t1Ms), Number(data.t2Ms), its1.calculation.comparedMa, Number(idcExact));
+  const idcDisplayed = displayMilliamp(data.vdc);
+  const t1DisplayedMs = displayedH2TimeMs(data.t1Ms);
+  const t2DisplayedMs = displayedH2TimeMs(data.t2Ms);
+  if (!its1.calculation || idcDisplayed === "" || t1DisplayedMs === undefined || t2DisplayedMs === undefined) return { status: "incomplete" };
+  const calculation = calculateITS2(Number(t1DisplayedMs), Number(t2DisplayedMs), its1.calculation.comparedMa, Number(idcDisplayed));
   if (!calculation) return { status: "incomplete" };
   const limitMa = run.h2Condition === "normal" ? 16 : 20;
   return { status: calculation.comparedMa <= limitMa ? "PASS" : "FAIL", calculation, limitMa, overageMa: calculation.comparedMa - limitMa };
