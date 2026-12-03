@@ -1,20 +1,21 @@
 {
   "name": "iec-62368-raw-data",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b --pretty false",
     "test": "vitest run",
-    "setup:windows": "tauri build --bundles nsis",
+    "setup:windows": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-signed-setup.ps1",
     "tauri": "tauri"
   },
   "dependencies": {
     "@tanstack/react-table": "^8.21.3",
     "@tauri-apps/api": "^2.9.0",
     "@tauri-apps/plugin-dialog": "^2.8.4",
+    "@tauri-apps/plugin-updater": "^2.14.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.468.0",

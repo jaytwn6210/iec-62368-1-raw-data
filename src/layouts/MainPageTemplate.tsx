@@ -11,6 +11,7 @@ import {
 import type { Edition, TestItemDefinition } from "../domain/model";
 import { Badge, Button, EmptyState } from "../components/ui";
 import { CompanyBrand } from "../components/CompanyBrand";
+import { UpdateControl } from "../components/UpdateControl";
 
 export type WorkspaceTab = "data" | "results" | "evaluations" | "attachments" | "word-export" | "history";
 
@@ -69,6 +70,7 @@ export function MainPageTemplate({
       <div className="topbar-editions">{editions.map((edition) => <Badge key={edition}>第 {edition} 版</Badge>)}</div>
       <div className="offline-indicator"><HardDrive size={13} /><span>本機離線專案</span></div>
       <div className="spacer" />
+      <UpdateControl dirty={dirty} />
       <span className={`save-state ${dirty ? "dirty" : ""}`}>
         <i />{dirty || !exportedAt ? "尚未匯出" : `已匯出 ${new Date(exportedAt).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" })}`}
       </span>

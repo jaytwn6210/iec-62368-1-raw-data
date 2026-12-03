@@ -9,6 +9,7 @@ import { deserializeProject, loadProject } from "./data/project-store";
 import { exportProjectFile, exportWordFile } from "./data/file-export";
 import { Badge, Button, EmptyState, Input } from "./components/ui";
 import { CompanyBrand } from "./components/CompanyBrand";
+import { UpdateControl } from "./components/UpdateControl";
 import { TEMPLATE_REGISTRY } from "./templates/registry";
 import { atxInputError } from "./templates/atx-formula/calculations";
 import { MainPageTemplate, type WorkspaceTab } from "./layouts/MainPageTemplate";
@@ -119,6 +120,7 @@ export function App() {
   const [rackEdition, setRackEdition] = useState<Edition>("2");
   const [exportedAt, setExportedAt] = useState<string>();
   const [dirty, setDirty] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
   const importRef = useRef<HTMLInputElement>(null);
   const projectRef = useRef(project);
   projectRef.current = project;
@@ -145,14 +147,25 @@ export function App() {
         setView("workspace");
         return;
       }
-      if (!stored) return;
+      if (!stored) { setHydrated(true); return; }
       const upgraded = upgradeTemperatureResultRules(upgradeRackMountingRules(stored));
       setProject(upgraded);
       if (upgraded !== stored) setDirty(true);
       setRackEdition(upgraded.selectedEditions[0] ?? "2");
       setView("editions");
-    });
+      setHydrated(true);
+    }).catch(() => window.alert("自動儲存資料讀取失敗；請先檢查或匯入原有案件，程式不會覆寫資料。"));
   }, []);
+
+  useEffect(() => {
+    if (!hydrated || !("__TAURI_INTERNALS__" in window) || new URLSearchParams(window.location.search).has("preview")) return;
+    const timer = window.setTimeout(() => {
+      void invoke("save_project_snapshot", { snapshot: project }).catch(() => {
+        window.alert("自動儲存失敗；請立即匯出案件檔。" );
+      });
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [project, hydrated]);
 
   function update(mutator: (current: ProjectState) => ProjectState) {
     setProject((current) => mutator(current));
@@ -224,6 +237,7 @@ export function App() {
         <div className="file-title"><strong>{project.fileName}</strong><span>IEC 62368-1 測試資料</span></div>
         <div className="topbar-editions">{project.selectedEditions.map((edition) => <Badge key={edition}>第 {edition} 版</Badge>)}</div>
         <div className="spacer" />
+        <UpdateControl dirty={dirty} />
       </header>}
       <input ref={importRef} hidden type="file" accept="application/json,.json" onChange={(event) => void importSnapshot(event.target.files?.[0])} />
 

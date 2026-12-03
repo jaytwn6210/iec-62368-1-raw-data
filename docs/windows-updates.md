@@ -1,0 +1,22 @@
+# Windows 安裝與更新
+
+此程式使用 Tauri NSIS 安裝與 Tauri Updater。程式啟動後可在頁首檢查更新；離線或更新服務失敗時，仍可使用本機案件。更新安裝前，若案件有未匯出變更，須先匯出。案件自動儲存在 Windows AppData，與安裝目錄分開。
+
+## 本機建置
+
+- 版本號須同步調整 `package.json`、`package-lock.json`、`src-tauri/Cargo.toml` 與 `src-tauri/tauri.conf.json`。
+- 首次在本機生成簽章金鑰：`npx tauri signer generate --ci -w local-data/updater/signing.key`。私鑰與 `.pub` 都位於 Git 忽略的 `local-data/`。必須安全備份私鑰；若遺失，舊安裝版無法信任新簽章。
+- 將 `.pub` 內容寫入 `src-tauri/tauri.conf.json` 的 `plugins.updater.pubkey`，再執行 `npm run setup:windows`。腳本只從本機金鑰路徑讀取私鑰，不寫入專案設定或 Git。
+- 輸出位於 `src-tauri/target/release/bundle/nsis/`，包含 `*_x64-setup.exe` 與對應 `.exe.sig`。可用 `scripts/new-update-manifest.ps1` 產生 `latest.json`。
+
+## 發佈流程（本輪不執行）
+
+更新來源是公開 GitHub 儲存庫 `jaytwn6210/iec-62368-1-raw-data` 的 Releases。未來發佈 `v<版本號>` 時，需上傳 Setup、Setup 的 `.sig` 及 `latest.json`。`latest.json` 內的 URL 必須指向同一 Release 的 Setup，signature 必須來自該 Setup 的 `.sig`。新安裝版應與前一版使用相同的識別碼、簽章公鑰與私鑰。
+
+既有 0.1.1 版沒有內建更新器，需先手動安裝一次 0.1.2 或更新版本，之後才可使用程式內更新。正式發佈前須以舊安裝版進行本機升級測試，確認案件資料仍可開啟。
+
+## 本機驗證紀錄
+
+- 0.1.1 Setup 在隔離目錄安裝後，以 0.1.2 Setup 原地升級，安裝程式與版本資訊正常。
+- 使用本機 HTTP 更新來源與相同簽章金鑰，0.1.2 程式成功偵測、下載並安裝 0.1.3，重新啟動後仍保有第 2 版的案件選擇。此驗證使用獨立的測試識別碼與 AppData，不影響正式案件。
+- 0.1.2 正式 Setup、`.exe.sig` 與 `latest.json` 已在本機產生；`latest.json` 的簽章與 Setup 簽章一致。公開 GitHub 儲存庫目前沒有推送程式碼、Release 或安裝檔。

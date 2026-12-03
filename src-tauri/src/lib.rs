@@ -1847,6 +1847,20 @@ fn load_project_snapshot(state: State<'_, AppState>) -> Result<Option<Value>, St
 }
 
 #[tauri::command]
+fn save_project_snapshot(snapshot: Value, state: State<'_, AppState>) -> Result<(), String> {
+    let path = state
+        .autosave_path
+        .lock()
+        .map_err(|e| e.to_string())?
+        .clone()
+        .ok_or("尚未初始化資料庫")?;
+    let mut connection = open_database(&path)?;
+    let transaction = connection.transaction().map_err(|e| e.to_string())?;
+    put_snapshot(&transaction, &snapshot)?;
+    transaction.commit().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 fn save_project_as(
     path: String,
     snapshot: Value,
@@ -1872,7 +1886,12 @@ fn save_project_as(
             .map_err(|e| e.to_string())?
             .clone()
             .ok_or("尚未初始化資料庫")?;
-        let source = open_database(&source_path)?;
+        let mut source = open_database(&source_path)?;
+        {
+            let transaction = source.transaction().map_err(|e| e.to_string())?;
+            put_snapshot(&transaction, &snapshot)?;
+            transaction.commit().map_err(|e| e.to_string())?;
+        }
         let mut destination = Connection::open(&temp).map_err(|e| e.to_string())?;
         let backup =
             rusqlite::backup::Backup::new(&source, &mut destination).map_err(|e| e.to_string())?;
@@ -1959,6 +1978,7 @@ fn write_result_word_file(path: String, bytes: Vec<u8>) -> Result<(), String> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(AppState {
             autosave_path: Mutex::new(None),
         })
@@ -1975,6 +1995,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             load_project_snapshot,
+            save_project_snapshot,
             save_project_as,
             open_project,
             write_result_word_file,
