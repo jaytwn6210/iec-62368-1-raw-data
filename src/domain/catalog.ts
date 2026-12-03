@@ -73,7 +73,7 @@ export const TEST_CATALOG: TestItemDefinition[] = [
   },
   {
     id: "family-ringing-signal-method-a-europe", code: "Annex H.2", name: "Criteria for telephone ringing signals - Method A Europe", chapter: "Annex H.2",
-    editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "awaiting_design", isDemo: true,
+    editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
     revisions: shared("Annex H.2", "Criteria for telephone ringing signals - Method A Europe"),
   },
   {

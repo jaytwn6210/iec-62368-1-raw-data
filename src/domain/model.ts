@@ -65,6 +65,7 @@ export interface TestItemDefinition {
 export interface MeasurementRow {
   id: string;
   sequence: number;
+  h2?: H2RowData;
   inputTest?: InputTestRowData;
   fanOperatingCondition?: string;
   fanMassG?: string;
@@ -127,6 +128,8 @@ export interface PowerSourceTable {
 export interface MeasurementGroup {
   id: string;
   name: string;
+  h2Condition?: "normal" | "single-fault";
+  h2FaultDescription?: string;
   inputTestSettings?: InputTestSettings;
   m44Model?: string;
   m44Manufacturer?: string;
@@ -153,6 +156,16 @@ export interface MeasurementGroup {
   voidedAt?: string;
   voidedBy?: string;
   voidReason?: string;
+}
+
+export interface H2RowData {
+  location: "tip-ring" | "tip-earth" | "ring-earth";
+  vdc: string;
+  vp: string;
+  vpp: string;
+  t1Ms: string;
+  t2Ms: string;
+  ringing: "" | "intermittent" | "continuous";
 }
 
 export interface InputTestSettings {

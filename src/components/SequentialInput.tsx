@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ChangeEvent, type CompositionEvent, type HTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type PropsWithChildren } from "react";
+import { useEffect, useRef, type ChangeEvent, type CompositionEvent, type HTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type PropsWithChildren, type SelectHTMLAttributes } from "react";
 import { Input } from "./ui";
 
 export const SEQUENTIAL_INPUT_DELAY_MS = 1000;
@@ -40,13 +40,7 @@ export function SequentialInput({
 
   function moveToNext() {
     const input = inputRef.current;
-    const scope = input?.closest<HTMLElement>("[data-sequential-input-scope='true']");
-    if (!input || !scope) return;
-    const fields = Array.from(scope.querySelectorAll<HTMLInputElement>("input[data-sequential-input='true']")).filter(isEligibleField);
-    const next = fields[fields.indexOf(input) + 1];
-    if (!next) return;
-    next.focus();
-    if (next.value !== "") next.select();
+    if (input) moveToNextSequentialField(input);
   }
 
   function scheduleAdvance() {
@@ -109,14 +103,54 @@ export function SequentialInput({
   />;
 }
 
-function isEligibleField(input: HTMLInputElement) {
+export function SequentialSelect({ onBlur, onChange, onKeyDown, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+  const selectRef = useRef<HTMLSelectElement>(null);
+  const timerRef = useRef<number | undefined>(undefined);
+  function cancelAdvance() {
+    if (timerRef.current !== undefined) window.clearTimeout(timerRef.current);
+    timerRef.current = undefined;
+  }
+  function scheduleAdvance() {
+    cancelAdvance();
+    const select = selectRef.current;
+    if (!select || !select.value || !select.checkValidity()) return;
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = undefined;
+      if (document.activeElement === select && select.value) moveToNextSequentialField(select);
+    }, SEQUENTIAL_INPUT_DELAY_MS);
+  }
+  useEffect(() => cancelAdvance, []);
+  return <select {...props} ref={selectRef} data-sequential-input="true"
+    onBlur={(event) => { cancelAdvance(); onBlur?.(event); }}
+    onChange={(event) => { onChange?.(event); scheduleAdvance(); }}
+    onKeyDown={(event) => {
+      onKeyDown?.(event);
+      if (event.defaultPrevented) return;
+      if (event.key === "Tab") cancelAdvance();
+      if (event.key === "Enter" && selectRef.current?.value) {
+        cancelAdvance(); event.preventDefault(); moveToNextSequentialField(selectRef.current);
+      }
+    }} />;
+}
+
+function moveToNextSequentialField(current: HTMLInputElement | HTMLSelectElement) {
+  const scope = current.closest<HTMLElement>("[data-sequential-input-scope='true']");
+  if (!scope) return;
+  const fields = Array.from(scope.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[data-sequential-input='true']")).filter(isEligibleField);
+  const next = fields[fields.indexOf(current) + 1];
+  if (!next) return;
+  next.focus();
+  if (next instanceof HTMLInputElement && next.value !== "") next.select();
+}
+
+function isEligibleField(input: HTMLInputElement | HTMLSelectElement) {
   return !input.disabled
-    && !input.readOnly
+    && !(input instanceof HTMLInputElement && input.readOnly)
     && input.type !== "hidden"
     && isVisibleField(input);
 }
 
-function isVisibleField(input: HTMLInputElement) {
+function isVisibleField(input: HTMLInputElement | HTMLSelectElement) {
   let element: HTMLElement | null = input;
   while (element) {
     const style = window.getComputedStyle(element);

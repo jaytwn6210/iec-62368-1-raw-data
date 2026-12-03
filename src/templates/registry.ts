@@ -18,9 +18,17 @@ import { createInitialInputTestRows } from "./input-test/calculations";
 import { G15Editor, G15Results } from "./g15/G15Editor";
 import { Y43Editor, Y43Results } from "./y43/Y43Editor";
 import { TemperatureEditor, TemperatureResults } from "./temperature/TemperatureEditor";
+import { AnnexH2Editor, AnnexH2Results } from "./annex-h2/AnnexH2";
+import { createInitialH2Rows, H2_FAMILY_ID } from "./annex-h2/calculations";
 
 // 各章節可在獨立目錄完成後，僅於此處註冊到共用工作區。
 export const TEMPLATE_REGISTRY: Record<string, TestTemplateModule> = {
+  [H2_FAMILY_ID]: {
+    familyId: H2_FAMILY_ID,
+    editor: AnnexH2Editor,
+    resultEditor: AnnexH2Results,
+    createInitialRows: createInitialH2Rows,
+  },
   "family-temperature-rise": {
     familyId: "family-temperature-rise",
     editor: TemperatureEditor,

@@ -32,6 +32,7 @@ describe("provided test item catalog", () => {
       "family-tubing-compatibility-e2",
       "family-tubing-compatibility",
       "family-tubing-compatibility-modular-lfc",
+      "family-ringing-signal-method-a-europe",
       "family-m4-drop",
       "family-annex-q1",
       "family-transformer-construction",

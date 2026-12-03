@@ -95,6 +95,12 @@ Annex B.2.5 Input test（驗算）獨立預覽，重新整理後仍停留在該�
 http://127.0.0.1:1420/?preview=b.2.5
 ```
 
+Annex H.2 獨立預覽（三個固定 Location；ITS1／ITS2 公式待提供）：
+
+```text
+http://127.0.0.1:1420/?preview=h.2
+```
+
 安裝完整 Windows toolchain 後啟動桌面模式：
 
 ```powershell

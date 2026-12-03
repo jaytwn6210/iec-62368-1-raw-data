@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SEQUENTIAL_INPUT_DELAY_MS, SequentialInput, SequentialInputGroup, isDecimalInputValue } from "./SequentialInput";
+import { SEQUENTIAL_INPUT_DELAY_MS, SequentialInput, SequentialInputGroup, SequentialSelect, isDecimalInputValue } from "./SequentialInput";
 
 afterEach(() => {
   cleanup();
@@ -114,5 +114,26 @@ describe("SequentialInput", () => {
     expect(isDecimalInputValue("12.50")).toBe(true);
     expect(isDecimalInputValue(".5")).toBe(true);
     expect(isDecimalInputValue("中文")).toBe(false);
+  });
+
+  it("includes a dropdown in left-to-right delayed navigation", () => {
+    vi.useFakeTimers();
+    render(<SequentialInputGroup>
+      <SequentialInput aria-label="last number" />
+      <SequentialSelect aria-label="ringing"><option value="">請選擇</option><option value="intermittent">間歇性</option></SequentialSelect>
+      <SequentialInput aria-label="next row" defaultValue="12" />
+    </SequentialInputGroup>);
+    const number = screen.getByLabelText("last number");
+    const ringing = screen.getByLabelText("ringing");
+    const next = screen.getByLabelText("next row") as HTMLInputElement;
+    number.focus();
+    fireEvent.change(number, { target: { value: "5" } });
+    vi.advanceTimersByTime(SEQUENTIAL_INPUT_DELAY_MS);
+    expect(document.activeElement).toBe(ringing);
+    fireEvent.change(ringing, { target: { value: "intermittent" } });
+    vi.advanceTimersByTime(SEQUENTIAL_INPUT_DELAY_MS);
+    expect(document.activeElement).toBe(next);
+    expect(next.selectionStart).toBe(0);
+    expect(next.selectionEnd).toBe(2);
   });
 });

@@ -17,11 +17,13 @@ import { createResultWordDocument } from "./word-export/result-document";
 import { RACK_MOUNTING_ID, emptyRackMountingData, reconcileRackMountingEditions, updateRackMountingData, upgradeRackMountingRules } from "./domain/rack-mounting";
 import { applyTemperatureEditions, createTemperatureData, createTemperatureDataWithPointSetup, duplicateTemperatureData, TEMPERATURE_ITEM_ID, DEFAULT_TEMPERATURE_SETTINGS, upgradeTemperatureResultRules } from "./templates/temperature/calculations";
 import { temperatureRunLabel } from "./templates/temperature/calculations";
+import { createInitialH2Rows, H2_FAMILY_ID } from "./templates/annex-h2/calculations";
 
 const EDITIONS: Edition[] = ["2", "3", "4"];
 const INPUT_TEST_VERIFICATION_ID = "family-input-test-verification";
 type View = "editions" | "items" | "workspace";
 const DEFAULT_TEST_RUN_ITEMS = new Set([
+  H2_FAMILY_ID,
   "family-annex-q1",
   "family-mechanical-energy-fan-blades",
   "family-insulation-requirements-5-4",
@@ -79,6 +81,20 @@ export function previewInputTestProject(): ProjectState {
   };
 }
 
+export function previewH2Project(): ProjectState {
+  const project = newProject();
+  const groupId = uid();
+  return {
+    ...project,
+    fileName: "IEC-62368-1-H.2-預覽.iecproj",
+    selectedEditions: ["2", "3", "4"],
+    selectedTestItemIds: [H2_FAMILY_ID],
+    activeTestItemId: H2_FAMILY_ID,
+    activeGroupId: groupId,
+    groupsByTestItem: { [H2_FAMILY_ID]: [{ id: groupId, name: "Test Run 1", sortOrder: 0, rows: createInitialH2Rows() }] },
+  };
+}
+
 export function selectTestItem(state: ProjectState, item: TestItemDefinition): ProjectState {
   const storageId = dataFamilyId(item.id);
   const existing = state.groupsByTestItem[storageId];
@@ -111,6 +127,11 @@ export function App() {
     void loadProject().then((stored) => {
       if (["b.2", "b.2.5"].includes(new URLSearchParams(window.location.search).get("preview") ?? "")) {
         setProject(previewInputTestProject());
+        setView("workspace");
+        return;
+      }
+      if (new URLSearchParams(window.location.search).get("preview") === "h.2") {
+        setProject(previewH2Project());
         setView("workspace");
         return;
       }
