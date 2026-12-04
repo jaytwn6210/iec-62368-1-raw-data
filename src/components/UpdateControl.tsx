@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { getVersion } from "@tauri-apps/api/app";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 
 type Status = "idle" | "checking" | "current" | "available" | "installing" | "error";
@@ -8,10 +9,23 @@ export function UpdateControl({ dirty }: { dirty: boolean }) {
   const [status, setStatus] = useState<Status>("idle");
   const [message, setMessage] = useState("");
   const [version, setVersion] = useState("");
+  const [installedVersion, setInstalledVersion] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const updateRef = useRef<Update | null>(null);
   const checkingRef = useRef(false);
-  const enabled = import.meta.env.VITE_UPDATES_ENABLED === "true" && "__TAURI_INTERNALS__" in window;
+  const isDesktop = "__TAURI_INTERNALS__" in window;
+  const enabled = import.meta.env.VITE_UPDATES_ENABLED === "true" && isDesktop;
+
+  useEffect(() => {
+    if (!isDesktop) return;
+    let active = true;
+    void getVersion().then((value) => {
+      if (active) setInstalledVersion(value);
+    }).catch(() => {
+      if (active) setInstalledVersion("無法讀取");
+    });
+    return () => { active = false; };
+  }, [isDesktop]);
 
   const checkForUpdate = useCallback(async (manual: boolean) => {
     if (checkingRef.current) return;
@@ -62,15 +76,18 @@ export function UpdateControl({ dirty }: { dirty: boolean }) {
     }
   }
 
-  if (!enabled) return null;
+  if (!isDesktop) return null;
   return <div className="update-control">
-    <button type="button" className="update-trigger" onClick={() => {
+    <span className="installed-version" aria-label={installedVersion === "無法讀取" ? "無法讀取已安裝版本" : installedVersion ? `已安裝版本 ${installedVersion}` : "已安裝版本讀取中"} title="已安裝的程式版本">
+      {installedVersion === "無法讀取" ? "版本未知" : installedVersion ? `v${installedVersion}` : "版本…"}
+    </span>
+    {enabled && <button type="button" className="update-trigger" onClick={() => {
       if (status === "idle" || status === "error" || status === "current") void checkForUpdate(true);
       else setOpen((value) => !value);
     }}>
       {status === "available" ? `有新版本 ${version}` : status === "checking" ? "檢查更新中…" : status === "installing" ? "安裝更新中…" : "檢查更新"}
-    </button>
-    {open && <div className="update-popover" role="status">
+    </button>}
+    {enabled && open && <div className="update-popover" role="status">
       <button type="button" className="update-close" aria-label="關閉更新訊息" onClick={() => setOpen(false)}>×</button>
       <strong>{status === "available" ? `可更新至 ${version}` : status === "installing" ? "正在更新" : "程式更新"}</strong>
       {message && <p>{message}</p>}

@@ -19,7 +19,8 @@ button { cursor: pointer; }
 .save-state { display: inline-flex; align-items: center; gap: 6px; color: var(--green); font-size: 12px; padding-right: 6px; white-space: nowrap; }
 .save-state i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px rgba(23, 107, 82, .1); }
 .save-state.dirty { color: #a15c10; }
-.update-control { position: relative; flex: 0 0 auto; }
+.update-control { position: relative; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px; }
+.installed-version { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .update-trigger { border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px; background: #fff; color: var(--text); font-size: 11px; cursor: pointer; }
 .update-popover { position: absolute; right: 0; top: calc(100% + 7px); z-index: 50; width: 270px; padding: 14px; border: 1px solid var(--border); border-radius: 8px; background: #fff; box-shadow: 0 8px 24px #0002; font-size: 12px; }
 .update-popover strong { display: block; padding-right: 20px; }
