@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
-import { Archive, ChevronLeft, ChevronRight, Copy, FlaskConical, GripVertical, History, MoreHorizontal, Plus, Search, Trash2 } from "lucide-react";
+import { Archive, ChevronLeft, ChevronRight, Copy, FlaskConical, GripVertical, MoreHorizontal, Plus, Search, Trash2 } from "lucide-react";
 import { getTestItemDefinition, LEGACY_TEST_CATALOG, TEST_CATALOG } from "./domain/catalog";
 import { dataFamilyId } from "./domain/catalog";
 import { audit, duplicateMeasurementGroup, newProject, previewProject, uid, type Edition, type MeasurementGroup, type ProjectState, type TestItemDefinition } from "./domain/model";
@@ -268,10 +268,7 @@ export function App() {
           {activeItem && <>
             {tab === "data" && (activeGroup ? (() => { const Editor = TEMPLATE_REGISTRY[activeItem.id]?.editor; return Editor ? <Editor project={project} projectId={project.id} group={activeGroup} activeItemId={activeItem.id} selectedEditions={project.selectedEditions} activeEdition={activeRackEdition} onEditionChange={setRackEdition} update={update} /> : <NoticePanel title="模板尚未實作">此測項已預留資料模型，之後可在獨立模板目錄完成再註冊整合。</NoticePanel>; })() : <EmptyState title="尚無資料組">從第二層側邊欄新增第一個 {activeItem.groupLabel}。</EmptyState>)}
             {tab === "results" && (activeGroup ? (() => { const ResultEditor = TEMPLATE_REGISTRY[activeItem.id]?.resultEditor; return ResultEditor ? activeItem.id === TEMPERATURE_ITEM_ID ? <div className="all-results"><h2>全部 {activeItem.groupLabel} 計算結果</h2>{activeRuns.map((run) => <ResultEditor key={run.id} project={project} projectId={project.id} group={run} groups={groups} activeItemId={activeItem.id} selectedEditions={project.selectedEditions} activeEdition={activeRackEdition} onEditionChange={setRackEdition} update={update} />)}</div> : <ResultEditor project={project} projectId={project.id} group={activeGroup} groups={groups} activeItemId={activeItem.id} selectedEditions={project.selectedEditions} activeEdition={activeRackEdition} onEditionChange={setRackEdition} update={update} /> : <NoticePanel title="計算結果尚未啟用">正式公式與限制值尚未提供。結果會保留完整精度與規則版本，不會只保存畫面四捨五入值。</NoticePanel>; })() : <EmptyState title="尚無資料組">從第二層側邊欄新增第一個 {activeItem.groupLabel}。</EmptyState>)}
-            {tab === "evaluations" && <EditionEvaluations editions={project.selectedEditions} />}
-            {tab === "attachments" && <NoticePanel title="來源資訊">外部檔案僅供唯讀擷取；專案只保存後續計算與追溯需要的數值、結果及來源資訊，不保存完整原始檔或 RAW DATA。</NoticePanel>}
             {tab === "word-export" && <WordExportPanel familyId={activeItem.id} editions={project.selectedEditions} testRuns={groups.filter((group) => !group.voidedAt)} project={project} update={update} />}
-            {tab === "history" && <AuditLog project={project} />}
           </>}
         </MainPageTemplate>
       )}
@@ -379,5 +376,3 @@ function measurementRowCount(group: MeasurementGroup) {
 }
 
 function NoticePanel({ title, children }: { title: string; children: React.ReactNode }) { return <div className="notice-panel"><FlaskConical size={22} /><div><h2>{title}</h2><p>{children}</p></div></div>; }
-function EditionEvaluations({ editions }: { editions: Edition[] }) { return <div className="evaluation-grid">{editions.map((edition) => <div key={edition}><Badge>IEC 第 {edition} 版</Badge><h3>尚無判定</h3><p>等待正式規則 revision 與必要量測資料。</p></div>)}</div>; }
-function AuditLog({ project }: { project: ProjectState }) { return <div><div className="table-title"><div><h2>修改歷程</h2><p>此 MVP 以 append-only 事件呈現；桌面版會寫入 SQLite audit_logs。</p></div><History size={20} /></div><div className="audit-list">{[...project.audit].reverse().map((event) => <div key={event.id}><time>{new Date(event.at).toLocaleString("zh-TW")}</time><strong>{event.action}</strong><span>{event.detail}</span><code>{event.entityId.slice(0, 8)}</code></div>)}{!project.audit.length && <p className="muted">尚無事件。</p>}</div></div>; }

@@ -13,15 +13,12 @@ import { Badge, Button, EmptyState } from "../components/ui";
 import { CompanyBrand } from "../components/CompanyBrand";
 import { UpdateControl } from "../components/UpdateControl";
 
-export type WorkspaceTab = "data" | "results" | "evaluations" | "attachments" | "word-export" | "history";
+export type WorkspaceTab = "data" | "results" | "word-export";
 
 const WORKSPACE_TABS: Array<{ id: WorkspaceTab; label: string }> = [
   { id: "data", label: "測試資料" },
   { id: "results", label: "計算結果" },
-  { id: "evaluations", label: "各版本判定" },
-  { id: "attachments", label: "附件" },
   { id: "word-export", label: "Word 匯出" },
-  { id: "history", label: "修改歷程" },
 ];
 
 export interface MainPageTemplateProps {

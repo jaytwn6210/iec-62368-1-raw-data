@@ -59,7 +59,10 @@ describe("MainPageTemplate", () => {
     expect(screen.getByText("測項模板內容")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "儲存" })).toBeNull();
     expect(screen.getByRole("button", { name: "匯出 Word" }).hasAttribute("disabled")).toBe(true);
-    expect(screen.getAllByRole("tab")).toHaveLength(6);
+    expect(screen.getAllByRole("tab")).toHaveLength(3);
+    expect(screen.queryByRole("tab", { name: "各版本判定" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "附件" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "修改歷程" })).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "計算結果" }));
     expect(onTabChange).toHaveBeenCalledWith("results");
     fireEvent.click(screen.getByRole("tab", { name: "Word 匯出" }));
