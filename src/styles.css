@@ -649,6 +649,9 @@ button { cursor: pointer; }
 .temp-customer-dialog { width: min(420px, 100%); padding: 24px; background: white; border-radius: 14px; box-shadow: 0 18px 60px #142d2440; }
 .temp-customer-dialog h2 { margin: 0 0 6px; font-size: 19px; }
 .temp-customer-dialog p { margin: 0 0 18px; font-size: 13px; color: var(--muted); line-height: 1.6; }
+.temp-customer-dialog label { display: block; margin: 12px 0; font-size: 13px; font-weight: 600; }
+.temp-customer-dialog label input { display: block; width: 100%; margin-top: 6px; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font: inherit; }
+.temp-customer-dialog label input:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .temp-customer-options { display: grid; gap: 8px; }
 .temp-customer-options label { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 9px; cursor: pointer; font-weight: 700; }
 .temp-customer-options label:has(input:checked) { border-color: var(--green); background: #f0f7f2; }

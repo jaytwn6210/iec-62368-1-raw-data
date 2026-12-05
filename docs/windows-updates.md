@@ -4,6 +4,8 @@
 
 ## 本機建置
 
+- 結案備用密碼由本機 Git 忽略的 `.env.local` 中 `VITE_CASE_RECOVERY_PASSWORD` 提供，或由同名環境變數提供；簽章建置腳本會拒絕缺少此設定的版本。不要將密碼加入 Git 或 Release 說明。該密碼會嵌入安裝程式，僅適合作業流程備援。
+
 - 版本號須同步調整 `package.json`、`package-lock.json`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock` 與 `src-tauri/tauri.conf.json`。
 - 首次在本機生成簽章金鑰：`npx tauri signer generate --ci -w local-data/updater/signing.key`。私鑰與 `.pub` 都位於 Git 忽略的 `local-data/`。必須安全備份私鑰；若遺失，舊安裝版無法信任新簽章。
 - 將 `.pub` 內容寫入 `src-tauri/tauri.conf.json` 的 `plugins.updater.pubkey`，再執行 `npm run setup:windows`。腳本只從本機金鑰路徑讀取私鑰，不寫入專案設定或 Git。

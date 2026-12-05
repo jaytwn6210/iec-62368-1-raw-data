@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { save } from "@tauri-apps/plugin-dialog";
 import type { ProjectState } from "../domain/model";
 import { serializeProject } from "./project-store";
+import type { SealedEnvelope } from "./sealed-project";
 
 type SaveHandle = { createWritable: () => Promise<{ write: (data: Blob | string) => Promise<void>; close: () => Promise<void>; abort: () => Promise<void> }> };
 type PickerWindow = Window & { showSaveFilePicker?: (options: { suggestedName: string; types: { description: string; accept: Record<string, string[]> }[] }) => Promise<SaveHandle> };
@@ -57,6 +58,27 @@ export async function exportProjectFile(project: ProjectState): Promise<boolean>
     return true;
   }
   return saveBrowserFile(`${baseName}.demo.json`, "application/json", ".json", serializeProject(project));
+}
+
+export async function exportSealedProjectFile(project: ProjectState, envelope: SealedEnvelope): Promise<string | null> {
+  const baseName = project.fileName.replace(/\.iecproj$/i, "");
+  const content = JSON.stringify(envelope);
+  if (isDesktop()) {
+    const path = await save({ defaultPath: `${baseName}-結案.iecproj`, filters: [{ name: "加密 IEC 案件", extensions: ["iecproj"] }] });
+    if (!path) return null;
+    await invoke("write_sealed_project_file", { path, content });
+    return path;
+  }
+  return await saveBrowserFile(`${baseName}-結案.iecproj`, "application/json", ".iecproj", content) ? "browser-download" : null;
+}
+
+export async function writeUnlockedSealedFile(path: string, envelope: SealedEnvelope): Promise<void> {
+  const content = JSON.stringify(envelope);
+  if (isDesktop()) {
+    await invoke("write_sealed_project_file", { path, content });
+  } else {
+    localStorage.setItem("iec62368.sealed.autosave.v1", content);
+  }
 }
 
 export async function exportWordFile(name: string, createDocument: () => Blob): Promise<boolean> {

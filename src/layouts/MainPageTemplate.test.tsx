@@ -17,6 +17,7 @@ describe("MainPageTemplate", () => {
       activeTab="data"
       secondarySidebar={<aside>資料組側欄</aside>}
       onImport={vi.fn()}
+      onCloseCase={vi.fn()}
       onExport={vi.fn()}
       onExportWord={vi.fn()}
       canExportWord={false}
@@ -35,6 +36,7 @@ describe("MainPageTemplate", () => {
 
   it("renders the reusable project toolbar, navigation, group slot and workspace tabs", () => {
     const onTabChange = vi.fn();
+    const onCloseCase = vi.fn();
     render(<MainPageTemplate
       projectName="案件 A.iecproj"
       editions={["2", "4"]}
@@ -44,6 +46,7 @@ describe("MainPageTemplate", () => {
       activeTab="data"
       secondarySidebar={<aside>資料組側欄</aside>}
       onImport={vi.fn()}
+      onCloseCase={onCloseCase}
       onExport={vi.fn()}
       onExportWord={vi.fn()}
       canExportWord={false}
@@ -55,6 +58,8 @@ describe("MainPageTemplate", () => {
     </MainPageTemplate>);
 
     expect(screen.getByText("案件 A.iecproj")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "結案" }));
+    expect(onCloseCase).toHaveBeenCalledOnce();
     expect(screen.getByText("資料組側欄")).toBeTruthy();
     expect(screen.getByText("測項模板內容")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "儲存" })).toBeNull();
@@ -79,6 +84,7 @@ describe("MainPageTemplate", () => {
       activeTab="data"
       secondarySidebar={<aside>TEST RUN</aside>}
       onImport={vi.fn()}
+      onCloseCase={vi.fn()}
       onExport={vi.fn()}
       onExportWord={vi.fn()}
       canExportWord={false}

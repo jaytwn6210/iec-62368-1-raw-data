@@ -8,6 +8,8 @@ import { dataFamilyId } from "./domain/catalog";
 import { audit, duplicateMeasurementGroup, newProject, previewProject, uid, type Edition, type MeasurementGroup, type ProjectState, type TestItemDefinition } from "./domain/model";
 import { deserializeProject, loadProject } from "./data/project-store";
 import { exportProjectFile, exportWordFile } from "./data/file-export";
+import { exportSealedProjectFile, writeUnlockedSealedFile } from "./data/file-export";
+import { parseSealedEnvelope, resealProject, sealProject, unlockProject, type SealedEnvelope } from "./data/sealed-project";
 import { Badge, Button, EmptyState, Input } from "./components/ui";
 import { CompanyBrand } from "./components/CompanyBrand";
 import { UpdateControl } from "./components/UpdateControl";
@@ -129,9 +131,21 @@ export function App() {
   const [hydrated, setHydrated] = useState(false);
   const [closePromptOpen, setClosePromptOpen] = useState(false);
   const [closeBusy, setCloseBusy] = useState(false);
+  const [sealOpen, setSealOpen] = useState(false);
+  const [sealPassword, setSealPassword] = useState("");
+  const [sealConfirm, setSealConfirm] = useState("");
+  const [sealBusy, setSealBusy] = useState(false);
+  const [unlockRequest, setUnlockRequest] = useState<{ path: string; envelope: SealedEnvelope } | null>(null);
+  const [unlockPassword, setUnlockPassword] = useState("");
+  const [unlockBusy, setUnlockBusy] = useState(false);
   const importRef = useRef<HTMLInputElement>(null);
   const projectRef = useRef(project);
   const closeBusyRef = useRef(false);
+  const plainSaveRef = useRef<Promise<unknown>>(Promise.resolve());
+  const sealedWriteRef = useRef<Promise<unknown>>(Promise.resolve());
+  const sealedSessionRef = useRef<{ path: string; envelope: SealedEnvelope; key: CryptoKey } | null>(null);
+  const sourcePathRef = useRef<string | null>(null);
+  const suspendPlainSaveRef = useRef(false);
   projectRef.current = project;
 
   useEffect(() => {
@@ -196,12 +210,28 @@ export function App() {
   useEffect(() => {
     if (!hydrated || !("__TAURI_INTERNALS__" in window) || new URLSearchParams(window.location.search).has("preview")) return;
     const timer = window.setTimeout(() => {
-      void invoke("save_project_snapshot", { snapshot: project }).catch(() => {
-        window.alert("自動儲存失敗；請立即匯出案件檔。" );
-      });
+      if (sealedSessionRef.current?.envelope.projectId === project.id) {
+        void persistSealed(project).catch(() => window.alert("加密案件自動儲存失敗；請勿關閉程式。"));
+      } else if (!suspendPlainSaveRef.current) {
+        plainSaveRef.current = invoke("save_project_snapshot", { snapshot: project }).catch(() => {
+          window.alert("自動儲存失敗；請立即匯出案件檔。" );
+        });
+      }
     }, 500);
     return () => window.clearTimeout(timer);
   }, [project, hydrated]);
+
+  async function persistSealed(snapshot: ProjectState): Promise<void> {
+    const session = sealedSessionRef.current;
+    if (!session || session.envelope.projectId !== snapshot.id) return;
+    const writing = sealedWriteRef.current.then(async () => {
+      const next = await resealProject(session.envelope, session.key, snapshot);
+      await writeUnlockedSealedFile(session.path, next);
+      session.envelope = next;
+    });
+    sealedWriteRef.current = writing.catch(() => undefined);
+    await writing;
+  }
 
   useEffect(() => {
     if (!("__TAURI_INTERNALS__" in window)) return;
@@ -222,6 +252,7 @@ export function App() {
     closeBusyRef.current = true;
     setCloseBusy(true);
     try {
+      if (sealedSessionRef.current) await persistSealed(projectRef.current);
       if (exportFirst) {
         const snapshot = projectRef.current;
         if (!await exportProjectFile(snapshot)) {
@@ -230,6 +261,9 @@ export function App() {
         }
         setExportedAt(new Date().toISOString());
         if (projectRef.current === snapshot) setDirty(false);
+      }
+      if (sealedSessionRef.current?.envelope.projectId === projectRef.current.id) {
+        await invoke("clear_case_autosave", { projectId: projectRef.current.id });
       }
       await getCurrentWindow().destroy();
     } catch (error) {
@@ -247,12 +281,57 @@ export function App() {
 
   async function exportSnapshot() {
     try {
+      if (sealedSessionRef.current) await persistSealed(project);
       if (await exportProjectFile(project)) {
         setExportedAt(new Date().toISOString());
         if (projectRef.current === project) setDirty(false);
       }
     } catch (error) {
       window.alert(error instanceof Error ? error.message : "案件匯出失敗，資料未變更。");
+    }
+  }
+
+  async function finishSeal() {
+    if (sealBusy) return;
+    if (!sealPassword || sealPassword !== sealConfirm) {
+      window.alert("請輸入相同的案件密碼兩次。");
+      return;
+    }
+    setSealBusy(true);
+    suspendPlainSaveRef.current = true;
+    try {
+      await plainSaveRef.current;
+      await persistSealed(projectRef.current);
+      const snapshot = projectRef.current;
+      const sealed = await sealProject(snapshot, sealPassword);
+      const path = await exportSealedProjectFile(snapshot, sealed.envelope);
+      if (!path) return;
+      if ("__TAURI_INTERNALS__" in window) {
+        const written = await invoke<string>("read_sealed_project_file", { path });
+        const envelope = parseSealedEnvelope(written);
+        if (!envelope || (await unlockProject(envelope, sealPassword)).project.id !== snapshot.id) {
+          throw new Error("結案檔重新開啟驗證失敗；原案件資料仍保留。");
+        }
+        await invoke("clear_case_autosave", { projectId: snapshot.id });
+        const source = sourcePathRef.current;
+        if (source && source.toLowerCase() !== path.toLowerCase()) {
+          await invoke("delete_plain_project_source", { path: source, projectId: snapshot.id });
+        }
+      } else {
+        localStorage.removeItem("iec62368.mvp.project.v1");
+      }
+      sealedSessionRef.current = { path, envelope: sealed.envelope, key: sealed.key };
+      sourcePathRef.current = null;
+      setExportedAt(new Date().toISOString());
+      setDirty(false);
+      setSealOpen(false);
+      setSealPassword("");
+      setSealConfirm("");
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "結案失敗；原案件資料仍保留。");
+    } finally {
+      suspendPlainSaveRef.current = false;
+      setSealBusy(false);
     }
   }
 
@@ -270,7 +349,17 @@ export function App() {
     try {
       const path = await open({ multiple: false, directory: false, filters: [{ name: "IEC 案件", extensions: ["iecproj"] }] });
       if (typeof path !== "string") return;
+      await persistSealed(projectRef.current);
+      const raw = await invoke<string>("read_sealed_project_file", { path }).catch(() => null);
+      const envelope = raw ? parseSealedEnvelope(raw) : null;
+      if (envelope) {
+        setUnlockRequest({ path, envelope });
+        setUnlockPassword("");
+        return;
+      }
       const loaded = upgradeTemperatureResultRules(upgradeRackMountingRules(await invoke<ProjectState>("open_project", { path })));
+      sealedSessionRef.current = null;
+      sourcePathRef.current = path;
       setProject(loaded);
       setView(loaded.selectedTestItemIds.length ? "workspace" : loaded.selectedEditions.length ? "items" : "editions");
       setExportedAt(undefined);
@@ -280,9 +369,38 @@ export function App() {
     }
   }
 
+  async function finishUnlock() {
+    if (!unlockRequest || unlockBusy) return;
+    setUnlockBusy(true);
+    try {
+      const unlocked = await unlockProject(unlockRequest.envelope, unlockPassword);
+      await persistSealed(projectRef.current);
+      if ("__TAURI_INTERNALS__" in window) await invoke("clear_case_autosave", { projectId: unlocked.project.id });
+      const loaded = upgradeTemperatureResultRules(upgradeRackMountingRules(unlocked.project));
+      sealedSessionRef.current = { path: unlockRequest.path, envelope: unlocked.envelope, key: unlocked.key };
+      sourcePathRef.current = null;
+      setProject(loaded);
+      setView(loaded.selectedTestItemIds.length ? "workspace" : loaded.selectedEditions.length ? "items" : "editions");
+      setDirty(false);
+      setUnlockRequest(null);
+      setUnlockPassword("");
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "解鎖失敗。");
+    } finally {
+      setUnlockBusy(false);
+    }
+  }
+
   async function importSnapshot(file?: File) {
     if (!file) return;
-    const loaded = upgradeTemperatureResultRules(upgradeRackMountingRules(deserializeProject(await file.text())));
+    const raw = await file.text();
+    const envelope = parseSealedEnvelope(raw);
+    if (envelope) {
+      setUnlockRequest({ path: "browser-download", envelope });
+      return;
+    }
+    const loaded = upgradeTemperatureResultRules(upgradeRackMountingRules(deserializeProject(raw)));
+    sealedSessionRef.current = null;
     setProject(loaded);
     setRackEdition(loaded.selectedEditions[0] ?? "2");
     setView(loaded.selectedTestItemIds.length ? "workspace" : loaded.selectedEditions.length ? "items" : "editions");
@@ -306,7 +424,7 @@ export function App() {
         <div className="spacer" />
         <UpdateControl dirty={dirty} />
       </header>}
-      <input ref={importRef} hidden type="file" accept="application/json,.json" onChange={(event) => void importSnapshot(event.target.files?.[0])} />
+      <input ref={importRef} hidden type="file" accept=".iecproj,.json" onChange={(event) => void importSnapshot(event.target.files?.[0])} />
 
       {view === "editions" && <EditionStep project={project} update={update} activeRackEdition={activeRackEdition} next={() => setView("items")} />}
       {view === "items" && <ItemStep project={project} update={update} back={() => setView("editions")} next={() => {
@@ -324,6 +442,7 @@ export function App() {
           activeItem={activeItem}
           activeTab={tab}
           secondarySidebar={<GroupSidebar project={project} activeItemId={activeItem?.id} groups={groups} update={update} />}
+          onCloseCase={() => setSealOpen(true)}
           onImport={() => { if ("__TAURI_INTERNALS__" in window) void importDesktopProject(); else importRef.current?.click(); }}
           onExport={() => void exportSnapshot()}
           onExportWord={() => void exportAllResultsWord()}
@@ -347,6 +466,29 @@ export function App() {
             <Button className="button-ghost" autoFocus disabled={closeBusy} onClick={() => setClosePromptOpen(false)}>取消關閉</Button>
             <Button className="button-ghost" disabled={closeBusy} onClick={() => void closeDesktop(false)}>否，直接關閉</Button>
             <Button disabled={closeBusy || !hydrated} onClick={() => void closeDesktop(true)}>{closeBusy ? "處理中…" : "是，先匯出"}</Button>
+          </div>
+        </div>
+      </div>}
+      {sealOpen && <div className="temp-customer-overlay">
+        <div className="temp-customer-dialog" role="dialog" aria-modal="true" aria-label="結案加密">
+          <h2>結案</h2>
+          <p>設定案件密碼並產生加密案件檔。成功驗證後，清除本機此案件的明文自動儲存。</p>
+          <label>案件密碼<input type="password" autoComplete="new-password" value={sealPassword} onChange={(event) => setSealPassword(event.target.value)} /></label>
+          <label>再次輸入密碼<input type="password" autoComplete="new-password" value={sealConfirm} onChange={(event) => setSealConfirm(event.target.value)} /></label>
+          <div className="temp-customer-actions">
+            <Button className="button-ghost" disabled={sealBusy} onClick={() => setSealOpen(false)}>取消</Button>
+            <Button disabled={sealBusy || !sealPassword || sealPassword !== sealConfirm} onClick={() => void finishSeal()}>{sealBusy ? "處理中…" : "加密並結案"}</Button>
+          </div>
+        </div>
+      </div>}
+      {unlockRequest && <div className="temp-customer-overlay">
+        <div className="temp-customer-dialog" role="dialog" aria-modal="true" aria-label="解鎖案件">
+          <h2>解鎖案件</h2>
+          <p>輸入案件密碼或備用解鎖密碼。</p>
+          <label>解鎖密碼<input type="password" autoComplete="current-password" value={unlockPassword} onChange={(event) => setUnlockPassword(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void finishUnlock(); }} /></label>
+          <div className="temp-customer-actions">
+            <Button className="button-ghost" disabled={unlockBusy} onClick={() => setUnlockRequest(null)}>取消</Button>
+            <Button disabled={unlockBusy || !unlockPassword} onClick={() => void finishUnlock()}>{unlockBusy ? "解鎖中…" : "解鎖"}</Button>
           </div>
         </div>
       </div>}

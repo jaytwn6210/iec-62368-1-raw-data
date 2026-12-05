@@ -1,7 +1,7 @@
 use chrono::{NaiveDate, NaiveDateTime, Timelike};
 use encoding_rs::BIG5;
 use encoding_rs_io::DecodeReaderBytesBuilder;
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OpenFlags};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -11,7 +11,7 @@ use std::{
     io::{Read, Write},
     path::{Path, PathBuf},
     sync::Mutex,
-    time::{Duration, UNIX_EPOCH},
+    time::UNIX_EPOCH,
 };
 use tauri::{Manager, State};
 use uuid::Uuid;
@@ -1762,6 +1762,15 @@ mod g15_persistence_tests {
 }
 
 fn reconcile_m44_attachments(connection: &Connection, snapshot: &mut Value) -> Result<(), String> {
+    let has_sources: bool = connection.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='m44_import_sources')",
+        [], |row| row.get(0),
+    ).map_err(|error| error.to_string())?;
+    let has_legacy: bool = connection.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='test_run_attachments')",
+        [], |row| row.get(0),
+    ).map_err(|error| error.to_string())?;
+    if !has_sources && !has_legacy { return Ok(()); }
     let Some(groups) = snapshot
         .get_mut("groupsByTestItem")
         .and_then(Value::as_object_mut)
@@ -1770,19 +1779,25 @@ fn reconcile_m44_attachments(connection: &Connection, snapshot: &mut Value) -> R
     else {
         return Ok(());
     };
+    let metadata_sql = if has_sources {
+        "SELECT id, source_role, original_name, byte_length, source_sha256, imported_at
+         FROM m44_import_sources
+         WHERE test_run_id=?1 ORDER BY CASE source_role WHEN 'dropped' THEN 0 ELSE 1 END, imported_at, id"
+    } else {
+        "SELECT NULL, NULL, NULL, NULL, NULL, NULL WHERE 0 AND ?1 IS NOT NULL"
+    };
     let mut metadata_statement = connection
-        .prepare(
-            "SELECT id, source_role, original_name, byte_length, source_sha256, imported_at
-             FROM m44_import_sources
-             WHERE test_run_id=?1 ORDER BY CASE source_role WHEN 'dropped' THEN 0 ELSE 1 END, imported_at, id",
-        )
+        .prepare(metadata_sql)
         .map_err(|e| e.to_string())?;
+    let legacy_sql = if has_legacy {
+        "SELECT a.id, a.attachment_role, a.original_name, b.byte_length, a.blob_sha256, a.imported_at
+         FROM test_run_attachments a JOIN content_blobs b ON b.sha256=a.blob_sha256
+         WHERE a.test_run_id=?1 ORDER BY CASE a.attachment_role WHEN 'dropped' THEN 0 ELSE 1 END, a.imported_at, a.id"
+    } else {
+        "SELECT NULL, NULL, NULL, NULL, NULL, NULL WHERE 0 AND ?1 IS NOT NULL"
+    };
     let mut legacy_statement = connection
-        .prepare(
-            "SELECT a.id, a.attachment_role, a.original_name, b.byte_length, a.blob_sha256, a.imported_at
-             FROM test_run_attachments a JOIN content_blobs b ON b.sha256=a.blob_sha256
-             WHERE a.test_run_id=?1 ORDER BY CASE a.attachment_role WHEN 'dropped' THEN 0 ELSE 1 END, a.imported_at, a.id",
-        )
+        .prepare(legacy_sql)
         .map_err(|e| e.to_string())?;
     for group in groups {
         let Some(test_run_id) = group.get("id").and_then(Value::as_str) else {
@@ -1825,6 +1840,9 @@ fn reconcile_m44_attachments(connection: &Connection, snapshot: &mut Value) -> R
                 attachments.push(attachment);
             }
         }
+        if attachments.is_empty() {
+            continue;
+        }
         if let Some(object) = group.as_object_mut() {
             object.insert(
                 "m44Attachments".into(),
@@ -1864,13 +1882,20 @@ fn save_project_snapshot(snapshot: Value, state: State<'_, AppState>) -> Result<
 fn save_project_as(
     path: String,
     snapshot: Value,
-    state: State<'_, AppState>,
 ) -> Result<(), String> {
     let target = PathBuf::from(path);
     if target.extension().and_then(|v| v.to_str()) != Some("iecproj") {
         return Err("副檔名必須是 .iecproj".into());
     }
     let parent = target.parent().ok_or("無效的專案路徑")?;
+    if target.exists() {
+        let existing = fs::read(&target).map_err(|error| error.to_string())?;
+        if serde_json::from_slice::<Value>(&existing).ok()
+            .and_then(|value| value.get("format").and_then(Value::as_str).map(str::to_owned))
+            .as_deref() == Some("IEC62368-SEALED-1") {
+            return Err("不能用一般匯出覆蓋加密結案檔，請選擇其它檔名。".into());
+        }
+    }
     let temp = parent.join(format!(
         ".{}.tmp-{}",
         target
@@ -1880,26 +1905,6 @@ fn save_project_as(
         Uuid::new_v4()
     ));
     {
-        let source_path = state
-            .autosave_path
-            .lock()
-            .map_err(|e| e.to_string())?
-            .clone()
-            .ok_or("尚未初始化資料庫")?;
-        let mut source = open_database(&source_path)?;
-        {
-            let transaction = source.transaction().map_err(|e| e.to_string())?;
-            put_snapshot(&transaction, &snapshot)?;
-            transaction.commit().map_err(|e| e.to_string())?;
-        }
-        let mut destination = Connection::open(&temp).map_err(|e| e.to_string())?;
-        let backup =
-            rusqlite::backup::Backup::new(&source, &mut destination).map_err(|e| e.to_string())?;
-        backup
-            .run_to_completion(5, Duration::from_millis(50), None)
-            .map_err(|e| e.to_string())?;
-        drop(backup);
-        drop(destination);
         let connection = open_database(&temp)?;
         put_snapshot(&connection, &snapshot)?;
         let integrity: String = connection
@@ -1931,7 +1936,8 @@ fn save_project_as(
 
 #[tauri::command]
 fn open_project(path: String) -> Result<Value, String> {
-    let connection = open_database(Path::new(&path))?;
+    let connection = Connection::open_with_flags(Path::new(&path), OpenFlags::SQLITE_OPEN_READ_ONLY)
+        .map_err(|error| error.to_string())?;
     let integrity: String = connection
         .query_row("PRAGMA integrity_check", [], |row| row.get(0))
         .map_err(|e| e.to_string())?;
@@ -1939,6 +1945,117 @@ fn open_project(path: String) -> Result<Value, String> {
         return Err(format!("專案檔損壞：{integrity}"));
     }
     read_snapshot(&connection)?.ok_or("專案檔沒有可讀取的快照".into())
+}
+
+#[tauri::command]
+fn read_sealed_project_file(path: String) -> Result<String, String> {
+    let target = Path::new(&path);
+    if target.extension().and_then(|value| value.to_str()) != Some("iecproj") {
+        return Err("副檔名必須是 .iecproj".into());
+    }
+    fs::read_to_string(target).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn write_sealed_project_file(path: String, content: String) -> Result<(), String> {
+    let target = PathBuf::from(path);
+    if target.extension().and_then(|value| value.to_str()) != Some("iecproj") {
+        return Err("副檔名必須是 .iecproj".into());
+    }
+    let parsed: Value = serde_json::from_str(&content).map_err(|_| "加密案件檔格式無效")?;
+    if parsed.get("format").and_then(Value::as_str) != Some("IEC62368-SEALED-1") {
+        return Err("加密案件檔格式無效".into());
+    }
+    let project_id = parsed.get("projectId").and_then(Value::as_str).ok_or("加密案件缺少識別")?;
+    let parent = target.parent().ok_or("無效的專案路徑")?;
+    if target.exists() {
+        let existing = fs::read(&target).map_err(|error| error.to_string())?;
+        let existing_id = if existing.starts_with(b"SQLite format 3") {
+            let connection = Connection::open_with_flags(&target, OpenFlags::SQLITE_OPEN_READ_ONLY)
+                .map_err(|error| error.to_string())?;
+            read_snapshot(&connection)?.and_then(|snapshot| snapshot.get("id").and_then(Value::as_str).map(str::to_owned))
+        } else {
+            serde_json::from_slice::<Value>(&existing).ok()
+                .filter(|value| value.get("format").and_then(Value::as_str) == Some("IEC62368-SEALED-1"))
+                .and_then(|value| value.get("projectId").and_then(Value::as_str).map(str::to_owned))
+        };
+        if existing_id.as_deref() != Some(project_id) {
+            return Err("選取的檔案屬於其它案件，未覆蓋。".into());
+        }
+    }
+    let temp = parent.join(format!(".sealed-{}.tmp", Uuid::new_v4()));
+    {
+        let mut file = File::create(&temp).map_err(|error| error.to_string())?;
+        file.write_all(content.as_bytes()).map_err(|error| error.to_string())?;
+        file.sync_all().map_err(|error| error.to_string())?;
+    }
+    let backup = parent.join(format!(".sealed-{}.bak", Uuid::new_v4()));
+    if target.exists() {
+        fs::rename(&target, &backup).map_err(|error| error.to_string())?;
+        if let Err(error) = fs::rename(&temp, &target) {
+            let _ = fs::rename(&backup, &target);
+            return Err(error.to_string());
+        }
+        let _ = fs::remove_file(backup);
+    } else {
+        fs::rename(&temp, &target).map_err(|error| error.to_string())?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn clear_case_autosave(project_id: String, state: State<'_, AppState>) -> Result<(), String> {
+    let path = state.autosave_path.lock().map_err(|error| error.to_string())?
+        .clone().ok_or("尚未初始化資料庫")?;
+    let mut connection = open_database(&path)?;
+    connection.execute_batch("PRAGMA secure_delete=ON;").map_err(|error| error.to_string())?;
+    let transaction = connection.transaction().map_err(|error| error.to_string())?;
+    transaction.execute("DELETE FROM app_snapshots WHERE id=?1", params![project_id])
+        .map_err(|error| error.to_string())?;
+    transaction.execute(
+        "DELETE FROM project_manifest WHERE key='active_snapshot_id' AND value=?1",
+        params![project_id],
+    ).map_err(|error| error.to_string())?;
+    for table in ["m44_import_sources", "test_run_attachments", "attachments", "import_records"] {
+        transaction.execute(&format!("DELETE FROM {table} WHERE project_id=?1"), params![project_id])
+            .map_err(|error| error.to_string())?;
+    }
+    transaction.execute(
+        "DELETE FROM content_blobs WHERE NOT EXISTS (SELECT 1 FROM test_run_attachments WHERE blob_sha256=content_blobs.sha256)
+         AND NOT EXISTS (SELECT 1 FROM attachments WHERE blob_sha256=content_blobs.sha256)
+         AND NOT EXISTS (SELECT 1 FROM import_records WHERE blob_sha256=content_blobs.sha256)",
+        [],
+    ).map_err(|error| error.to_string())?;
+    transaction.commit().map_err(|error| error.to_string())?;
+    connection.execute_batch("PRAGMA wal_checkpoint(TRUNCATE); VACUUM; PRAGMA wal_checkpoint(TRUNCATE);")
+        .map_err(|error| error.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+fn delete_plain_project_source(path: String, project_id: String) -> Result<(), String> {
+    let target = Path::new(&path);
+    if target.extension().and_then(|value| value.to_str()) != Some("iecproj") {
+        return Err("原案件副檔名無效".into());
+    }
+    if !target.is_file() {
+        return Err("原案件檔不存在".into());
+    }
+    let connection = Connection::open_with_flags(target, OpenFlags::SQLITE_OPEN_READ_ONLY)
+        .map_err(|error| error.to_string())?;
+    let snapshot = read_snapshot(&connection)?.ok_or("原案件沒有可讀取資料")?;
+    if snapshot.get("id").and_then(Value::as_str) != Some(project_id.as_str()) {
+        return Err("原案件識別不符，未刪除檔案".into());
+    }
+    drop(connection);
+    fs::remove_file(target).map_err(|error| error.to_string())?;
+    for suffix in ["-wal", "-shm"] {
+        let sidecar = PathBuf::from(format!("{}{}", target.display(), suffix));
+        if sidecar.exists() {
+            fs::remove_file(sidecar).map_err(|error| error.to_string())?;
+        }
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -1998,6 +2115,10 @@ pub fn run() {
             save_project_snapshot,
             save_project_as,
             open_project,
+            read_sealed_project_file,
+            write_sealed_project_file,
+            clear_case_autosave,
+            delete_plain_project_source,
             write_result_word_file,
             inspect_word_document,
             write_word_document,

@@ -6,6 +6,7 @@ import {
   FileUp,
   HardDrive,
   FileText,
+  LockKeyhole,
   Settings2,
 } from "lucide-react";
 import type { Edition, TestItemDefinition } from "../domain/model";
@@ -32,6 +33,7 @@ export interface MainPageTemplateProps {
   secondarySidebar: ReactNode;
   children: ReactNode;
   onImport: () => void;
+  onCloseCase: () => void;
   onExport: () => void;
   onExportWord: () => void;
   canExportWord: boolean;
@@ -51,6 +53,7 @@ export function MainPageTemplate({
   secondarySidebar,
   children,
   onImport,
+  onCloseCase,
   onExport,
   onExportWord,
   canExportWord,
@@ -68,6 +71,7 @@ export function MainPageTemplate({
       <div className="offline-indicator"><HardDrive size={13} /><span>本機離線專案</span></div>
       <div className="spacer" />
       <UpdateControl dirty={dirty} />
+      <Button className="button-ghost" onClick={onCloseCase}><LockKeyhole size={15} />結案</Button>
       <span className={`save-state ${dirty ? "dirty" : ""}`}>
         <i />{dirty || !exportedAt ? "尚未匯出" : `已匯出 ${new Date(exportedAt).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" })}`}
       </span>

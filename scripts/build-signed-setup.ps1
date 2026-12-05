@@ -8,6 +8,12 @@ $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 . (Join-Path $PSScriptRoot "setup-naming.ps1")
 $keyPath = (Resolve-Path (Join-Path $repoRoot $SigningKey) -ErrorAction Stop).Path
 if (-not (Test-Path -LiteralPath $keyPath -PathType Leaf)) { throw "Updater signing key is missing." }
+$recoveryConfig = Join-Path $repoRoot ".env.local"
+$recoveryConfigured = [bool]$env:VITE_CASE_RECOVERY_PASSWORD
+if (-not $recoveryConfigured -and (Test-Path -LiteralPath $recoveryConfig -PathType Leaf)) {
+  $recoveryConfigured = [bool](Select-String -LiteralPath $recoveryConfig -Pattern '^VITE_CASE_RECOVERY_PASSWORD=.+$' -Quiet)
+}
+if (-not $recoveryConfigured) { throw "Case recovery password is missing; do not publish an incomplete closure build." }
 
 $oldKey = $env:TAURI_SIGNING_PRIVATE_KEY
 $oldEnabled = $env:VITE_UPDATES_ENABLED
