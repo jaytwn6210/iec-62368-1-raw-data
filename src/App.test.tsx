@@ -63,6 +63,19 @@ describe("4.7 result preview", () => {
   });
 });
 
+describe("4.7 UL blade securement result preview", () => {
+  it("opens the five-column calculation result table directly", async () => {
+    window.history.replaceState({}, "", "?preview=4.7ul-1");
+    try {
+      render(<App />);
+      expect(await screen.findByRole("table", { name: "4.7 UL blade securement 計算結果" })).toBeTruthy();
+      expect(screen.getByRole("tab", { name: "計算結果" }).getAttribute("aria-selected")).toBe("true");
+    } finally {
+      window.history.replaceState({}, "", "/");
+    }
+  });
+});
+
 describe("GroupSidebar Test Run menu", () => {
   it("closes an open menu when clicking outside or pressing Escape", () => {
     const project = previewProject();

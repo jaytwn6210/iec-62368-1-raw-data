@@ -22,13 +22,13 @@ export function PlugTorqueResults({ group, groups, activeItemId }: TemplateEdito
           <th scope="col">Limited<br />(Nm)</th>
         </tr></thead>
         {runs.map((run) => <tbody key={run.id}>
-          <tr className="plug-torque-result-divider"><td colSpan={4}>{runLabel(run, runs.length)}</td></tr>
+          <tr className="plug-torque-result-divider"><td colSpan={4}>{runLabel(run)}</td></tr>
           {[...run.rows].sort((left, right) => left.sequence - right.sequence).map((row) => {
             const calculation = calculatePlugTorque(row.startPositionCm ?? "", row.endPositionCm ?? "");
             return <tr key={row.id}>
-              <td>{row.eutPosition ?? ""}</td>
+              <td>{row.eutPosition?.trim() || "--"}</td>
               <td>{row.weightN || PLUG_TORQUE_WEIGHT_N}</td>
-              <td>{calculation.valid ? displayPlugTorqueMoment(calculation.calculatedMomentNm) : ""}</td>
+              <td>{calculation.valid ? displayPlugTorqueMoment(calculation.calculatedMomentNm) : "--"}</td>
               <td>{row.limitNm || PLUG_TORQUE_LIMIT_NM}</td>
             </tr>;
           })}
@@ -38,7 +38,7 @@ export function PlugTorqueResults({ group, groups, activeItemId }: TemplateEdito
   </div>;
 }
 
-function runLabel(run: MeasurementGroup, count: number): string {
+function runLabel(run: MeasurementGroup): string {
   const description = run.eutDescription?.trim();
-  return count > 1 ? [run.name, description && description !== run.name ? description : ""].filter(Boolean).join(" · ") : description ?? "";
+  return description || "--";
 }

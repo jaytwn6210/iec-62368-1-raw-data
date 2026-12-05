@@ -24,8 +24,9 @@ describe("4.7 calculation result table", () => {
     const rows = within(table).getAllByRole("row");
     expect(rows).toHaveLength(5);
     expect((rows[1] as HTMLTableRowElement).cells[0].colSpan).toBe(4);
+    expect((rows[1] as HTMLTableRowElement).cells[0].textContent).toBe("--");
     expect(Array.from((rows[2] as HTMLTableRowElement).cells, (cell) => cell.textContent)).toEqual(["輸出朝下", "1.75", "0.18", "0.25"]);
-    expect((rows[3] as HTMLTableRowElement).cells[2].textContent).toBe("");
+    expect((rows[3] as HTMLTableRowElement).cells[2].textContent).toBe("--");
     expect(view.container.querySelectorAll(".plug-torque-result-table col")).toHaveLength(4);
   });
 
@@ -37,7 +38,7 @@ describe("4.7 calculation result table", () => {
     render(<PlugTorqueResults group={later} groups={[later, voided, first]} activeItemId="family-plug-torque" selectedEditions={["2"]} update={vi.fn()} />);
     const table = screen.getByRole("table", { name: "4.7 計算結果" }) as HTMLTableElement;
     expect(table.tBodies).toHaveLength(2);
-    expect(table.tBodies[0].rows[0].textContent).toContain("Test Run 1");
+    expect(table.tBodies[0].rows[0].textContent).toBe("--");
     expect(table.tBodies[1].rows[0].textContent).toContain("Model B");
     expect(table.textContent).not.toContain("Test Run 2");
   });

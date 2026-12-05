@@ -11,13 +11,13 @@ function run(id: string, rows: MeasurementGroup["rows"]): MeasurementGroup {
 }
 
 describe("whole-project calculation result export", () => {
-  it("includes every selected item and identifies items whose result page is unavailable", () => {
+  it("includes every selected item and the 4.7 UL result table", () => {
     const project = newProject();
     project.selectedEditions = ["2", "3", "4"];
     project.selectedTestItemIds = [H2_FAMILY_ID, "family-blade-securement"];
     project.groupsByTestItem = {
       [H2_FAMILY_ID]: [run("h2", createInitialH2Rows())],
-      "family-blade-securement": [run("blade", createInitialUlPlugPinRows())],
+      "family-blade-securement": [{ ...run("blade", createInitialUlPlugPinRows()), eutDescription: "Model A" }],
     };
     const sections = collectProjectResultSections(project);
     expect(sections).toHaveLength(2);
@@ -25,7 +25,9 @@ describe("whole-project calculation result export", () => {
     expect(sections[0].title).toContain("Telephone");
     expect(sections[0].table?.rows.length).toBeGreaterThan(1);
     expect(sections[1].title).toContain("4.7");
-    expect(sections[1].note).toContain("尚未啟用");
+    expect(sections[1].table?.rows).toHaveLength(4);
+    expect(sections[1].table?.rows[1].cells[0].textContent).toBe("Model A");
+    expect(sections[1].table?.rows[1].cells[1].textContent).toBe("--");
   });
 
   it("exports all selected editions of 8.11 and skips voided Test Runs", () => {

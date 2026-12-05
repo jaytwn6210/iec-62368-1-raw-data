@@ -156,6 +156,15 @@ export function App() {
           return;
         }
       }
+      if (new URLSearchParams(window.location.search).get("preview") === "4.7ul-1") {
+        const item = getTestItemDefinition("family-blade-securement");
+        if (item) {
+          setProject(selectTestItem({ ...previewProject(), selectedTestItemIds: [item.id] }, item));
+          setTab("results");
+          setView("workspace");
+          return;
+        }
+      }
       if (new URLSearchParams(window.location.search).get("preview") === "main") {
         setProject(previewProject());
         setView("workspace");

@@ -169,6 +169,13 @@ button { cursor: pointer; }
 .plug-torque-result-table th:first-child { vertical-align: top; }
 .plug-torque-result-table tbody td { text-align: center; min-height: 30px; }
 .plug-torque-result-table .plug-torque-result-divider td { height: 22px; padding: 0 8px; text-align: left; }
+.ul-plug-pin-result-table { width: 100%; min-width: 690px; border-collapse: collapse; table-layout: fixed; background: white; color: #111; font-family: Arial, sans-serif; font-size: 14px; }
+.ul-plug-pin-result-model { width: 35.7%; }
+.ul-plug-pin-result-pin { width: 16.075%; }
+.ul-plug-pin-result-table th, .ul-plug-pin-result-table td { height: 30px; border: 1px solid #111; padding: 3px 4px; vertical-align: middle; font-weight: 400; }
+.ul-plug-pin-result-table th { text-align: center; }
+.ul-plug-pin-result-table th:first-child, .ul-plug-pin-result-table td:first-child { text-align: left; }
+.ul-plug-pin-result-table td:not(:first-child) { text-align: center; }
 .eut-position-input { text-align: left; }
 .numeric-input { text-align: center; font-variant-numeric: tabular-nums; }
 .numeric-input[aria-invalid="true"] { border-color: #c34646; background: #fff5f5; }

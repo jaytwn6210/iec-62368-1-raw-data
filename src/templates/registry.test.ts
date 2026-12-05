@@ -24,6 +24,7 @@ describe("test template registry", () => {
       expect(rows?.every((row) => row.verdict === undefined)).toBe(true);
       expect(rows?.every((row) => row.limitMm === (familyId === "family-blade-securement" ? "2.4" : undefined))).toBe(true);
     }
+    expect(TEMPLATE_REGISTRY["family-blade-securement"].resultEditor).toBeDefined();
   });
 
   it("registers a dedicated 6.2.2 result editor with six measurement rows", () => {

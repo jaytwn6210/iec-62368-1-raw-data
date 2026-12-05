@@ -6,6 +6,8 @@
 
 兩個 4.7 UL 測項重用相同的 TEST RUN 與資料表版面，但資料依 family ID 完全分離。UL 上方識別欄顯示為 Model；每個新 Test Run 預設 12 列，依序以 `Blade 1`、`Blade 2`、`Blade 1 and 2`、`Earthing Pin` 為一組重複三次。第 1–4、5–8、9–12 列分別使用淡綠、淡黃、淡藍底色區分三組。Plug pin 為唯讀欄位，UL 不提供新增測量列，但每列可個別刪除；刪除後不會自動補回，剩餘列仍保留原 Plug pin 與組別顏色。每列保存測試前長度 A、測試後長度 B 及完整精度位移 `B-A`。Blade securement 保留固定限制值 `2.4 mm` 與 PASS／FAIL；Input contacts 依本測項版面不顯示限制值及判定欄，也不保存判定。A、B 未完成或格式無效時不顯示位移。舊版 UL Test Run 開啟時保留前 12 列量測值並自動校正固定順序。表格下方顯示卡尺精密測量充電器插腳示意圖。Word mapping 尚未設定。
 
+4.7 UL Blade securement 的計算結果依 `4.7ul-1表格.docx` 顯示五欄、三筆資料列。Model 對應每個 Test Run 的 `eutDescription`；其餘欄依 Plug pin 名稱與第 1／2／3 組對應測試資料，以 A、B 的完整精度差值顯示位移 `B-A`（mm）。缺少 Model、測點或有效 A／B 時顯示 `--`。所有未作廢 Test Run 依順序接續顯示，並納入全案件計算結果 Word 匯出。4.7 一般版結果表的合併列直接顯示 EUT Description；空白時顯示 `--`。本次沒有新增 UL 個別 Word 範本 mapping。
+
 ## 資料與計算
 
 每列保存：
