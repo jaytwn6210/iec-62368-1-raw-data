@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open } from "@tauri-apps/plugin-dialog";
 import { Archive, ChevronLeft, ChevronRight, Copy, FlaskConical, GripVertical, MoreHorizontal, Plus, Search, Trash2 } from "lucide-react";
 import { getTestItemDefinition, LEGACY_TEST_CATALOG, TEST_CATALOG } from "./domain/catalog";
@@ -126,8 +127,11 @@ export function App() {
   const [exportedAt, setExportedAt] = useState<string>();
   const [dirty, setDirty] = useState(false);
   const [hydrated, setHydrated] = useState(false);
+  const [closePromptOpen, setClosePromptOpen] = useState(false);
+  const [closeBusy, setCloseBusy] = useState(false);
   const importRef = useRef<HTMLInputElement>(null);
   const projectRef = useRef(project);
+  const closeBusyRef = useRef(false);
   projectRef.current = project;
 
   useEffect(() => {
@@ -198,6 +202,43 @@ export function App() {
     }, 500);
     return () => window.clearTimeout(timer);
   }, [project, hydrated]);
+
+  useEffect(() => {
+    if (!("__TAURI_INTERNALS__" in window)) return;
+    let disposed = false;
+    let unlisten: (() => void) | undefined;
+    void getCurrentWindow().onCloseRequested((event) => {
+      event.preventDefault();
+      if (!closeBusyRef.current) setClosePromptOpen(true);
+    }).then((stop) => {
+      if (disposed) stop();
+      else unlisten = stop;
+    }).catch(() => window.alert("無法啟用關閉前提醒；請先匯出案件資料。"));
+    return () => { disposed = true; unlisten?.(); };
+  }, []);
+
+  async function closeDesktop(exportFirst: boolean) {
+    if (closeBusyRef.current) return;
+    closeBusyRef.current = true;
+    setCloseBusy(true);
+    try {
+      if (exportFirst) {
+        const snapshot = projectRef.current;
+        if (!await exportProjectFile(snapshot)) {
+          setClosePromptOpen(false);
+          return;
+        }
+        setExportedAt(new Date().toISOString());
+        if (projectRef.current === snapshot) setDirty(false);
+      }
+      await getCurrentWindow().destroy();
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : exportFirst ? "案件匯出失敗，程式仍保持開啟。" : "無法關閉程式。");
+    } finally {
+      closeBusyRef.current = false;
+      setCloseBusy(false);
+    }
+  }
 
   function update(mutator: (current: ProjectState) => ProjectState) {
     setProject((current) => mutator(current));
@@ -298,6 +339,17 @@ export function App() {
           </>}
         </MainPageTemplate>
       )}
+      {closePromptOpen && <div className="temp-customer-overlay" onKeyDown={(event) => { if (event.key === "Escape" && !closeBusy) setClosePromptOpen(false); }}>
+        <div className="temp-customer-dialog" role="dialog" aria-modal="true" aria-label="關閉程式前匯出資料">
+          <h2>關閉程式前要先匯出資料嗎？</h2>
+          <p>選擇「是」會先匯出目前案件，完成後才關閉程式；選擇「否」會直接關閉。</p>
+          <div className="temp-customer-actions">
+            <Button className="button-ghost" autoFocus disabled={closeBusy} onClick={() => setClosePromptOpen(false)}>取消關閉</Button>
+            <Button className="button-ghost" disabled={closeBusy} onClick={() => void closeDesktop(false)}>否，直接關閉</Button>
+            <Button disabled={closeBusy || !hydrated} onClick={() => void closeDesktop(true)}>{closeBusy ? "處理中…" : "是，先匯出"}</Button>
+          </div>
+        </div>
+      </div>}
     </div>
   );
 }
