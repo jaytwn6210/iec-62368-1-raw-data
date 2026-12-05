@@ -7,13 +7,13 @@
 - 版本號須同步調整 `package.json`、`package-lock.json`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock` 與 `src-tauri/tauri.conf.json`。
 - 首次在本機生成簽章金鑰：`npx tauri signer generate --ci -w local-data/updater/signing.key`。私鑰與 `.pub` 都位於 Git 忽略的 `local-data/`。必須安全備份私鑰；若遺失，舊安裝版無法信任新簽章。
 - 將 `.pub` 內容寫入 `src-tauri/tauri.conf.json` 的 `plugins.updater.pubkey`，再執行 `npm run setup:windows`。腳本只從本機金鑰路徑讀取私鑰，不寫入專案設定或 Git。
-- 輸出位於 `src-tauri/target/release/bundle/nsis/`，包含 `*_x64-setup.exe` 與對應 `.exe.sig`。可用 `scripts/new-update-manifest.ps1` 產生 `latest.json`。
+- 正式發佈產物位於 `src-tauri/target/release/bundle/nsis/`，命名固定為 `IEC 62368-1 rawdatat-Setup-v<版本號>.exe` 與對應的 `.exe.sig`；例如下一版 `1.0.1` 會產生 `IEC 62368-1 rawdatat-Setup-v1.0.1.exe`。只有尾端版本號隨改版變動。Tauri 原始產物仍留在同一目錄供核對，`-Config` 隔離測試建置不套用正式檔名。執行 `scripts/new-update-manifest.ps1 -Version <版本號>` 會自動選擇正式檔名並產生 `latest.json`。
 
 ## 發佈流程
 
 更新來源是公開 GitHub 儲存庫 `jaytwn6210/iec-62368-1-raw-data` 的 Releases。未來發佈 `v<版本號>` 時，需上傳 Setup、Setup 的 `.sig` 及 `latest.json`。`latest.json` 內的 URL 必須指向同一 Release 的 Setup，signature 必須來自該 Setup 的 `.sig`。新安裝版應與前一版使用相同的識別碼、簽章公鑰與私鑰。
 
-GitHub Releases 會把附件檔名中的空格改成句點。產生 `latest.json` 時腳本會套用這個檔名變換；上傳後仍須核對 Release 的實際附件名稱與下載網址。
+GitHub Releases 會把附件檔名中的空格改成句點，因此本機正式檔名保留空格，公開附件顯示為 `IEC.62368-1.rawdatat-Setup-v<版本號>.exe`。產生 `latest.json` 時腳本會套用這個檔名變換；上傳後仍須核對 Release 的實際附件名稱與下載網址。
 
 既有 0.1.1 版沒有內建更新器，需先手動安裝一次 0.1.2 或更新版本，之後才可使用程式內更新。正式發佈前須以舊安裝版進行本機升級測試，確認案件資料仍可開啟。
 

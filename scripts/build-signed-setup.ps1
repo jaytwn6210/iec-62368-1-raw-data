@@ -5,6 +5,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+. (Join-Path $PSScriptRoot "setup-naming.ps1")
 $keyPath = (Resolve-Path (Join-Path $repoRoot $SigningKey) -ErrorAction Stop).Path
 if (-not (Test-Path -LiteralPath $keyPath -PathType Leaf)) { throw "Updater signing key is missing." }
 
@@ -19,6 +20,17 @@ try {
     if ($Config) { $tauriArgs += @("--config", $Config) }
     & npx @tauriArgs
     if ($LASTEXITCODE -ne 0) { throw "Tauri signed build failed (exit $LASTEXITCODE)." }
+
+    if (-not $Config) {
+      $tauriConfig = Get-Content -LiteralPath "src-tauri/tauri.conf.json" -Raw | ConvertFrom-Json
+      $version = [string]$tauriConfig.version
+      $bundleDir = Join-Path $repoRoot "src-tauri/target/release/bundle/nsis"
+      $generatedName = "{0}_{1}_x64-setup.exe" -f $tauriConfig.productName, $version
+      $generatedSetup = Join-Path $bundleDir $generatedName
+      $releaseSetup = Copy-SignedSetupToRelease -GeneratedSetup $generatedSetup -Version $version
+      Write-Output "Release Setup: $releaseSetup"
+      Write-Output "Updater signature: $releaseSetup.sig"
+    }
   } finally { Pop-Location }
 } finally {
   $env:TAURI_SIGNING_PRIVATE_KEY = $oldKey
