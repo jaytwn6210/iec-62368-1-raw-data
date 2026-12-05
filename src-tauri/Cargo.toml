@@ -1,6 +1,6 @@
 [package]
 name = "iec-62368-raw-data"
-version = "0.1.2"
+version = "0.1.3"
 description = "Offline IEC 62368-1 test data manager"
 authors = ["IEC Test Data Team"]
 edition = "2021"

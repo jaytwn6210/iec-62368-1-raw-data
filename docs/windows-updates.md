@@ -4,7 +4,7 @@
 
 ## 本機建置
 
-- 版本號須同步調整 `package.json`、`package-lock.json`、`src-tauri/Cargo.toml` 與 `src-tauri/tauri.conf.json`。
+- 版本號須同步調整 `package.json`、`package-lock.json`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock` 與 `src-tauri/tauri.conf.json`。
 - 首次在本機生成簽章金鑰：`npx tauri signer generate --ci -w local-data/updater/signing.key`。私鑰與 `.pub` 都位於 Git 忽略的 `local-data/`。必須安全備份私鑰；若遺失，舊安裝版無法信任新簽章。
 - 將 `.pub` 內容寫入 `src-tauri/tauri.conf.json` 的 `plugins.updater.pubkey`，再執行 `npm run setup:windows`。腳本只從本機金鑰路徑讀取私鑰，不寫入專案設定或 Git。
 - 輸出位於 `src-tauri/target/release/bundle/nsis/`，包含 `*_x64-setup.exe` 與對應 `.exe.sig`。可用 `scripts/new-update-manifest.ps1` 產生 `latest.json`。
@@ -22,3 +22,4 @@ GitHub Releases 會把附件檔名中的空格改成句點。產生 `latest.json
 - 0.1.1 Setup 在隔離目錄安裝後，以 0.1.2 Setup 原地升級，安裝程式與版本資訊正常。
 - 使用本機 HTTP 更新來源與相同簽章金鑰，0.1.2 程式成功偵測、下載並安裝 0.1.3，重新啟動後仍保有第 2 版的案件選擇。此驗證使用獨立的測試識別碼與 AppData，不影響正式案件。
 - 0.1.2 正式 Setup、`.exe.sig` 與 `latest.json` 已發佈於公開 GitHub Release；公開更新清單與安裝檔網址均已驗證。
+- 0.1.3 正式 Setup 與更新器簽章已在本機建置。隔離測試識別碼的 0.1.2 Setup 原地升級至 0.1.3 Setup，安裝與執行檔版本一致；更新清單的版本、附件網址與 `.sig` 已核對。此輪未在正式 AppData 執行案件重開測試。
