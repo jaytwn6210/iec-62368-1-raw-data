@@ -706,3 +706,14 @@ button { cursor: pointer; }
 .temp-results-wrap .temp-fail-cell { background: #f8caca; }
 .temp-empty { color: var(--muted); }
 @media (max-width: 900px) { .temp-settings { grid-template-columns: 1fr 1fr; } .temp-choice { grid-column: 1 / -1; } }
+
+/* Keep the H.2 floating focus outline consistent across editable fields. */
+.app-shell :is(
+  input:not([type="hidden"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+  select,
+  textarea
+):not(:disabled):not([readonly]):not([aria-invalid="true"]):focus,
+.app-shell :is(th, td)[tabindex]:focus {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
