@@ -50,6 +50,19 @@ describe("8.11 full-program preview", () => {
   });
 });
 
+describe("4.7 result preview", () => {
+  it("opens the calculation result table directly", async () => {
+    window.history.replaceState({}, "", "?preview=4.7");
+    try {
+      render(<App />);
+      expect(await screen.findByRole("table", { name: "4.7 計算結果" })).toBeTruthy();
+      expect(screen.getByRole("tab", { name: "計算結果" }).getAttribute("aria-selected")).toBe("true");
+    } finally {
+      window.history.replaceState({}, "", "/");
+    }
+  });
+});
+
 describe("GroupSidebar Test Run menu", () => {
   it("closes an open menu when clicking outside or pressing Escape", () => {
     const project = previewProject();

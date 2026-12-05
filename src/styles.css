@@ -157,6 +157,18 @@ button { cursor: pointer; }
 .plug-torque-row:last-child { border-bottom: 0; }
 .plug-torque-head { min-height: 52px; background: #eef2f0; color: #44524c; font-size: 11px; font-weight: 700; text-align: center; line-height: 1.35; }
 .plug-torque-head span:nth-child(2) { text-align: left; }
+.plug-torque-result-scroll { max-width: 100%; overflow-x: auto; background: white; }
+.plug-torque-result-table { width: 100%; min-width: 690px; border-collapse: collapse; table-layout: fixed; color: #111; font-family: Arial, sans-serif; font-size: 14px; }
+.plug-torque-result-position { width: 37.7%; }
+.plug-torque-result-force { width: 22.8%; }
+.plug-torque-result-moment { width: 21.5%; }
+.plug-torque-result-limit { width: 18%; }
+.plug-torque-result-table th, .plug-torque-result-table td { border: 1px solid #222; padding: 7px 8px; vertical-align: middle; }
+.plug-torque-result-table th { height: 58px; background: #e2e2e2; font-weight: 400; text-align: center; line-height: 1.25; }
+.plug-torque-result-table th:first-child, .plug-torque-result-table td:first-child { text-align: left; }
+.plug-torque-result-table th:first-child { vertical-align: top; }
+.plug-torque-result-table tbody td { text-align: center; min-height: 30px; }
+.plug-torque-result-table .plug-torque-result-divider td { height: 22px; padding: 0 8px; text-align: left; }
 .eut-position-input { text-align: left; }
 .numeric-input { text-align: center; font-variant-numeric: tabular-nums; }
 .numeric-input[aria-invalid="true"] { border-color: #c34646; background: #fff5f5; }

@@ -57,6 +57,16 @@ function formatScaledInteger(coefficient: bigint, scale: number): string {
   return `${negative ? "-" : ""}${integer}${fraction ? `.${fraction}` : ""}`;
 }
 
+/** Display only: keep the exact moment string for storage and PASS/FAIL. */
+export function displayPlugTorqueMoment(raw: string): string {
+  const value = parseDecimal(raw);
+  if (!value || value.coefficient < 0n) return "";
+  const hundredths = value.scale <= 2
+    ? value.coefficient * powerOfTen(2 - value.scale)
+    : (value.coefficient + powerOfTen(value.scale - 2) - 1n) / powerOfTen(value.scale - 2);
+  return `${hundredths / 100n}.${(hundredths % 100n).toString().padStart(2, "0")}`;
+}
+
 export function calculatePlugTorque(startPositionCm: string, endPositionCm: string): PlugTorqueCalculation {
   if (!startPositionCm.trim() || !endPositionCm.trim()) {
     return { displacementM: "", calculatedMomentNm: "", valid: false };

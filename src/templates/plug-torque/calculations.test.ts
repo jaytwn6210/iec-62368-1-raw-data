@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculatePlugTorque, calculateUlPlugPinDisplacement, createInitialPlugTorqueRows, createInitialUlPlugPinRows, normalizeUlPlugPinRows } from "./calculations";
+import { calculatePlugTorque, calculateUlPlugPinDisplacement, createInitialPlugTorqueRows, createInitialUlPlugPinRows, displayPlugTorqueMoment, normalizeUlPlugPinRows } from "./calculations";
 
 describe("plug torque calculations", () => {
   it("calculates displacement, moment and PASS without display rounding", () => {
@@ -18,6 +18,15 @@ describe("plug torque calculations", () => {
       verdict: "FAIL",
       valid: true,
     });
+  });
+
+  it("rounds the displayed moment upward to two decimals without changing the exact result", () => {
+    expect(displayPlugTorqueMoment("0.175")).toBe("0.18");
+    expect(displayPlugTorqueMoment("0.250075")).toBe("0.26");
+    expect(displayPlugTorqueMoment("0.25")).toBe("0.25");
+    expect(displayPlugTorqueMoment("0")).toBe("0.00");
+    expect(displayPlugTorqueMoment("0.1701")).toBe("0.18");
+    expect(displayPlugTorqueMoment("")).toBe("");
   });
 
   it("does not evaluate incomplete, non-numeric or reversed positions", () => {

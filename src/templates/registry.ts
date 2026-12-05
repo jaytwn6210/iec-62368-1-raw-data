@@ -2,6 +2,7 @@ import type { TestTemplateModule } from "./types";
 import { LEGACY_TEST_CATALOG, TEST_CATALOG } from "../domain/catalog";
 import { PendingTestEditor } from "./pending/PendingTestEditor";
 import { PlugTorqueEditor, UlDirectPlugInEditor } from "./plug-torque/PlugTorqueEditor";
+import { PlugTorqueResults } from "./plug-torque/PlugTorqueResults";
 import { createInitialPlugTorqueRows, createInitialUlPlugPinRows } from "./plug-torque/calculations";
 import { PowerSourceCircuitEditor, PowerSourceCircuitResults } from "./power-source-circuit/PowerSourceCircuitEditor";
 import { AnnexQ1Results } from "./annex-q1/AnnexQ1Results";
@@ -55,6 +56,7 @@ export const TEMPLATE_REGISTRY: Record<string, TestTemplateModule> = {
   "family-plug-torque": {
     familyId: "family-plug-torque",
     editor: PlugTorqueEditor,
+    resultEditor: PlugTorqueResults,
     createInitialRows: createInitialPlugTorqueRows,
   },
   "family-blade-securement": {

@@ -7,7 +7,7 @@ import { SequentialInput, SequentialInputGroup, isDecimalInputValue } from "../.
 import { getTestItemDefinition } from "../../domain/catalog";
 import { audit, type MeasurementRow } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
-import { calculatePlugTorque, calculateUlPlugPinDisplacement, createPlugTorqueRow, getUlPlugPinGroup, getUlPlugPinLabel, normalizeUlPlugPinRows, recalculatePlugTorqueRow, recalculateUlPlugPinRow, UL_PLUG_PIN_SEQUENCE } from "./calculations";
+import { calculatePlugTorque, calculateUlPlugPinDisplacement, createPlugTorqueRow, displayPlugTorqueMoment, getUlPlugPinGroup, getUlPlugPinLabel, normalizeUlPlugPinRows, recalculatePlugTorqueRow, recalculateUlPlugPinRow, UL_PLUG_PIN_SEQUENCE } from "./calculations";
 
 type DirectPlugInEditorMode = "moment" | "ul_plug_pin";
 
@@ -86,7 +86,7 @@ function DirectPlugInEditor({ group, activeItemId, update, mode }: TemplateEdito
             <SequentialInput className="numeric-input" aria-invalid={invalid} inputMode="decimal" isValidForAutoAdvance={isDecimalInputValue} value={row.startPositionCm ?? ""} placeholder="A" onChange={(event) => updateRow(row.id, { startPositionCm: event.target.value })} />
             <SequentialInput className="numeric-input" aria-invalid={invalid} inputMode="decimal" isValidForAutoAdvance={isDecimalInputValue} value={row.endPositionCm ?? ""} placeholder="B" onChange={(event) => updateRow(row.id, { endPositionCm: event.target.value })} />
             <span className="calculated-cell">{hasMomentRules ? row.displacementM || "—" : "待提供"}</span>
-            <span className="calculated-cell moment-cell">{hasMomentRules ? row.calculatedMomentNm || "—" : "待提供"}</span>
+            <span className="calculated-cell moment-cell">{hasMomentRules ? displayPlugTorqueMoment(row.calculatedMomentNm ?? "") || "—" : "待提供"}</span>
             <span className="calculated-cell">{hasMomentRules ? "0.25" : "待提供"}</span>
             <span className={`verdict-cell ${hasMomentRules ? row.verdict?.toLowerCase() ?? "pending" : "pending"}`}>{hasMomentRules ? row.verdict ?? (invalid ? "輸入無效" : "—") : "待提供"}</span>
             <Button className="icon-button danger" title="刪除列" disabled={group.rows.length === 1} onClick={() => replaceRows(group.rows.filter((candidate) => candidate.id !== row.id).map((candidate, rowIndex) => ({ ...candidate, sequence: rowIndex + 1 })), "measurement.row-voided")}><Trash2 size={14} /></Button>

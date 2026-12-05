@@ -29,7 +29,7 @@
 
 | 測試項目 | 適用版本 | 版本差異 |
 | --- | --- | --- |
-| Direct plug-in equipment-moment test | E2／E3／E4 | 共用；已實作 |
+| Direct plug-in equipment-moment test | E2／E3／E4 | 共用；測試資料與四欄計算結果表已實作。力矩顯示到小數第二位且無條件進位，儲存與判定使用完整精度 |
 | Direct plug-in blade securement test (UL ONLY) | E2／E3／E4 | Plug pin、A／B、位移與 2.4 mm 判定已實作 |
 | Direct plug-in security of input contacts (UL ONLY) | E2／E3／E4 | Plug pin、A／B 與位移計算已實作；不顯示限制值及判定 |
 | Temperature measurements | E2／E3／E4 | E2 與 E3 有一處公式差異；E3／E4 表格相同 |

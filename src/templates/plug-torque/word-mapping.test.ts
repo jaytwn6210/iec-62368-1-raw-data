@@ -14,7 +14,7 @@ describe("plug torque Word mapping", () => {
       testRuns: [run([{ id: "row-1", sequence: 1, eutPosition: "Vertical", startPositionCm: "10", endPositionCm: "20" }])],
     });
     expect(operations.find((operation) => operation.fieldKey.endsWith("eutPosition"))).toMatchObject({ target: { kind: "table_cell", tableIndex: 1, rowIndex: 2, columnIndex: 0 }, value: "Vertical" });
-    expect(operations.find((operation) => operation.fieldKey.endsWith("calculatedMomentNm"))).toMatchObject({ target: { kind: "table_cell", tableIndex: 1, rowIndex: 2, columnIndex: 2 }, value: "0.175" });
+    expect(operations.find((operation) => operation.fieldKey.endsWith("calculatedMomentNm"))).toMatchObject({ target: { kind: "table_cell", tableIndex: 1, rowIndex: 2, columnIndex: 2 }, value: "0.18" });
   });
 
   it("requests row expansion after the four template rows", () => {

@@ -1,6 +1,6 @@
 import type { WordFieldMapping, WordWriteOperation } from "../../domain/word-export";
 import { WordExportIssue } from "../../domain/word-export";
-import { calculatePlugTorque } from "./calculations";
+import { calculatePlugTorque, displayPlugTorqueMoment } from "./calculations";
 
 const TABLE_INDEX = 1;
 const FIRST_DATA_ROW_INDEX = 2;
@@ -22,7 +22,7 @@ export const plugTorqueWordMapping: WordFieldMapping = {
             `${testRun.eutDescription?.trim() || testRun.name} 第 ${row.sequence} 列資料不完整或無效，Word 文件未被修改。`,
           );
         }
-        records.push({ testRun, row, eutPosition, calculatedMomentNm: calculation.calculatedMomentNm });
+        records.push({ testRun, row, eutPosition, calculatedMomentNm: displayPlugTorqueMoment(calculation.calculatedMomentNm) });
       }
     }
 

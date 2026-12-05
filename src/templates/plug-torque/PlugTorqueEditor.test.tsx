@@ -58,6 +58,7 @@ describe("PlugTorqueEditor", () => {
     fireEvent.change(screen.getByPlaceholderText("A"), { target: { value: "10" } });
     fireEvent.change(screen.getByPlaceholderText("B"), { target: { value: "20" } });
     expect(screen.getByTestId("stored-moment").textContent).toBe("0.175");
+    expect(document.querySelector(".moment-cell")?.textContent).toBe("0.18");
     expect(screen.getByTestId("stored-verdict").textContent).toBe("PASS");
   });
 

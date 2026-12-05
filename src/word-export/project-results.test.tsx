@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { newProject, type MeasurementGroup } from "../domain/model";
 import { createInitialH2Rows, H2_FAMILY_ID } from "../templates/annex-h2/calculations";
 import { createInitialUlPlugPinRows } from "../templates/plug-torque/calculations";
+import { createPlugTorqueRow } from "../templates/plug-torque/calculations";
 import { collectProjectResultSections } from "./project-results";
 
 function run(id: string, rows: MeasurementGroup["rows"]): MeasurementGroup {
@@ -48,5 +49,15 @@ describe("whole-project calculation result export", () => {
     const sections = collectProjectResultSections(project);
     expect(sections).toHaveLength(1);
     expect(sections[0].note).toContain("尚無 Test Run");
+  });
+
+  it("includes the 4.7 result table in the whole-project Word export", () => {
+    const project = newProject();
+    project.selectedTestItemIds = ["family-plug-torque"];
+    project.groupsByTestItem = { "family-plug-torque": [run("torque", [{ ...createPlugTorqueRow(1, "Left"), startPositionCm: "10", endPositionCm: "20" }])] };
+    const sections = collectProjectResultSections(project);
+    expect(sections).toHaveLength(1);
+    expect(sections[0].table?.rows[2].cells[2].textContent).toBe("0.18");
+    expect(sections[0].note).toBeUndefined();
   });
 });
