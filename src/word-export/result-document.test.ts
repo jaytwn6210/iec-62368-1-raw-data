@@ -32,4 +32,26 @@ describe("calculation result Word document", () => {
     expect(contents).toContain("Test Run 2");
     expect(contents).toContain("AC inlet");
   });
+
+  it("includes form values and unavailable result notices in the document", async () => {
+    const table = document.createElement("table");
+    table.innerHTML = '<tbody><tr><th>Current (A)</th><td><input value="1.25"></td></tr></tbody>';
+    const blob = createResultWordDocument("All results", [
+      { title: "ATX", table },
+      { title: "4.7 UL", note: "此測試項目的計算結果頁尚未啟用。" },
+    ]);
+    const contents = new TextDecoder().decode(await readBlob(blob));
+    expect(contents).toContain("1.25");
+    expect(contents).toContain("4.7 UL");
+    expect(contents).toContain("尚未啟用");
+  });
+
+  it("preserves vertically merged result cells", async () => {
+    const table = document.createElement("table");
+    table.innerHTML = '<tbody><tr><td rowspan="2">Source A</td><td>Power</td></tr><tr><td>Voltage</td></tr></tbody>';
+    const contents = new TextDecoder().decode(await readBlob(createResultWordDocument("6.2.2", [{ title: "E2", table }])));
+    expect(contents).toContain('<w:vMerge w:val="restart"/>');
+    expect(contents).toContain("<w:vMerge/>");
+    expect(contents).toContain("Voltage");
+  });
 });

@@ -1,0 +1,51 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from "vitest";
+import { newProject, type MeasurementGroup } from "../domain/model";
+import { createInitialH2Rows, H2_FAMILY_ID } from "../templates/annex-h2/calculations";
+import { createInitialUlPlugPinRows } from "../templates/plug-torque/calculations";
+import { collectProjectResultSections } from "./project-results";
+
+function run(id: string, rows: MeasurementGroup["rows"]): MeasurementGroup {
+  return { id, name: "Test Run 1", sortOrder: 0, rows };
+}
+
+describe("whole-project calculation result export", () => {
+  it("includes every selected item and identifies items whose result page is unavailable", () => {
+    const project = newProject();
+    project.selectedEditions = ["2", "3", "4"];
+    project.selectedTestItemIds = [H2_FAMILY_ID, "family-blade-securement"];
+    project.groupsByTestItem = {
+      [H2_FAMILY_ID]: [run("h2", createInitialH2Rows())],
+      "family-blade-securement": [run("blade", createInitialUlPlugPinRows())],
+    };
+    const sections = collectProjectResultSections(project);
+    expect(sections).toHaveLength(2);
+    expect(sections[0].title).toContain("Annex H.2");
+    expect(sections[0].table?.rows.length).toBeGreaterThan(1);
+    expect(sections[1].title).toContain("4.7");
+    expect(sections[1].note).toContain("尚未啟用");
+  });
+
+  it("exports all selected editions of 8.11 and skips voided Test Runs", () => {
+    const project = newProject();
+    project.selectedEditions = ["2", "3", "4"];
+    project.selectedTestItemIds = ["family-rack-mounting"];
+    project.groupsByTestItem = {
+      "family-rack-mounting": [run("active", []), { ...run("void", []), voidedAt: "2026-12-05T00:00:00.000Z" }],
+    };
+    const sections = collectProjectResultSections(project);
+    expect(sections.map((section) => section.title)).toEqual([
+      expect.stringContaining("E2"), expect.stringContaining("E3"), expect.stringContaining("E4"),
+    ]);
+    expect(sections.every((section) => Boolean(section.table))).toBe(true);
+    expect(sections.every((section) => !section.table?.textContent?.includes("void"))).toBe(true);
+  });
+
+  it("reports a selected result page with no Test Run", () => {
+    const project = newProject();
+    project.selectedTestItemIds = [H2_FAMILY_ID];
+    const sections = collectProjectResultSections(project);
+    expect(sections).toHaveLength(1);
+    expect(sections[0].note).toContain("尚無 Test Run");
+  });
+});

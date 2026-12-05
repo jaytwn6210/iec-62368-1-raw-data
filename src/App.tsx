@@ -15,6 +15,7 @@ import { atxInputError } from "./templates/atx-formula/calculations";
 import { MainPageTemplate, type WorkspaceTab } from "./layouts/MainPageTemplate";
 import { WordExportPanel } from "./word-export/WordExportPanel";
 import { createResultWordDocument } from "./word-export/result-document";
+import { collectProjectResultSections } from "./word-export/project-results";
 import { RACK_MOUNTING_ID, emptyRackMountingData, reconcileRackMountingEditions, updateRackMountingData, upgradeRackMountingRules } from "./domain/rack-mounting";
 import { applyTemperatureEditions, createTemperatureData, createTemperatureDataWithPointSetup, duplicateTemperatureData, TEMPERATURE_ITEM_ID, DEFAULT_TEMPERATURE_SETTINGS, upgradeTemperatureResultRules } from "./templates/temperature/calculations";
 import { temperatureRunLabel } from "./templates/temperature/calculations";
@@ -187,17 +188,11 @@ export function App() {
     }
   }
 
-  async function exportCurrentResultWord() {
-    if (!activeItem || tab !== "results") return;
-    const title = `${activeItem.code} ${activeItem.name}`;
-    const name = `${project.fileName.replace(/\.iecproj$/i, "")}-${activeItem.code}-計算結果`.replace(/[<>:"/\\|?*]/g, "_") + ".docx";
+  async function exportAllResultsWord() {
+    if (!project.selectedTestItemIds.length) return;
+    const name = `${project.fileName.replace(/\.iecproj$/i, "")}-所有測試項目-計算結果`.replace(/[<>:"/\\|?*]/g, "_") + ".docx";
     try {
-      await exportWordFile(name, () => {
-        const marked = Array.from(document.querySelectorAll<HTMLTableElement>(".content-body table[data-result-export]"));
-        const tables = marked.length ? marked : Array.from(document.querySelectorAll<HTMLTableElement>(".content-body table"));
-        if (!tables.length) throw new Error("目前計算結果頁沒有可匯出的表格。");
-        return createResultWordDocument(title, tables.map((table, index) => ({ title: activeItem.id === TEMPERATURE_ITEM_ID && activeRuns[index] ? temperatureRunLabel(activeRuns[index].name) : activeRuns[index]?.name ?? `Test Run ${index + 1}`, table })));
-      });
+      await exportWordFile(name, () => createResultWordDocument("IEC 62368-1 所有測試項目計算結果", collectProjectResultSections(project)));
     } catch (error) {
       window.alert(error instanceof Error ? error.message : "Word 匯出失敗，資料未變更。");
     }
@@ -263,8 +258,8 @@ export function App() {
           secondarySidebar={<GroupSidebar project={project} activeItemId={activeItem?.id} groups={groups} update={update} />}
           onImport={() => { if ("__TAURI_INTERNALS__" in window) void importDesktopProject(); else importRef.current?.click(); }}
           onExport={() => void exportSnapshot()}
-          onExportWord={() => void exportCurrentResultWord()}
-          canExportWord={tab === "results" && Boolean(activeRuns.length && activeItem && TEMPLATE_REGISTRY[activeItem.id]?.resultEditor)}
+          onExportWord={() => void exportAllResultsWord()}
+          canExportWord={project.selectedTestItemIds.length > 0}
           onSelectItem={(item) => update((state) => selectTestItem(state, item))}
           onManageItems={() => setView("items")}
           onTabChange={setTab}
