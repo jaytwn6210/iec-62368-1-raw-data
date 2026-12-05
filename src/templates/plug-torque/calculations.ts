@@ -168,11 +168,19 @@ export function getUlPlugPinGroup(sequence: number): 1 | 2 | 3 {
   return Math.min(3, Math.floor((sequence - 1) / UL_PLUG_PIN_SEQUENCE.length) + 1) as 1 | 2 | 3;
 }
 
+export function getUlPlugPinSequence(group: number | undefined, pin: string | undefined): number | undefined {
+  const pinIndex = UL_PLUG_PIN_SEQUENCE.indexOf(pin as (typeof UL_PLUG_PIN_SEQUENCE)[number]);
+  return group !== undefined && Number.isInteger(group) && group >= 1 && group <= 3 && pinIndex >= 0
+    ? (group - 1) * UL_PLUG_PIN_SEQUENCE.length + pinIndex + 1
+    : undefined;
+}
+
 export function normalizeUlPlugPinRows(rows: MeasurementRow[]): MeasurementRow[] {
   if (!rows.length) return createInitialUlPlugPinRows();
   return rows.slice(0, UL_DIRECT_PLUG_IN_DEFAULT_ROW_COUNT).map((existing, index) => {
-    const sequence = index + 1;
-    const hasFixedIdentity = existing.plugPinGroup !== undefined && UL_PLUG_PIN_SEQUENCE.includes(existing.plugPin as (typeof UL_PLUG_PIN_SEQUENCE)[number]);
+    const fixedSequence = getUlPlugPinSequence(existing.plugPinGroup, existing.plugPin);
+    const sequence = fixedSequence ?? index + 1;
+    const hasFixedIdentity = fixedSequence !== undefined;
     return {
       ...existing,
       sequence,

@@ -74,6 +74,18 @@ describe("4.7 UL blade securement result preview", () => {
       window.history.replaceState({}, "", "/");
     }
   });
+
+  it("can open the data page for checking the three delete controls", async () => {
+    window.history.replaceState({}, "", "?preview=4.7ul-1&tab=data");
+    try {
+      render(<App />);
+      expect(await screen.findByTitle("刪除第 4 列 Earthing Pin")).toBeTruthy();
+      expect(screen.getAllByTitle(/^刪除第 \d+ 列 Earthing Pin$/)).toHaveLength(3);
+      expect(screen.getByRole("tab", { name: "測試資料" }).getAttribute("aria-selected")).toBe("true");
+    } finally {
+      window.history.replaceState({}, "", "/");
+    }
+  });
 });
 
 describe("GroupSidebar Test Run menu", () => {

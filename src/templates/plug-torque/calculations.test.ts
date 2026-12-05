@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { deserializeProject, serializeProject } from "../../data/project-store";
+import { newProject } from "../../domain/model";
 import { calculatePlugTorque, calculateUlPlugPinDisplacement, createInitialPlugTorqueRows, createInitialUlPlugPinRows, displayPlugTorqueMoment, normalizeUlPlugPinRows } from "./calculations";
 
 describe("plug torque calculations", () => {
@@ -66,5 +68,16 @@ describe("plug torque calculations", () => {
     expect(normalized).toHaveLength(12);
     expect(normalized[2]).toMatchObject({ id: "row-2", sequence: 3, plugPin: "Blade 1 and 2", beforeLengthMm: "2" });
     expect(normalized[11]).toMatchObject({ id: "row-11", sequence: 12, plugPin: "Earthing Pin", beforeLengthMm: "11" });
+  });
+
+  it("keeps deleted Earthing Pin slots absent when existing UL rows are reopened", () => {
+    const rows = createInitialUlPlugPinRows().filter((row) => ![4, 8, 12].includes(row.sequence));
+    const project = newProject();
+    project.groupsByTestItem["family-blade-securement"] = [{ id: "run-1", name: "Test Run 1", sortOrder: 0, rows }];
+    const reopened = deserializeProject(serializeProject(project));
+    const normalized = normalizeUlPlugPinRows(reopened.groupsByTestItem["family-blade-securement"][0].rows);
+    expect(normalized).toHaveLength(9);
+    expect(normalized.map((row) => row.sequence)).toEqual([1, 2, 3, 5, 6, 7, 9, 10, 11]);
+    expect(normalized.every((row) => row.plugPin !== "Earthing Pin")).toBe(true);
   });
 });

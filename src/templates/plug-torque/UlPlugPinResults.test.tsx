@@ -44,4 +44,15 @@ describe("4.7 UL blade securement result table", () => {
     expect(table.rows[1].cells[0].textContent).toBe("--");
     expect(table.rows[4].cells[0].textContent).toBe("Model B");
   });
+
+  it("shows -- only for the group whose Earthing Pin row is missing", () => {
+    const group = run("first", 0);
+    group.rows[7] = { ...group.rows[7], beforeLengthMm: "10", afterLengthMm: "11" };
+    group.rows = group.rows.filter((row) => row.sequence !== 4);
+    render(<UlPlugPinResults group={group} groups={[group]} activeItemId="family-blade-securement" selectedEditions={["2"]} update={vi.fn()} />);
+    const table = screen.getByRole("table", { name: "4.7 UL blade securement 計算結果" }) as HTMLTableElement;
+    expect(table.rows[1].cells[3].textContent).toBe("--");
+    expect(table.rows[2].cells[3].textContent).toBe("1");
+    expect(table.rows[3].cells[3].textContent).toBe("--");
+  });
 });

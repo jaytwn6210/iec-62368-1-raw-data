@@ -160,7 +160,7 @@ export function App() {
         const item = getTestItemDefinition("family-blade-securement");
         if (item) {
           setProject(selectTestItem({ ...previewProject(), selectedTestItemIds: [item.id] }, item));
-          setTab("results");
+          setTab(new URLSearchParams(window.location.search).get("tab") === "data" ? "data" : "results");
           setView("workspace");
           return;
         }

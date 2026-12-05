@@ -7,7 +7,7 @@ import { SequentialInput, SequentialInputGroup, isDecimalInputValue } from "../.
 import { getTestItemDefinition } from "../../domain/catalog";
 import { audit, type MeasurementRow } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
-import { calculatePlugTorque, calculateUlPlugPinDisplacement, createPlugTorqueRow, displayPlugTorqueMoment, getUlPlugPinGroup, getUlPlugPinLabel, normalizeUlPlugPinRows, recalculatePlugTorqueRow, recalculateUlPlugPinRow, UL_PLUG_PIN_SEQUENCE } from "./calculations";
+import { calculatePlugTorque, calculateUlPlugPinDisplacement, createPlugTorqueRow, displayPlugTorqueMoment, getUlPlugPinGroup, getUlPlugPinLabel, getUlPlugPinSequence, normalizeUlPlugPinRows, recalculatePlugTorqueRow, recalculateUlPlugPinRow, UL_PLUG_PIN_SEQUENCE } from "./calculations";
 
 type DirectPlugInEditorMode = "moment" | "ul_plug_pin";
 
@@ -51,7 +51,7 @@ function DirectPlugInEditor({ group, activeItemId, update, mode }: TemplateEdito
 
   useEffect(() => {
     if (hasMomentRules) return;
-    const needsNormalization = group.rows.length === 0 || group.rows.length > 12 || group.rows.some((row, index) => row.sequence !== index + 1 || row.plugPinGroup === undefined || !UL_PLUG_PIN_SEQUENCE.includes(row.plugPin as (typeof UL_PLUG_PIN_SEQUENCE)[number]) || (!hasUlEvaluation && (row.limitMm !== undefined || row.verdict !== undefined)));
+    const needsNormalization = group.rows.length === 0 || group.rows.length > 12 || group.rows.some((row, index) => row.sequence !== (getUlPlugPinSequence(row.plugPinGroup, row.plugPin) ?? index + 1) || row.plugPinGroup === undefined || !UL_PLUG_PIN_SEQUENCE.includes(row.plugPin as (typeof UL_PLUG_PIN_SEQUENCE)[number]) || (!hasUlEvaluation && (row.limitMm !== undefined || row.verdict !== undefined)));
     if (needsNormalization) {
       const normalized = normalizeUlPlugPinRows(group.rows);
       replaceRows(hasUlEvaluation ? normalized : normalized.map((row) => ({ ...row, limitMm: undefined, verdict: undefined })), "measurement.schema-normalized");
@@ -98,6 +98,7 @@ function DirectPlugInEditor({ group, activeItemId, update, mode }: TemplateEdito
         <div className={`plug-torque-row plug-torque-head ul-plug-pin-row ${hasUlEvaluation ? "" : "without-evaluation"}`}>
           <span>#</span><span>Plug pin</span><span>測試前量測插頭長度 A<br />(mm)</span><span>測試後量測插頭長度 B<br />(mm)</span><span>位移 B-A<br />(mm)</span>
           {hasUlEvaluation && <><span>限制值<br />(mm)</span><span>判定</span></>}
+          <span />
         </div>
         {group.rows.map((row, index) => {
           const beforeLengthMm = row.beforeLengthMm ?? row.startPositionCm ?? "";
@@ -107,12 +108,13 @@ function DirectPlugInEditor({ group, activeItemId, update, mode }: TemplateEdito
           const invalid = hasCompleteInput && !calculation.valid;
           const verdict = row.verdict ?? calculation.verdict;
           return <div className={`plug-torque-row ul-plug-pin-row ${hasUlEvaluation ? "" : "without-evaluation"} ul-plug-pin-group-${row.plugPinGroup ?? getUlPlugPinGroup(index + 1)}`} key={row.id}>
-            <span className="row-number">{index + 1}</span>
+            <span className="row-number">{row.sequence}</span>
             <span className="calculated-cell fixed-text-cell">{row.plugPin ?? getUlPlugPinLabel(index + 1)}</span>
             <SequentialInput className="numeric-input" aria-invalid={invalid} inputMode="decimal" isValidForAutoAdvance={isDecimalInputValue} value={beforeLengthMm} placeholder="A" onChange={(event) => updateRow(row.id, { beforeLengthMm: event.target.value })} />
             <SequentialInput className="numeric-input" aria-invalid={invalid} inputMode="decimal" isValidForAutoAdvance={isDecimalInputValue} value={afterLengthMm} placeholder="B" onChange={(event) => updateRow(row.id, { afterLengthMm: event.target.value })} />
             <span className="calculated-cell">{row.displacementMm || calculation.displacementMm || "—"}</span>
             {hasUlEvaluation && <><span className="calculated-cell">2.4</span><span className={`verdict-cell ${verdict?.toLowerCase() ?? "pending"}`}>{verdict ?? (invalid ? "輸入無效" : "—")}</span></>}
+            <span className="ul-plug-pin-delete-cell">{getUlPlugPinSequence(row.plugPinGroup, row.plugPin) === row.sequence && row.plugPin === "Earthing Pin" && <Button className="icon-button danger" title={`刪除第 ${row.sequence} 列 Earthing Pin`} onClick={() => replaceGroup({ ...group, rows: group.rows.filter((candidate) => candidate.id !== row.id) }, "measurement.row-voided", `${group.name}：刪除第 ${row.sequence} 列 Earthing Pin`)}><Trash2 size={14} /></Button>}</span>
           </div>;
         })}
       </SequentialInputGroup>

@@ -6,6 +6,7 @@ import { newProject, uid, type ProjectState } from "../../domain/model";
 import { SEQUENTIAL_INPUT_DELAY_MS } from "../../components/SequentialInput";
 import { PlugTorqueEditor, UlDirectPlugInEditor } from "./PlugTorqueEditor";
 import { createInitialUlPlugPinRows, createPlugTorqueRow } from "./calculations";
+import { UlPlugPinResults } from "./UlPlugPinResults";
 
 afterEach(() => {
   cleanup();
@@ -26,7 +27,7 @@ function Harness({ rowCount = 1 }: { rowCount?: number }) {
   </>;
 }
 
-function UlHarness() {
+function UlHarness({ showResults = false }: { showResults?: boolean }) {
   const initial = newProject();
   const groupId = uid();
   initial.groupsByTestItem["family-blade-securement"] = [{ id: groupId, name: "Test Run 1", sortOrder: 0, rows: createInitialUlPlugPinRows() }];
@@ -34,6 +35,7 @@ function UlHarness() {
   const group = project.groupsByTestItem["family-blade-securement"][0];
   return <>
     <UlDirectPlugInEditor group={group} activeItemId="family-blade-securement" selectedEditions={["2", "3", "4"]} update={setProject} />
+    {showResults && <UlPlugPinResults group={group} activeItemId="family-blade-securement" selectedEditions={["2", "3", "4"]} update={setProject} />}
     <output data-testid="stored-ul-a">{group.rows[0].beforeLengthMm ?? ""}</output>
     <output data-testid="stored-ul-displacement">{group.rows[0].displacementMm ?? ""}</output>
     <output data-testid="stored-ul-verdict">{group.rows[0].verdict ?? ""}</output>
@@ -92,7 +94,9 @@ describe("PlugTorqueEditor", () => {
     expect(view.container.querySelectorAll(".ul-plug-pin-group-2")).toHaveLength(4);
     expect(view.container.querySelectorAll(".ul-plug-pin-group-3")).toHaveLength(4);
     expect(view.queryByRole("button", { name: "新增測量列" })).toBeNull();
-    expect(view.queryByTitle("刪除列")).toBeNull();
+    expect(view.getAllByTitle(/^刪除第 \d+ 列 Earthing Pin$/).map((button) => button.getAttribute("title"))).toEqual([
+      "刪除第 4 列 Earthing Pin", "刪除第 8 列 Earthing Pin", "刪除第 12 列 Earthing Pin",
+    ]);
     expect(view.container.textContent).toContain("限制值");
     expect(view.getByText("判定")).toBeTruthy();
     expect(view.getByRole("img", { name: /卡尺精密測量充電器插腳/ })).toBeTruthy();
@@ -107,12 +111,33 @@ describe("PlugTorqueEditor", () => {
 
   });
 
+  it("deletes only rows 4, 8 and 12 and immediately clears their Earthing Pin results", () => {
+    const view = render(<UlHarness showResults />);
+    const firstEarthingA = screen.getAllByPlaceholderText("A")[3];
+    const firstEarthingB = screen.getAllByPlaceholderText("B")[3];
+    fireEvent.change(firstEarthingA, { target: { value: "10" } });
+    fireEvent.change(firstEarthingB, { target: { value: "11" } });
+    const result = screen.getByRole("table", { name: "4.7 UL blade securement 計算結果" }) as HTMLTableElement;
+    expect(result.rows[1].cells[3].textContent).toBe("1");
+
+    for (const sequence of [4, 8, 12]) {
+      fireEvent.click(screen.getByTitle(`刪除第 ${sequence} 列 Earthing Pin`));
+      expect(screen.queryByTitle(`刪除第 ${sequence} 列 Earthing Pin`)).toBeNull();
+    }
+    expect(view.container.querySelectorAll(".ul-plug-pin-row:not(.plug-torque-head)")).toHaveLength(9);
+    expect(view.container.querySelectorAll(".ul-plug-pin-group-1")).toHaveLength(3);
+    expect(view.container.querySelectorAll(".ul-plug-pin-group-2")).toHaveLength(3);
+    expect(view.container.querySelectorAll(".ul-plug-pin-group-3")).toHaveLength(3);
+    expect([1, 2, 3].map((index) => result.rows[index].cells[3].textContent)).toEqual(["--", "--", "--"]);
+    expect(view.container.querySelectorAll(".ul-plug-pin-delete-cell button")).toHaveLength(0);
+  });
+
   it("removes limit and verdict columns only from input-contact security", () => {
     const view = render(<UlSecurityHarness />);
     expect(screen.getByText(/Direct plug-in security of input contacts/)).toBeTruthy();
     expect(view.queryByText("限制值")).toBeNull();
     expect(view.queryByText("判定")).toBeNull();
     expect(view.container.querySelectorAll(".ul-plug-pin-row.without-evaluation")).toHaveLength(13);
-    expect(view.queryByTitle("刪除列")).toBeNull();
+    expect(view.getAllByTitle(/^刪除第 \d+ 列 Earthing Pin$/)).toHaveLength(3);
   });
 });
