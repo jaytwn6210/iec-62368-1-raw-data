@@ -98,7 +98,6 @@ function DirectPlugInEditor({ group, activeItemId, update, mode }: TemplateEdito
         <div className={`plug-torque-row plug-torque-head ul-plug-pin-row ${hasUlEvaluation ? "" : "without-evaluation"}`}>
           <span>#</span><span>Plug pin</span><span>測試前量測插頭長度 A<br />(mm)</span><span>測試後量測插頭長度 B<br />(mm)</span><span>位移 B-A<br />(mm)</span>
           {hasUlEvaluation && <><span>限制值<br />(mm)</span><span>判定</span></>}
-          <span />
         </div>
         {group.rows.map((row, index) => {
           const beforeLengthMm = row.beforeLengthMm ?? row.startPositionCm ?? "";
@@ -114,7 +113,6 @@ function DirectPlugInEditor({ group, activeItemId, update, mode }: TemplateEdito
             <SequentialInput className="numeric-input" aria-invalid={invalid} inputMode="decimal" isValidForAutoAdvance={isDecimalInputValue} value={afterLengthMm} placeholder="B" onChange={(event) => updateRow(row.id, { afterLengthMm: event.target.value })} />
             <span className="calculated-cell">{row.displacementMm || calculation.displacementMm || "—"}</span>
             {hasUlEvaluation && <><span className="calculated-cell">2.4</span><span className={`verdict-cell ${verdict?.toLowerCase() ?? "pending"}`}>{verdict ?? (invalid ? "輸入無效" : "—")}</span></>}
-            <Button className="icon-button danger" title="刪除列" disabled={group.rows.length === 1} onClick={() => replaceRows(group.rows.filter((candidate) => candidate.id !== row.id).map((candidate, rowIndex) => ({ ...candidate, sequence: rowIndex + 1 })), "measurement.row-voided")}><Trash2 size={14} /></Button>
           </div>;
         })}
       </SequentialInputGroup>

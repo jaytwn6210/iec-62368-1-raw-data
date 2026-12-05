@@ -91,7 +91,7 @@ describe("PlugTorqueEditor", () => {
     expect(view.container.querySelectorAll(".ul-plug-pin-group-2")).toHaveLength(4);
     expect(view.container.querySelectorAll(".ul-plug-pin-group-3")).toHaveLength(4);
     expect(view.queryByRole("button", { name: "新增測量列" })).toBeNull();
-    expect(view.getAllByTitle("刪除列")).toHaveLength(12);
+    expect(view.queryByTitle("刪除列")).toBeNull();
     expect(view.container.textContent).toContain("限制值");
     expect(view.getByText("判定")).toBeTruthy();
     expect(view.getByRole("img", { name: /卡尺精密測量充電器插腳/ })).toBeTruthy();
@@ -104,10 +104,6 @@ describe("PlugTorqueEditor", () => {
     expect(screen.getByTestId("stored-ul-verdict").textContent).toBe("FAIL");
     expect(view.container.querySelector(".verdict-cell.fail")).toBeTruthy();
 
-    fireEvent.click(view.getAllByTitle("刪除列")[0]);
-    expect(view.container.querySelectorAll(".plug-torque-row:not(.plug-torque-head)")).toHaveLength(11);
-    expect(screen.getAllByText("Blade 1")).toHaveLength(2);
-    expect(view.container.querySelectorAll(".ul-plug-pin-group-1")).toHaveLength(3);
   });
 
   it("removes limit and verdict columns only from input-contact security", () => {
@@ -116,5 +112,6 @@ describe("PlugTorqueEditor", () => {
     expect(view.queryByText("限制值")).toBeNull();
     expect(view.queryByText("判定")).toBeNull();
     expect(view.container.querySelectorAll(".ul-plug-pin-row.without-evaluation")).toHaveLength(13);
+    expect(view.queryByTitle("刪除列")).toBeNull();
   });
 });

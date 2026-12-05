@@ -145,8 +145,8 @@ button { cursor: pointer; }
 .plug-torque-table { min-width: 900px; }
 .plug-torque-row { min-height: 58px; display: grid; grid-template-columns: 36px minmax(130px, 1.2fr) 64px 88px 88px 95px 115px 64px 75px 32px; gap: 6px; align-items: center; padding: 8px; border-bottom: 1px solid #e8ecea; }
 .ul-plug-pin-table { min-width: 940px; }
-.ul-plug-pin-row { grid-template-columns: 36px minmax(135px, 1fr) minmax(155px, 1.2fr) minmax(155px, 1.2fr) 110px 90px 100px 32px; }
-.ul-plug-pin-row.without-evaluation { grid-template-columns: 36px minmax(150px, 1fr) minmax(180px, 1.2fr) minmax(180px, 1.2fr) 130px 32px; }
+.ul-plug-pin-row { grid-template-columns: 36px minmax(135px, 1fr) minmax(155px, 1.2fr) minmax(155px, 1.2fr) 110px 90px 100px; }
+.ul-plug-pin-row.without-evaluation { grid-template-columns: 36px minmax(150px, 1fr) minmax(180px, 1.2fr) minmax(180px, 1.2fr) 130px; }
 .fixed-text-cell { justify-items: start; padding: 0 12px; background: #eef2f0; font-weight: 700; }
 .ul-plug-pin-group-1 { background: #f1f8f4; box-shadow: inset 4px 0 #4f9b79; }
 .ul-plug-pin-group-2 { background: #fff8eb; box-shadow: inset 4px 0 #d49a32; }
