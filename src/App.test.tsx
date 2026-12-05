@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App, GroupSidebar, previewInputTestProject, previewRackMountingProject, selectTestItem } from "./App";
-import { previewProject } from "./domain/model";
+import { newProject, previewProject } from "./domain/model";
 import { getTestItemDefinition } from "./domain/catalog";
 import { deserializeProject, serializeProject } from "./data/project-store";
 
@@ -75,6 +75,35 @@ describe("Annex Q.1 selection", () => {
     expect(selected.groupsByTestItem[item.id][0].rows).toHaveLength(6);
     expect(selected.activeGroupId).toBe(selected.groupsByTestItem[item.id][0].id);
     expect(selectTestItem(selected, item).groupsByTestItem[item.id]).toHaveLength(1);
+  });
+});
+
+describe("4.7 and 6.2.2 default Test Runs", () => {
+  it("reserves one independent Test Run 1 for each item and preserves it on reselection and reopen", () => {
+    const initialRows = new Map([
+      ["family-plug-torque", 3],
+      ["family-blade-securement", 12],
+      ["family-input-contact-security", 12],
+      ["family-power-source-circuit-classification", 6],
+    ]);
+    let project = newProject();
+    for (const [id, rowCount] of initialRows) {
+      const item = getTestItemDefinition(id)!;
+      project = selectTestItem(project, item);
+      const run = project.groupsByTestItem[id][0];
+      expect(project.groupsByTestItem[id]).toHaveLength(1);
+      expect(run.name).toBe("Test Run 1");
+      expect(run.rows).toHaveLength(rowCount);
+      expect(project.activeGroupId).toBe(run.id);
+      expect(selectTestItem(project, item).groupsByTestItem[id][0].id).toBe(run.id);
+    }
+    const reopened = deserializeProject(serializeProject(project));
+    for (const id of initialRows.keys()) {
+      const item = getTestItemDefinition(id)!;
+      const selected = selectTestItem(reopened, item);
+      expect(selected.groupsByTestItem[id]).toHaveLength(1);
+      expect(selected.groupsByTestItem[id][0].id).toBe(project.groupsByTestItem[id][0].id);
+    }
   });
 });
 

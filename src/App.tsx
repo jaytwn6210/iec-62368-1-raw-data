@@ -25,6 +25,10 @@ const INPUT_TEST_VERIFICATION_ID = "family-input-test-verification";
 type View = "editions" | "items" | "workspace";
 const DEFAULT_TEST_RUN_ITEMS = new Set([
   H2_FAMILY_ID,
+  "family-plug-torque",
+  "family-blade-securement",
+  "family-input-contact-security",
+  "family-power-source-circuit-classification",
   "family-annex-q1",
   "family-mechanical-energy-fan-blades",
   "family-insulation-requirements-5-4",
