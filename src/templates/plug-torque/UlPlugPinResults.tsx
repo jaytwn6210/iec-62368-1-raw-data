@@ -1,28 +1,15 @@
 import { getTestItemDefinition } from "../../domain/catalog";
-import type { MeasurementGroup, MeasurementRow } from "../../domain/model";
+import type { MeasurementGroup } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
-import { calculateUlPlugPinDisplacement, getUlPlugPinGroup, getUlPlugPinLabel } from "./calculations";
+import { getUlPlugPinDisplacement } from "./calculations";
 
 const RESULT_PINS = ["Blade 1", "Blade 2", "Earthing Pin", "Blade 1 and 2"] as const;
-
-function resultForPin(rows: MeasurementRow[], groupNumber: number, pin: string): string {
-  const row = rows.find((candidate) =>
-    (candidate.plugPinGroup ?? getUlPlugPinGroup(candidate.sequence)) === groupNumber
-    && (candidate.plugPin ?? getUlPlugPinLabel(candidate.sequence)) === pin,
-  );
-  if (!row) return "--";
-  const result = calculateUlPlugPinDisplacement(
-    row.beforeLengthMm ?? row.startPositionCm ?? "",
-    row.afterLengthMm ?? row.endPositionCm ?? "",
-  );
-  return result.valid ? result.displacementMm : "--";
-}
 
 function resultRows(run: MeasurementGroup) {
   return [1, 2, 3].map((groupNumber) => ({
     key: `${run.id}-${groupNumber}`,
     model: run.eutDescription?.trim() || "--",
-    values: RESULT_PINS.map((pin) => resultForPin(run.rows, groupNumber, pin)),
+    values: RESULT_PINS.map((pin) => getUlPlugPinDisplacement(run.rows, groupNumber, pin) ?? "--"),
   }));
 }
 

@@ -4,6 +4,7 @@ import { PendingTestEditor } from "./pending/PendingTestEditor";
 import { PlugTorqueEditor, UlDirectPlugInEditor } from "./plug-torque/PlugTorqueEditor";
 import { PlugTorqueResults } from "./plug-torque/PlugTorqueResults";
 import { UlPlugPinResults } from "./plug-torque/UlPlugPinResults";
+import { UlInputContactResults } from "./plug-torque/UlInputContactResults";
 import { createInitialPlugTorqueRows, createInitialUlPlugPinRows } from "./plug-torque/calculations";
 import { PowerSourceCircuitEditor, PowerSourceCircuitResults } from "./power-source-circuit/PowerSourceCircuitEditor";
 import { AnnexQ1Results } from "./annex-q1/AnnexQ1Results";
@@ -69,6 +70,7 @@ export const TEMPLATE_REGISTRY: Record<string, TestTemplateModule> = {
   "family-input-contact-security": {
     familyId: "family-input-contact-security",
     editor: UlDirectPlugInEditor,
+    resultEditor: UlInputContactResults,
     createInitialRows: () => createInitialUlPlugPinRows().map((row) => ({ ...row, limitMm: undefined, verdict: undefined })),
   },
   "family-power-source-circuit-classification": {

@@ -6,6 +6,7 @@ export const PLUG_TORQUE_DEFAULT_POSITIONS = ["輸出朝下", "輸出朝上", "�
 export const UL_DIRECT_PLUG_IN_DEFAULT_ROW_COUNT = 12;
 export const UL_PLUG_PIN_LIMIT_MM = "2.4";
 export const UL_PLUG_PIN_SEQUENCE = ["Blade 1", "Blade 2", "Blade 1 and 2", "Earthing Pin"] as const;
+export const UL_EARTHING_PIN_SEQUENCES = [4, 8, 12] as const;
 
 interface DecimalValue {
   coefficient: bigint;
@@ -103,6 +104,19 @@ export function calculateUlPlugPinDisplacement(beforeLengthMm: string, afterLeng
   return { displacementMm, verdict, valid: true };
 }
 
+export function getUlPlugPinDisplacement(rows: MeasurementRow[], groupNumber: number, pin: string): string | undefined {
+  const row = rows.find((candidate) =>
+    (candidate.plugPinGroup ?? getUlPlugPinGroup(candidate.sequence)) === groupNumber
+    && (candidate.plugPin ?? getUlPlugPinLabel(candidate.sequence)) === pin,
+  );
+  if (!row) return undefined;
+  const result = calculateUlPlugPinDisplacement(
+    row.beforeLengthMm ?? row.startPositionCm ?? "",
+    row.afterLengthMm ?? row.endPositionCm ?? "",
+  );
+  return result.valid ? result.displacementMm : undefined;
+}
+
 export function recalculatePlugTorqueRow(row: MeasurementRow): MeasurementRow {
   const calculation = calculatePlugTorque(row.startPositionCm ?? "", row.endPositionCm ?? "");
   return {
@@ -173,6 +187,10 @@ export function getUlPlugPinSequence(group: number | undefined, pin: string | un
   return group !== undefined && Number.isInteger(group) && group >= 1 && group <= 3 && pinIndex >= 0
     ? (group - 1) * UL_PLUG_PIN_SEQUENCE.length + pinIndex + 1
     : undefined;
+}
+
+export function removeUlEarthingPinRows(rows: MeasurementRow[]): MeasurementRow[] {
+  return rows.filter((row) => !(row.plugPin === "Earthing Pin" && UL_EARTHING_PIN_SEQUENCES.includes(row.sequence as (typeof UL_EARTHING_PIN_SEQUENCES)[number])));
 }
 
 export function normalizeUlPlugPinRows(rows: MeasurementRow[]): MeasurementRow[] {

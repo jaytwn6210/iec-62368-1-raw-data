@@ -7,7 +7,7 @@ import { SequentialInput, SequentialInputGroup, isDecimalInputValue } from "../.
 import { getTestItemDefinition } from "../../domain/catalog";
 import { audit, type MeasurementRow } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
-import { calculatePlugTorque, calculateUlPlugPinDisplacement, createPlugTorqueRow, displayPlugTorqueMoment, getUlPlugPinGroup, getUlPlugPinLabel, getUlPlugPinSequence, normalizeUlPlugPinRows, recalculatePlugTorqueRow, recalculateUlPlugPinRow, UL_PLUG_PIN_SEQUENCE } from "./calculations";
+import { calculatePlugTorque, calculateUlPlugPinDisplacement, createPlugTorqueRow, displayPlugTorqueMoment, getUlPlugPinGroup, getUlPlugPinLabel, getUlPlugPinSequence, normalizeUlPlugPinRows, recalculatePlugTorqueRow, recalculateUlPlugPinRow, removeUlEarthingPinRows, UL_PLUG_PIN_SEQUENCE } from "./calculations";
 
 type DirectPlugInEditorMode = "moment" | "ul_plug_pin";
 
@@ -114,7 +114,7 @@ function DirectPlugInEditor({ group, activeItemId, update, mode }: TemplateEdito
             <SequentialInput className="numeric-input" aria-invalid={invalid} inputMode="decimal" isValidForAutoAdvance={isDecimalInputValue} value={afterLengthMm} placeholder="B" onChange={(event) => updateRow(row.id, { afterLengthMm: event.target.value })} />
             <span className="calculated-cell">{row.displacementMm || calculation.displacementMm || "—"}</span>
             {hasUlEvaluation && <><span className="calculated-cell">2.4</span><span className={`verdict-cell ${verdict?.toLowerCase() ?? "pending"}`}>{verdict ?? (invalid ? "輸入無效" : "—")}</span></>}
-            <span className="ul-plug-pin-delete-cell">{getUlPlugPinSequence(row.plugPinGroup, row.plugPin) === row.sequence && row.plugPin === "Earthing Pin" && <Button className="icon-button danger" title={`刪除第 ${row.sequence} 列 Earthing Pin`} onClick={() => replaceGroup({ ...group, rows: group.rows.filter((candidate) => candidate.id !== row.id) }, "measurement.row-voided", `${group.name}：刪除第 ${row.sequence} 列 Earthing Pin`)}><Trash2 size={14} /></Button>}</span>
+            <span className="ul-plug-pin-delete-cell">{getUlPlugPinSequence(row.plugPinGroup, row.plugPin) === row.sequence && row.plugPin === "Earthing Pin" && <Button className="icon-button danger" title={`刪除第 ${row.sequence} 列 Earthing Pin`} onClick={() => replaceGroup({ ...group, rows: removeUlEarthingPinRows(group.rows) }, "measurement.row-voided", `${group.name}：連動刪除第 4、8、12 列 Earthing Pin`)}><Trash2 size={14} /></Button>}</span>
           </div>;
         })}
       </SequentialInputGroup>

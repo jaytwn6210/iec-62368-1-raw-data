@@ -177,6 +177,13 @@ button { cursor: pointer; }
 .ul-plug-pin-result-table th { text-align: center; }
 .ul-plug-pin-result-table th:first-child, .ul-plug-pin-result-table td:first-child { text-align: left; }
 .ul-plug-pin-result-table td:not(:first-child) { text-align: center; }
+.ul-input-contact-result-table { width: 100%; min-width: 1100px; border-collapse: collapse; table-layout: fixed; background: white; color: #111; font-family: Arial, sans-serif; font-size: 14px; }
+.ul-input-contact-result-model { width: 39.4%; }
+.ul-input-contact-result-pin { width: 20.2%; }
+.ul-input-contact-result-table th, .ul-input-contact-result-table td { height: 30px; border: 1px solid #111; padding: 3px 4px; vertical-align: middle; font-weight: 400; }
+.ul-input-contact-result-table th:not(:first-child), .ul-input-contact-result-table td:not(:first-child) { text-align: center; }
+.ul-input-contact-result-table th:first-child, .ul-input-contact-result-table td:first-child { text-align: left; }
+.ul-input-contact-result-table .ul-input-contact-combined { white-space: nowrap; font-size: 11px; }
 .eut-position-input { text-align: left; }
 .numeric-input { text-align: center; font-variant-numeric: tabular-nums; }
 .numeric-input[aria-invalid="true"] { border-color: #c34646; background: #fff5f5; }

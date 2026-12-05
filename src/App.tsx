@@ -165,6 +165,15 @@ export function App() {
           return;
         }
       }
+      if (new URLSearchParams(window.location.search).get("preview") === "4.7ul-2") {
+        const item = getTestItemDefinition("family-input-contact-security");
+        if (item) {
+          setProject(selectTestItem({ ...previewProject(), selectedTestItemIds: [item.id] }, item));
+          setTab(new URLSearchParams(window.location.search).get("tab") === "data" ? "data" : "results");
+          setView("workspace");
+          return;
+        }
+      }
       if (new URLSearchParams(window.location.search).get("preview") === "main") {
         setProject(previewProject());
         setView("workspace");

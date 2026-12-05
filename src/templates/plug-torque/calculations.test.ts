@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { deserializeProject, serializeProject } from "../../data/project-store";
 import { newProject } from "../../domain/model";
-import { calculatePlugTorque, calculateUlPlugPinDisplacement, createInitialPlugTorqueRows, createInitialUlPlugPinRows, displayPlugTorqueMoment, normalizeUlPlugPinRows } from "./calculations";
+import { calculatePlugTorque, calculateUlPlugPinDisplacement, createInitialPlugTorqueRows, createInitialUlPlugPinRows, displayPlugTorqueMoment, normalizeUlPlugPinRows, removeUlEarthingPinRows } from "./calculations";
 
 describe("plug torque calculations", () => {
   it("calculates displacement, moment and PASS without display rounding", () => {
@@ -71,7 +71,9 @@ describe("plug torque calculations", () => {
   });
 
   it("keeps deleted Earthing Pin slots absent when existing UL rows are reopened", () => {
-    const rows = createInitialUlPlugPinRows().filter((row) => ![4, 8, 12].includes(row.sequence));
+    const originalRows = createInitialUlPlugPinRows();
+    const rows = removeUlEarthingPinRows(originalRows);
+    expect(originalRows).toHaveLength(12);
     const project = newProject();
     project.groupsByTestItem["family-blade-securement"] = [{ id: "run-1", name: "Test Run 1", sortOrder: 0, rows }];
     const reopened = deserializeProject(serializeProject(project));

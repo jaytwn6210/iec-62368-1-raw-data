@@ -62,4 +62,18 @@ describe("whole-project calculation result export", () => {
     expect(sections[0].table?.rows[2].cells[2].textContent).toBe("0.18");
     expect(sections[0].note).toBeUndefined();
   });
+
+  it("includes the 4.7 UL input contacts result table with both displacement labels", () => {
+    const project = newProject();
+    project.selectedEditions = ["2"];
+    project.selectedTestItemIds = ["family-input-contact-security"];
+    const rows = createInitialUlPlugPinRows();
+    rows[2] = { ...rows[2], beforeLengthMm: "10", afterLengthMm: "11" };
+    project.groupsByTestItem = { "family-input-contact-security": [run("contacts", rows)] };
+    const sections = collectProjectResultSections(project);
+    expect(sections).toHaveLength(1);
+    expect(sections[0].table?.tHead?.rows[0].cells[0].rowSpan).toBe(2);
+    expect(sections[0].table?.tHead?.rows[0].cells[1].colSpan).toBe(3);
+    expect(sections[0].table?.tBodies[0].rows[0].cells[3].textContent).toBe("Both Blades: 1 / Earthing Pin: -");
+  });
 });
