@@ -17,6 +17,13 @@ describe("provided test item catalog", () => {
     expect(getTestItemDefinition("family-input-test")?.name).toBe("Input test");
   });
 
+  it("uses Telephone throughout Annex H.2 display revisions while keeping its saved identity", () => {
+    const item = getTestItemDefinition("family-ringing-signal-method-a-europe");
+    expect(item?.code).toBe("Annex H.2");
+    expect(item?.name).toBe("Telephone");
+    expect(item?.revisions.map((revision) => revision.displayName)).toEqual(["Telephone", "Telephone", "Telephone"]);
+  });
+
   it("marks all three completed 4.7 templates as implemented", () => {
     expect(TEST_CATALOG.filter((item) => item.templateStatus === "implemented").map((item) => item.id)).toEqual([
       "family-plug-torque",

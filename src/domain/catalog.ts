@@ -72,9 +72,9 @@ export const TEST_CATALOG: TestItemDefinition[] = [
     revisions: [{ edition: "4", clause: "Annex G.15.3.4", displayName: "Tubing and fittings compatibility test (For modular LFC)", tableVariant: "G15-five-tensile", notes: "僅 E4 適用；沿用 G.15.3.3 示範版面與計算，Test Run 獨立保存，正式條款對照待審核" }],
   },
   {
-    id: "family-ringing-signal-method-a-europe", code: "Annex H.2", name: "Criteria for telephone ringing signals - Method A Europe", chapter: "Annex H.2",
+    id: "family-ringing-signal-method-a-europe", code: "Annex H.2", name: "Telephone", chapter: "Annex H.2",
     editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
-    revisions: shared("Annex H.2", "Criteria for telephone ringing signals - Method A Europe"),
+    revisions: shared("Annex H.2", "Telephone"),
   },
   {
     id: "family-m4-drop", code: "Annex M.4.4", name: "Drop test of equipment containing a secondary lithium battery", chapter: "Annex M.4.4",

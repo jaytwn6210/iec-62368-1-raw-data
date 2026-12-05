@@ -21,6 +21,7 @@ describe("whole-project calculation result export", () => {
     const sections = collectProjectResultSections(project);
     expect(sections).toHaveLength(2);
     expect(sections[0].title).toContain("Annex H.2");
+    expect(sections[0].title).toContain("Telephone");
     expect(sections[0].table?.rows.length).toBeGreaterThan(1);
     expect(sections[1].title).toContain("4.7");
     expect(sections[1].note).toContain("尚未啟用");
