@@ -743,7 +743,7 @@ button { cursor: pointer; }
 @media (max-width: 900px) { .temp-settings { grid-template-columns: 1fr 1fr; } .temp-choice { grid-column: 1 / -1; } }
 
 /* Editable test-data fields use yellow only while their saved value is empty. */
-:is(.plug-torque-table, .power-source-editor, .fan-blades-editor, .g15-editor, .m44-meta-grid, .y43-manufacturer, .input-test-data-table) .input[data-entry-empty="true"]:not(:disabled):not([readonly]) {
+:is(.plug-torque-table, .power-source-editor, .fan-blades-editor, .g15-editor, .m44-meta-grid, .y43-manufacturer, .input-test-data-table, .input-test-atx-spec) .input[data-entry-empty="true"]:not(:disabled):not([readonly]) {
   background: var(--empty-field-bg);
 }
 .rack-input-with-unit:has(.input[data-entry-empty="true"]:not(:disabled):not([readonly])) { background: var(--empty-field-bg); }

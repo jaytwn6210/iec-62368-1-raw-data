@@ -29,6 +29,22 @@ function Harness() {
 }
 
 describe("Annex B.2.5 verification pages", () => {
+  it("marks the three empty ATX rating fields and clears each mark after entry", () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByLabelText("ATX Power"));
+    for (const [label, value] of [
+      ["輸入額定電流 (A)", "5"],
+      ["頻率 (Hz)", "50"],
+      ["輸出額定瓦特數 (W)", "500"],
+    ]) {
+      const field = screen.getByLabelText(label);
+      expect(field.getAttribute("data-entry-empty")).toBe("true");
+      fireEvent.change(field, { target: { value } });
+      expect(field.getAttribute("data-entry-empty")).toBe("false");
+    }
+    expect(screen.getByLabelText("輸入電壓 Vac").hasAttribute("readonly")).toBe(true);
+  });
+
   it("marks an empty Rated Output input and clears the mark when entered", () => {
     render(<Harness />);
     const ratedOutput = screen.getByLabelText("第 1 行 Rated Output (W)");

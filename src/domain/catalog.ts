@@ -82,34 +82,34 @@ export const TEST_CATALOG: TestItemDefinition[] = [
     revisions: shared("Annex M.4.4", "Drop test of equipment containing a secondary lithium battery", "欄位版面、Excel 附件與使用者提供的示範公式已建立；Excel 欄位對應待提供"),
   },
   {
-    id: "family-annex-q1", code: "Annex Q.1", name: "Limited power source", chapter: "Annex Q.1",
-    editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
-    revisions: (["2", "3", "4"] as Edition[]).map((edition) => ({ edition, clause: "Annex Q.1", displayName: "Limited power source", tableVariant: edition === "2" ? "E2" : "E3-E4", notes: edition === "2" ? "E2 使用獨立輸出表格" : "E3、E4 共用輸出表格" })),
-  },
-  {
     id: "family-input-test-verification", code: "Annex B.2.5", name: "Input test (驗算)", chapter: "Annex B.2.5",
     editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "implemented", isDemo: true,
     revisions: shared("Annex B.2.5", "Input test (驗算)"),
   },
   {
-    id: "family-transformer-construction", code: "--", name: "Transformer Construction", chapter: "章節待確認",
+    id: "family-y43-tensile-elongation", code: "Annex Y.4.3", name: "Tensile strength and elongation tests", chapter: "Annex Y.4.3",
+    editions: ["3", "4"], sharingMode: "edition_specific", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
+    revisions: (["3", "4"] as Edition[]).map((edition) => ({ edition, clause: "Y.4.3", displayName: "Tensile strength and elongation tests", notes: "PDF 量測與 variation 公式及門檻已提供；報告匯出位置待提供" })),
+  },
+  {
+    id: "family-annex-q1", code: "Annex Q.1", name: "Limited power source", chapter: "Annex Q.1",
+    editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
+    revisions: (["2", "3", "4"] as Edition[]).map((edition) => ({ edition, clause: "Annex Q.1", displayName: "Limited power source", tableVariant: edition === "2" ? "E2" : "E3-E4", notes: edition === "2" ? "E2 使用獨立輸出表格" : "E3、E4 共用輸出表格" })),
+  },
+  {
+    id: "family-transformer-construction", code: "--", name: "Transformer Construction", chapter: "其它",
     editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
     revisions: shared("", "Transformer Construction", "來源未提供章節；已套用八欄量測表格與 Word 貼上操作，E2、E3、E4 完全相同").map((revision) => ({ ...revision, needsReview: true })),
   },
   {
-    id: "family-insulation-requirements-5-4", code: "--", name: "Minimum Clearances/Creepage distance", chapter: "章節待確認",
+    id: "family-insulation-requirements-5-4", code: "--", name: "Minimum Clearances/Creepage distance", chapter: "其它",
     editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
     revisions: shared("", "Minimum Clearances/Creepage distance", "來源文字含 5.4.2.2、5.4.2.4、5.4.3；已建立量測表格與 Word 貼上操作，章節及計算規則仍待確認").map((revision) => ({ ...revision, needsReview: true })),
   },
   {
-    id: "family-atx-formula", code: "--", name: "ATX Formula", chapter: "章節待確認",
+    id: "family-atx-formula", code: "--", name: "ATX Formula", chapter: "其它",
     editions: ["2", "3", "4"], sharingMode: "shared_method", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
     revisions: shared("", "ATX Formula", "來源未提供章節；固定五路輸出與示範計算，E2、E3、E4 完全相同").map((revision) => ({ ...revision, needsReview: true })),
-  },
-  {
-    id: "family-y43-tensile-elongation", code: "Y.4.3", name: "Tensile strength and elongation tests", chapter: "Annex Y.4.3",
-    editions: ["3", "4"], sharingMode: "edition_specific", groupLabel: "Test Run", templateStatus: "layout_ready", isDemo: true,
-    revisions: (["3", "4"] as Edition[]).map((edition) => ({ edition, clause: "Y.4.3", displayName: "Tensile strength and elongation tests", notes: "PDF 量測與 variation 公式及門檻已提供；報告匯出位置待提供" })),
   },
 ];
 
