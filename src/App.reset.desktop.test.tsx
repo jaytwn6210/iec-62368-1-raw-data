@@ -25,7 +25,8 @@ afterEach(() => {
 
 it("keeps the current desktop case visible when replacing the autosave fails", async () => {
   render(<App />);
-  fireEvent.click(await screen.findByRole("button", { name: "重置" }));
+  await screen.findByRole("tablist", { name: "測項工作區" });
+  fireEvent.click(screen.getByRole("button", { name: "重置" }));
   fireEvent.click(screen.getByRole("button", { name: "確認重置" }));
   await waitFor(() => expect(window.alert).toHaveBeenCalledWith("database unavailable"));
   expect(vi.mocked(invoke).mock.calls.some(([command]) => command === "reset_project_snapshot")).toBe(true);

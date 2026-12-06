@@ -14,6 +14,7 @@ import { Badge, Button, EmptyState, Input } from "./components/ui";
 import { PasswordField } from "./components/PasswordField";
 import { CompanyBrand } from "./components/CompanyBrand";
 import { UpdateControl } from "./components/UpdateControl";
+import { ProjectToolbarActions, type ProjectToolbarActionsProps } from "./components/ProjectToolbarActions";
 import { TEMPLATE_REGISTRY } from "./templates/registry";
 import { MainPageTemplate, type WorkspaceTab } from "./layouts/MainPageTemplate";
 import { WordExportPanel } from "./word-export/WordExportPanel";
@@ -451,15 +452,24 @@ export function App() {
   const activeRuns = groups.filter((group) => !group.voidedAt).sort((left, right) => left.sortOrder - right.sortOrder);
   const activeGroup = groups.find((group) => group.id === project.activeGroupId && !group.voidedAt) ?? groups.find((group) => !group.voidedAt);
   const activeRackEdition = project.selectedEditions.includes(rackEdition) ? rackEdition : project.selectedEditions[0] ?? "2";
+  const toolbarActions: ProjectToolbarActionsProps = {
+    onCloseCase: () => setSealOpen(true),
+    onReset: () => setResetOpen(true),
+    onImport: () => { if ("__TAURI_INTERNALS__" in window) void importDesktopProject(); else importRef.current?.click(); },
+    onExport: () => void exportSnapshot(),
+    onExportWord: () => void exportAllResultsWord(),
+    canExportWord: project.selectedTestItemIds.length > 0,
+  };
 
   return (
     <div className="app-shell">
-      {view !== "workspace" && <header className="topbar">
+      {view !== "workspace" && <header className="topbar main-toolbar">
         <CompanyBrand />
         <div className="file-title"><strong>{project.fileName}</strong><span>IEC 62368-1 測試資料</span></div>
         <div className="topbar-editions">{project.selectedEditions.map((edition) => <Badge key={edition}>第 {edition} 版</Badge>)}</div>
         <div className="spacer" />
         <UpdateControl dirty={dirty} />
+        <ProjectToolbarActions {...toolbarActions} />
       </header>}
       <input ref={importRef} hidden type="file" accept=".iecproj,.json" onChange={(event) => void importSnapshot(event.target.files?.[0])} />
 
@@ -478,12 +488,7 @@ export function App() {
           activeItem={activeItem}
           activeTab={tab}
           secondarySidebar={<GroupSidebar project={project} activeItemId={activeItem?.id} groups={groups} update={update} />}
-          onCloseCase={() => setSealOpen(true)}
-          onReset={() => setResetOpen(true)}
-          onImport={() => { if ("__TAURI_INTERNALS__" in window) void importDesktopProject(); else importRef.current?.click(); }}
-          onExport={() => void exportSnapshot()}
-          onExportWord={() => void exportAllResultsWord()}
-          canExportWord={project.selectedTestItemIds.length > 0}
+          {...toolbarActions}
           onSelectItem={(item) => update((state) => selectTestItem(state, item))}
           onManageItems={() => setView("items")}
           onTabChange={setTab}

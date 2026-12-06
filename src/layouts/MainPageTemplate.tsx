@@ -2,18 +2,14 @@ import { useState, type ReactNode } from "react";
 import {
   ChevronLeft,
   ChevronRight,
-  FileDown,
-  FileUp,
   HardDrive,
-  FileText,
-  LockKeyhole,
-  RotateCcw,
   Settings2,
 } from "lucide-react";
 import type { Edition, TestItemDefinition } from "../domain/model";
 import { Badge, Button, EmptyState } from "../components/ui";
 import { CompanyBrand } from "../components/CompanyBrand";
 import { UpdateControl } from "../components/UpdateControl";
+import { ProjectToolbarActions, type ProjectToolbarActionsProps } from "../components/ProjectToolbarActions";
 
 export type WorkspaceTab = "data" | "results" | "word-export";
 
@@ -23,7 +19,7 @@ const WORKSPACE_TABS: Array<{ id: WorkspaceTab; label: string }> = [
   { id: "word-export", label: "Word 匯出" },
 ];
 
-export interface MainPageTemplateProps {
+export interface MainPageTemplateProps extends ProjectToolbarActionsProps {
   projectName: string;
   editions: Edition[];
   dirty: boolean;
@@ -32,12 +28,6 @@ export interface MainPageTemplateProps {
   activeTab: WorkspaceTab;
   secondarySidebar: ReactNode;
   children: ReactNode;
-  onImport: () => void;
-  onCloseCase: () => void;
-  onReset: () => void;
-  onExport: () => void;
-  onExportWord: () => void;
-  canExportWord: boolean;
   onSelectItem: (item: TestItemDefinition) => void;
   onManageItems: () => void;
   onTabChange: (tab: WorkspaceTab) => void;
@@ -72,11 +62,7 @@ export function MainPageTemplate({
       <div className="offline-indicator"><HardDrive size={13} /><span>本機離線專案</span></div>
       <div className="spacer" />
       <UpdateControl dirty={dirty} />
-      <Button className="close-case-button" onClick={onCloseCase}><LockKeyhole size={17} />結案</Button>
-      <Button className="button-ghost reset-case-button" onClick={onReset}><RotateCcw size={15} />重置</Button>
-      <Button className="button-ghost" onClick={onImport}><FileUp size={15} />匯入</Button>
-      <Button className="button-ghost" onClick={onExport}><FileDown size={15} />匯出</Button>
-      <Button disabled={!canExportWord} onClick={onExportWord}><FileText size={15} />匯出 Word</Button>
+      <ProjectToolbarActions onCloseCase={onCloseCase} onReset={onReset} onImport={onImport} onExport={onExport} onExportWord={onExportWord} canExportWord={canExportWord} />
     </header>
 
     <div className={`workspace ${sidebarCollapsed ? "left-collapsed" : ""} ${activeItem ? "" : "no-active-item"}`}>

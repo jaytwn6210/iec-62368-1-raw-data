@@ -28,7 +28,8 @@ it("places 結案 in the main toolbar and exports an encrypted case after matchi
     })),
   });
   render(<App />);
-  fireEvent.click(await screen.findByRole("button", { name: "結案" }));
+  await screen.findByRole("button", { name: "管理測試項目" });
+  fireEvent.click(screen.getByRole("button", { name: "結案" }));
   expect(screen.getByRole("dialog", { name: "結案加密" })).toBeTruthy();
   const password = screen.getByLabelText("案件密碼") as HTMLInputElement;
   const confirmation = screen.getByLabelText("再次輸入密碼") as HTMLInputElement;

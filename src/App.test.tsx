@@ -9,6 +9,25 @@ import { deserializeProject, serializeProject } from "./data/project-store";
 afterEach(() => { cleanup(); localStorage.clear(); });
 
 describe("startup version confirmation", () => {
+  it("shows the shared project actions on edition and test item selection pages", async () => {
+    render(<App />);
+    await screen.findByRole("heading", { name: "請確認這個案件適用的 IEC 版本" });
+    for (const name of ["結案", "重置", "匯入", "匯出", "匯出 Word"]) {
+      expect(screen.getByRole("button", { name })).toBeTruthy();
+    }
+    expect(screen.getByRole("button", { name: "匯出 Word" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: /第 2 版/ }));
+    fireEvent.click(screen.getByRole("button", { name: /下一步：選擇測試項目/ }));
+    expect(screen.getByRole("heading", { name: "選擇測試項目" })).toBeTruthy();
+    for (const name of ["結案", "重置", "匯入", "匯出", "匯出 Word"]) {
+      expect(screen.getByRole("button", { name })).toBeTruthy();
+    }
+    fireEvent.click(screen.getByRole("button", { name: "重置" }));
+    expect(screen.getByRole("dialog", { name: "確認重置案件" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    expect(screen.getByRole("heading", { name: "選擇測試項目" })).toBeTruthy();
+  });
+
   it("shows saved editions first and opens the saved workspace only after confirmation", async () => {
     const saved = previewRackMountingProject();
     localStorage.setItem("iec62368.mvp.project.v1", serializeProject(saved));
