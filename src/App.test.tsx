@@ -234,7 +234,7 @@ describe("clearance selection", () => {
 });
 
 describe("ATX Formula selection", () => {
-  it("creates Test Run 1 by default and shows its total wattage in the sidebar", () => {
+  it("creates Test Run 1 by default and shows its model name in the sidebar", () => {
     const item = getTestItemDefinition("family-atx-formula")!;
     const selected = selectTestItem(previewProject(), item);
     expect(selected.groupsByTestItem[item.id]).toHaveLength(1);
@@ -244,7 +244,18 @@ describe("ATX Formula selection", () => {
       inputs: { current33A: "", current5A: "", current12A: "", currentNeg12A: "", current5VsbA: "", totalPowerW: "180", combinedPowerW: "" },
     };
     const view = render(<GroupSidebar project={selected} activeItemId={item.id} groups={selected.groupsByTestItem[item.id]} update={vi.fn()} />);
-    expect(view.getByRole("button", { name: /Test Run 1 · 180 W/ })).toBeTruthy();
+    expect(view.getByRole("button", { name: "Test Run 1 0 列" })).toBeTruthy();
+  });
+});
+
+describe("8.11 test item selection", () => {
+  it("reserves one Test Run with editable rack mounting data", () => {
+    const item = getTestItemDefinition("family-rack-mounting")!;
+    const selected = selectTestItem(newProject(), item);
+    expect(selected.groupsByTestItem[item.id]).toHaveLength(1);
+    expect(selected.groupsByTestItem[item.id][0].name).toBe("Test Run 1");
+    expect(selected.groupsByTestItem[item.id][0].rackMounting).toBeDefined();
+    expect(selectTestItem(selected, item).groupsByTestItem[item.id]).toHaveLength(1);
   });
 });
 

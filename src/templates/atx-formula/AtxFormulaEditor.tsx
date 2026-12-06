@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { SequentialInput, SequentialInputGroup } from "../../components/SequentialInput";
-import { audit, type AtxConditionId, type AtxConditionResult, type AtxCurrentOverrides, type AtxFormulaInputs, type AtxFormulaResult, type AtxRail } from "../../domain/model";
+import { audit, type AtxConditionId, type AtxCurrentOverrides, type AtxFormulaInputs, type AtxFormulaResult, type AtxRail } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
 import { ATX_RAIL_LABELS, ATX_RAILS, atxCurrentError, atxInputError, calculateAtx, emptyAtxInputs, type AtxInputKey } from "./calculations";
 
@@ -54,6 +54,7 @@ export function AtxFormulaEditor(props: TemplateEditorProps) {
           <tr><th scope="row">3.3 Vdc &amp; 5 Vdc 共用瓦數 (W)</th><td>{field("combinedPowerW", "3.3 Vdc 與 5 Vdc 共用瓦數上限 (W)")}</td><td colSpan={5} className="atx-empty-cell" /></tr>
         </tbody></table>
     </SequentialInputGroup>
+    <AtxRunModelField {...props} />
     {result ? <AtxResultTables result={result} editorProps={props} /> : <div className="atx-awaiting" role={invalidFields.length ? "alert" : undefined}>
       <p>請填完上方七個白色欄位；資料完整且有效後，計算結果才會顯示。</p>
       {invalidFields.map((message) => <p key={message}>{message}</p>)}
@@ -62,23 +63,33 @@ export function AtxFormulaEditor(props: TemplateEditorProps) {
 }
 
 export function AtxFormulaResults(props: TemplateEditorProps) {
-  const { group } = props;
-  return <div className="atx-editor"><div className="table-title"><div><h2>ATX Formula 計算結果</h2><p>{group.name}</p></div></div>
-    {group.atxFormula?.result ? <AtxResultTables result={group.atxFormula.result} editorProps={props} /> : <p className="atx-awaiting">請先在「測試資料」填完七個輸入欄位。</p>}
+  const runs = [...(props.groups ?? [props.group])].filter((run) => !run.voidedAt).sort((left, right) => left.sortOrder - right.sortOrder);
+  return <div className="atx-editor"><div className="table-title"><div><h2>ATX Formula 計算結果</h2><p>所有 Test Run 在此頁依序顯示。</p></div></div>
+    {runs.map((run) => <section className="atx-run-result" key={run.id} aria-label={run.name}>
+      <AtxRunModelField {...props} group={run} />
+      {run.atxFormula?.result ? <AtxResultTables result={run.atxFormula.result} editorProps={{ ...props, group: run }} tableLabel={`ATX 輸出配置規格 ${run.name}`} /> : <p className="atx-awaiting">請先在「測試資料」填完 {run.name} 的七個輸入欄位。</p>}
+    </section>)}
   </div>;
 }
 
-function fixedTwo(value: string): string {
-  if (!value || atxCurrentError(value)) return "—";
-  const [whole, fraction = ""] = value.split(".");
-  return `${whole}.${fraction.padEnd(2, "0")}`;
+function AtxRunModelField({ group, activeItemId, update }: TemplateEditorProps) {
+  return <label className="atx-run-model">型號：
+    <SequentialInput autoAdvance={false} aria-label={`型號 ${group.sortOrder + 1}`} value={group.name}
+      onChange={(event) => {
+        const name = event.target.value;
+        update((state) => audit({ ...state, groupsByTestItem: {
+          ...state.groupsByTestItem,
+          [activeItemId]: (state.groupsByTestItem[activeItemId] ?? []).map((run) => run.id === group.id ? { ...run, name } : run),
+        } }, "group.renamed", group.id, `ATX 型號：${name}`));
+      }} />
+  </label>;
 }
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]!);
 }
 
-function AtxResultTables({ result, editorProps }: { result: AtxFormulaResult; editorProps: TemplateEditorProps }) {
+function AtxResultTables({ result, editorProps, tableLabel = "ATX 輸出配置規格" }: { result: AtxFormulaResult; editorProps: TemplateEditorProps; tableLabel?: string }) {
   const rows = [
     ["輸出額定電壓", ...ATX_RAILS.map((rail) => ATX_RAIL_LABELS[rail]), "總瓦特數"],
     ...result.conditions.map((condition) => [`Load condition ${condition.id} (A)`, ...ATX_RAILS.map((rail) => condition.currentsA[rail]), condition.totalPowerW]),
@@ -123,7 +134,6 @@ function AtxResultTables({ result, editorProps }: { result: AtxFormulaResult; ed
     event.clipboardData.setData("text/html", `<table><tbody>${grid.map((row) => `<tr>${row.map((cell) => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`).join("")}</tbody></table>`);
     event.preventDefault();
   }
-  const byId = Object.fromEntries(result.conditions.map((condition) => [condition.id, condition])) as Record<"A" | "B" | "C", AtxConditionResult>;
   const selectedCondition = anchor && anchor.row > 0 ? result.conditions[anchor.row - 1] : undefined;
   const selectedRail = anchor && anchor.column > 0 && anchor.column < 6 ? ATX_RAILS[anchor.column - 1] : undefined;
   const selectedOverride = selectedCondition && selectedRail ? editorProps.group.atxFormula?.currentOverrides?.[selectedCondition.id]?.[selectedRail] : undefined;
@@ -131,7 +141,7 @@ function AtxResultTables({ result, editorProps }: { result: AtxFormulaResult; ed
     <div className="atx-result-heading"><h3>輸出配置規格</h3><p>電流可手動調整；圈選儲存格後按 Ctrl+C 複製至 Word。方向鍵移動，Shift＋方向鍵延伸選取。</p>
       {selectedOverride !== undefined && selectedCondition && selectedRail && <button type="button" className="atx-restore" onClick={() => replaceCurrent(editorProps, selectedCondition.id, selectedRail, undefined)}>恢復所選電流的公式</button>}
     </div>
-    <SequentialInputGroup className="atx-scroll"><table ref={tableRef} className="atx-table atx-result-table" onCopy={copy} aria-label="ATX 輸出配置規格">
+    <SequentialInputGroup className="atx-scroll"><table ref={tableRef} className="atx-table atx-result-table" onCopy={copy} aria-label={tableLabel}>
       <thead><tr>{rows[0].map((value, column) => <th key={column} tabIndex={0} data-atx-row={0} data-atx-column={column}
         className={selected(0, column) ? "atx-selected" : ""} onMouseDown={(event) => choose(event, 0, column)}
         onMouseEnter={() => { if (dragging.current) setEdge({ row: 0, column }); }} onKeyDown={(event) => move(event, 0, column)}>{value}</th>)}</tr></thead>
@@ -149,17 +159,5 @@ function AtxResultTables({ result, editorProps }: { result: AtxFormulaResult; ed
             onChange={(event) => replaceCurrent(editorProps, condition.id, rail, event.target.value)} /> : value || "—"}</td>;
       })}</tr>)}</tbody>
     </table></SequentialInputGroup>
-    <h3 className="atx-reference-title">其它參考值</h3>
-    <div className="atx-scroll"><table className="atx-table atx-reference-table"><tbody>
-      <tr><th scope="row">Load condition A (3.3 Vdc &amp; 5 Vdc) (W)</th><td>{byId.A.combinedPowerW || "—"}</td></tr>
-      <tr><th scope="row">Load condition B (3.3 Vdc &amp; 5 Vdc) (W)</th><td>{byId.B.combinedPowerW || "—"}</td></tr>
-    </tbody></table></div>
-    <div className="atx-scroll"><table className="atx-table atx-reference-table"><tbody>
-      <tr><th scope="row">Load condition A (計算 12 Vdc 的負載) (A)</th><td>{fixedTwo(byId.A.currentsA.v12)}</td></tr>
-      <tr><th scope="row">Load condition B (計算 12 Vdc 的負載) (A)</th><td>{fixedTwo(byId.B.currentsA.v12)}</td></tr>
-    </tbody></table></div>
-    {result.conditions.some((condition) => condition.warnings.length > 0) && <div className="atx-warnings" role="status">
-      {result.conditions.flatMap((condition) => condition.warnings.map((warning) => <p key={`${condition.id}-${warning}`}>Condition {condition.id}：{warning}。數值依附件的向上進位規則顯示。</p>))}
-    </div>}
   </>;
 }

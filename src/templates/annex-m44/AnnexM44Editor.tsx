@@ -174,9 +174,10 @@ export function AnnexM44Editor({ projectId, group, activeItemId, update }: Templ
 
 // Fixed OOXML grid widths (twips) from the approved ANNEX M.4.4 table.
 const M44_COLUMN_WIDTHS = [1872, 2410, 992, 992, 993, 992, 1239, 1239];
+const M44_COLUMN_TOTAL = M44_COLUMN_WIDTHS.reduce((sum, width) => sum + width, 0);
 
 function M44Header() {
-  return <><colgroup>{M44_COLUMN_WIDTHS.map((width, index) => <col key={index} style={{ width: `${width / 15}px` }} />)}</colgroup><thead><tr><th colSpan={2} rowSpan={2}>Battery source</th><th colSpan={4}>Open Circuit Voltage, V</th><th rowSpan={3}>Voltage difference (%)</th><th rowSpan={3}>Voltage difference not exceed 5%<br />(Pass/ Fail)</th></tr><tr><th colSpan={2}>Initial</th><th colSpan={2}>Max. difference during 24 h period</th></tr><tr><th>Manufacturer</th><th>Type</th><th>Battery to be Dropped</th><th>Reference Battery</th><th>Battery to be Dropped</th><th>Reference Battery</th></tr></thead></>;
+  return <><colgroup>{M44_COLUMN_WIDTHS.map((width, index) => <col key={index} style={{ width: `${width / M44_COLUMN_TOTAL * 100}%` }} />)}</colgroup><thead><tr><th colSpan={2} rowSpan={2}>Battery source</th><th colSpan={4}>Open Circuit Voltage, V</th><th rowSpan={3}>Voltage difference (%)</th><th rowSpan={3}>Voltage difference not exceed 5%<br />(Pass/ Fail)</th></tr><tr><th colSpan={2}>Initial</th><th colSpan={2}>Max. difference during 24 h period</th></tr><tr><th>Manufacturer</th><th>Type</th><th>Battery to be Dropped</th><th>Reference Battery</th><th>Battery to be Dropped</th><th>Reference Battery</th></tr></thead></>;
 }
 
 function M44ResultCells({ group }: { group: MeasurementGroup }) {

@@ -4,7 +4,8 @@ import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { deserializeProject, serializeProject } from "../../data/project-store";
 import { newProject, uid, type ProjectState } from "../../domain/model";
-import { AtxFormulaEditor } from "./AtxFormulaEditor";
+import { AtxFormulaEditor, AtxFormulaResults } from "./AtxFormulaEditor";
+import { calculateAtx, emptyAtxInputs } from "./calculations";
 
 const familyId = "family-atx-formula";
 afterEach(cleanup);
@@ -29,6 +30,29 @@ function fillExample() {
 }
 
 describe("ATX Formula editor", () => {
+  it("shows all Test Runs together and keeps each model name synchronized", () => {
+    function ResultsHarness() {
+      const [project, setProject] = useState<ProjectState>(() => {
+        const state = newProject();
+        const inputs = { ...emptyAtxInputs(), current33A: "25", current5A: "25", current12A: "83.34", currentNeg12A: "0.3", current5VsbA: "2.5", totalPowerW: "1000", combinedPowerW: "150" };
+        state.groupsByTestItem[familyId] = [
+          { id: uid(), name: "Test Run 1", sortOrder: 0, rows: [], atxFormula: { inputs, result: calculateAtx(inputs, "2026-01-01T00:00:00Z") } },
+          { id: uid(), name: "Test Run 2", sortOrder: 1, rows: [], atxFormula: { inputs, result: calculateAtx(inputs, "2026-01-01T00:00:00Z") } },
+        ];
+        return state;
+      });
+      const groups = project.groupsByTestItem[familyId];
+      return <><AtxFormulaResults group={groups[0]} groups={groups} activeItemId={familyId} selectedEditions={["2"]} update={setProject} />
+        <output data-testid="snapshot">{serializeProject(project)}</output></>;
+    }
+    render(<ResultsHarness />);
+    expect(screen.getAllByRole("table", { name: /ATX 輸出配置規格 Test Run/ })).toHaveLength(2);
+    fireEvent.change(screen.getByRole("textbox", { name: "型號 2" }), { target: { value: "機型 B" } });
+    const saved = deserializeProject(screen.getByTestId("snapshot").textContent!);
+    expect(saved.groupsByTestItem[familyId].map(group => group.name)).toEqual(["Test Run 1", "機型 B"]);
+    expect(screen.getByRole("region", { name: "機型 B" })).toBeTruthy();
+  });
+
   it("shows results only after all inputs are valid and saves the snapshot", () => {
     render(<Harness />);
     expect(screen.queryByRole("table", { name: "ATX 輸出配置規格" })).toBeNull();

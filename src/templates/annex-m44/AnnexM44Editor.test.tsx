@@ -67,7 +67,14 @@ describe("Annex M.4.4 result tables", () => {
     expect(headerRows[0].cells[0].rowSpan).toBe(2);
     expect(headerRows[0].cells[0].colSpan).toBe(2);
     expect(headerRows[1].cells[0].textContent).toBe("Initial");
-    expect([...summaryTable.querySelectorAll("col")].map(col => parseFloat(col.style.width))).toEqual([1872, 2410, 992, 992, 993, 992, 1239, 1239].map(width => width / 15));
+    const columnWidths = [...summaryTable.querySelectorAll("col")].map(col => col.style.width);
+    const sourceWidths = [1872, 2410, 992, 992, 993, 992, 1239, 1239];
+    const totalWidth = sourceWidths.reduce((sum, width) => sum + width, 0);
+    expect(columnWidths).toHaveLength(sourceWidths.length);
+    columnWidths.forEach((width, index) => {
+      expect(width.endsWith("%")).toBe(true);
+      expect(parseFloat(width)).toBeCloseTo(sourceWidths[index] / totalWidth * 100, 4);
+    });
     expect(screen.queryByText("M. 4.4 表格", { exact: true })).toBeNull();
     expect(screen.getAllByText("Maker A")).toHaveLength(1);
     expect(screen.getByText("Maker B")).toBeTruthy();

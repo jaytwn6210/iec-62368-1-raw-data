@@ -14,7 +14,6 @@ import { Badge, Button, EmptyState, Input } from "./components/ui";
 import { CompanyBrand } from "./components/CompanyBrand";
 import { UpdateControl } from "./components/UpdateControl";
 import { TEMPLATE_REGISTRY } from "./templates/registry";
-import { atxInputError } from "./templates/atx-formula/calculations";
 import { MainPageTemplate, type WorkspaceTab } from "./layouts/MainPageTemplate";
 import { WordExportPanel } from "./word-export/WordExportPanel";
 import { createResultWordDocument } from "./word-export/result-document";
@@ -35,6 +34,7 @@ const DEFAULT_TEST_RUN_ITEMS = new Set([
   "family-power-source-circuit-classification",
   "family-annex-q1",
   "family-mechanical-energy-fan-blades",
+  RACK_MOUNTING_ID,
   "family-insulation-requirements-5-4",
   "family-transformer-construction",
   "family-atx-formula",
@@ -111,6 +111,7 @@ export function selectTestItem(state: ProjectState, item: TestItemDefinition): P
   const firstRun: MeasurementGroup | undefined = createDefault ? {
     id: uid(), name: "Test Run 1", sortOrder: 0,
     rows: TEMPLATE_REGISTRY[item.id]?.createInitialRows?.() ?? [],
+    ...(item.id === RACK_MOUNTING_ID ? { rackMounting: emptyRackMountingData() } : {}),
   } : undefined;
   const selected = {
     ...state,
@@ -576,11 +577,10 @@ export function GroupSidebar({ project, activeItemId, groups, update }: { projec
     setVoidTargetId(null);
   }
   function displayName(group: MeasurementGroup) {
-    const total = group.atxFormula?.inputs.totalPowerW?.trim();
     if (activeItemId === H2_FAMILY_ID && group.h2Condition) return h2RunName(group.h2Condition, group.h2FaultDescription);
     if (activeItemId === "family-y43-tensile-elongation" && group.y43ManufacturerModel?.trim()) return group.y43ManufacturerModel.trim();
     if (activeItemId === "family-m4-drop" && group.m44Type?.trim()) return group.m44Type.trim();
-    if (activeItemId === "family-atx-formula" && total && !atxInputError("totalPowerW", total)) return `${group.name} · ${total} W`;
+    if (activeItemId === "family-atx-formula") return group.name;
     if (activeItemId === TEMPERATURE_ITEM_ID) return temperatureRunLabel(group.name);
     return group.eutDescription?.trim() || group.name;
   }
