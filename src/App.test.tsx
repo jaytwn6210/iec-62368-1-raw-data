@@ -272,7 +272,7 @@ describe("Y.4.3 test item selection", () => {
     const item = screen.getByText("Tensile strength and elongation tests").closest("label");
     expect(item?.textContent).toContain("E3");
     const codes = Array.from(document.querySelectorAll(".catalog-row .catalog-code"), (node) => node.textContent);
-    expect(codes.slice(codes.indexOf("Annex B.2.5"), codes.indexOf("Annex Q.1") + 1)).toEqual(["Annex B.2.5", "Annex Y.4.3", "Annex Q.1"]);
+    expect(codes.slice(codes.indexOf("Annex Q.1"), codes.indexOf("Annex B.2.5") + 1)).toEqual(["Annex Q.1", "Annex Y.4.3", "Annex B.2.5"]);
     expect(Array.from(document.querySelectorAll(".catalog section h2"), (node) => node.textContent).some((text) => text?.startsWith("其它"))).toBe(true);
     fireEvent.click(item!.querySelector('input[type="checkbox"]')!);
     fireEvent.click(screen.getByRole("button", { name: "版本" }));

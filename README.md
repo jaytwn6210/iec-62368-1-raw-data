@@ -17,7 +17,7 @@ Windows 單機、離線優先的 IEC 62368-1 測試資料管理桌面程式。�
 - 資料組單筆／批次新增、複製、改名、排序與保留原因的軟刪除模型。
 - 測試資料表格支援有效輸入停止 1000 ms 後循序跳欄、Enter／Tab／Shift+Tab 與既有內容自動全選。
 - 4.7、6.2.2／Annex Q.1、8.5.1、8.11、Annex B.2.5（含 ATX 額定資料）、Annex G.15、Annex M.4.4 與 Y.4.3 的指定測試資料輸入欄位，空白時顯示淡黃背景，填入資料後恢復白色；計算與唯讀欄位維持原樣。
-- 選擇測試項目依序列出 Annex B.2.5、Annex Y.4.3、Annex Q.1；未定章節的項目歸在「其它」。
+- 選擇測試項目依序列出 Annex Q.1、Annex Y.4.3、Annex B.2.5；未定章節的項目歸在「其它」。
 - 4.7 Plug torque：EUT Description、獨立 Test Run、A/B 位移、完整精度 moment、PASS/FAIL 與流程圖。計算結果頁依四欄附件表格顯示 EUT position、法碼重量、計算力矩與限制值，依 Test Run 向下接續；力矩畫面與 Word 顯示到小數第二位並無條件進位，儲存與判定仍使用完整精度。
 - 兩個 4.7 UL 測項共用 TEST RUN、Model、預設 12 列 Plug pin 分組與卡尺量測示意圖；第 4、8、12 列 Earthing Pin 任一刪除按鈕會連動移除三列，刪除後不補回。依測試前後插頭長度自動計算 B-A 位移。Blade securement 保留 2.4 mm 與 PASS／FAIL，計算結果頁依附件五欄三列顯示各 Plug pin 位移，缺資料時顯示 `--`；Input contacts 不顯示限制值及判定欄，計算結果頁依附件四欄三列顯示位移，合併欄同一行標示 Both Blades 與 Earthing Pin 各自數值，缺資料時顯示 `-`。
 - Annex B.2.5 Input test（驗算）：每組 Test Run 預設八行，AC／DC 可切換；VA 與 DC 預設 P 使用完整精度 U × I，P 可手動覆寫。I 超過 1.1 倍額定電流時顯示紅色 FAIL 原因；VA > P 與 P > Rated Output 分別判定。Word 多行貼上自動擴行，資料與結果頁同步增刪。結果頁彙整所有未作廢 Test Run，新增 Test Run 會自動增加對應資料列；沿用附件九欄表格，提供 Hz、Fuse No、I fuse 與 Condition/status 輸入及 Fuse 整欄帶入。所有判定為 demo，不可用於合規判定。

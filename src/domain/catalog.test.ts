@@ -41,20 +41,20 @@ describe("provided test item catalog", () => {
       "family-tubing-compatibility-modular-lfc",
       "family-ringing-signal-method-a-europe",
       "family-m4-drop",
-      "family-y43-tensile-elongation",
       "family-annex-q1",
+      "family-y43-tensile-elongation",
       "family-transformer-construction",
       "family-insulation-requirements-5-4",
       "family-atx-formula",
     ]);
   });
 
-  it("places Annex Y.4.3 between B.2.5 and Q.1 and labels uncategorized items as Other", () => {
+  it("places Annex Y.4.3 between Q.1 and B.2.5 and labels uncategorized items as Other", () => {
     const ids = TEST_CATALOG.map((item) => item.id);
-    expect(ids.slice(ids.indexOf("family-input-test-verification"), ids.indexOf("family-annex-q1") + 1)).toEqual([
-      "family-input-test-verification",
-      "family-y43-tensile-elongation",
+    expect(ids.slice(ids.indexOf("family-annex-q1"), ids.indexOf("family-input-test-verification") + 1)).toEqual([
       "family-annex-q1",
+      "family-y43-tensile-elongation",
+      "family-input-test-verification",
     ]);
     expect(TEST_CATALOG.find((item) => item.id === "family-y43-tensile-elongation")?.code).toBe("Annex Y.4.3");
     expect(TEST_CATALOG.filter((item) => ["family-transformer-construction", "family-insulation-requirements-5-4", "family-atx-formula"].includes(item.id)).map((item) => item.chapter)).toEqual(["其它", "其它", "其它"]);
