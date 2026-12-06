@@ -68,16 +68,16 @@ export function UpdateControl({ prepareForInstall }: { prepareForInstall: () => 
     const wasInert = appRoot?.hasAttribute("inert") ?? false;
     appRoot?.setAttribute("inert", "");
     const dialog = dialogRef.current;
-    const focusTarget = dialog?.querySelector<HTMLButtonElement>("button") ?? dialog;
-    focusTarget?.focus();
+    const focusAction = () => (dialog?.querySelector<HTMLButtonElement>("button") ?? dialog)?.focus();
+    focusAction();
     const keepFocus = (event: FocusEvent) => {
-      if (dialog && !dialog.contains(event.target as Node)) focusTarget?.focus();
+      if (dialog && !dialog.contains(event.target as Node)) focusAction();
     };
     const blockKeys = (event: KeyboardEvent) => {
       if (event.key === "Tab" || event.key === "Escape") {
         event.preventDefault();
         event.stopImmediatePropagation();
-        if (event.key === "Tab") focusTarget?.focus();
+        if (event.key === "Tab") focusAction();
       }
     };
     document.addEventListener("focusin", keepFocus);
