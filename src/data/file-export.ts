@@ -8,6 +8,8 @@ type SaveHandle = { createWritable: () => Promise<{ write: (data: Blob | string)
 type PickerWindow = Window & { showSaveFilePicker?: (options: { suggestedName: string; types: { description: string; accept: Record<string, string[]> }[] }) => Promise<SaveHandle> };
 
 const isDesktop = () => "__TAURI_INTERNALS__" in window;
+const DESKTOP_PROJECT_EXTENSION = ".iecproj";
+const PREVIEW_PROJECT_EXTENSION = ".demo.json";
 
 function cancelled(error: unknown): boolean {
   return error instanceof DOMException && error.name === "AbortError";
@@ -52,24 +54,24 @@ async function saveBrowserFile(name: string, mime: string, extension: string, da
 export async function exportProjectFile(project: ProjectState): Promise<boolean> {
   const baseName = project.fileName.replace(/\.iecproj$/i, "");
   if (isDesktop()) {
-    const path = await save({ defaultPath: `${baseName}.iecproj`, filters: [{ name: "IEC 案件", extensions: ["iecproj"] }] });
+    const path = await save({ defaultPath: `${baseName}${DESKTOP_PROJECT_EXTENSION}`, filters: [{ name: "IEC 案件", extensions: ["iecproj"] }] });
     if (!path) return false;
     await invoke("save_project_as", { path, snapshot: project });
     return true;
   }
-  return saveBrowserFile(`${baseName}.demo.json`, "application/json", ".json", serializeProject(project));
+  return saveBrowserFile(`${baseName}${PREVIEW_PROJECT_EXTENSION}`, "application/json", ".json", serializeProject(project));
 }
 
 export async function exportSealedProjectFile(project: ProjectState, envelope: SealedEnvelope): Promise<string | null> {
   const baseName = project.fileName.replace(/\.iecproj$/i, "");
   const content = JSON.stringify(envelope);
   if (isDesktop()) {
-    const path = await save({ defaultPath: `${baseName}-結案.iecproj`, filters: [{ name: "加密 IEC 案件", extensions: ["iecproj"] }] });
+    const path = await save({ defaultPath: `${baseName}-結案${DESKTOP_PROJECT_EXTENSION}`, filters: [{ name: "加密 IEC 案件", extensions: ["iecproj"] }] });
     if (!path) return null;
     await invoke("write_sealed_project_file", { path, content });
     return path;
   }
-  return await saveBrowserFile(`${baseName}-結案.iecproj`, "application/json", ".iecproj", content) ? "browser-download" : null;
+  return await saveBrowserFile(`${baseName}-結案${PREVIEW_PROJECT_EXTENSION}`, "application/json", ".json", content) ? "browser-download" : null;
 }
 
 export async function writeUnlockedSealedFile(path: string, envelope: SealedEnvelope): Promise<void> {

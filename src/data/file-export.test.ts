@@ -3,7 +3,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
 import { save } from "@tauri-apps/plugin-dialog";
 import { newProject } from "../domain/model";
-import { exportProjectFile, exportWordFile } from "./file-export";
+import { exportProjectFile, exportSealedProjectFile, exportWordFile } from "./file-export";
+import type { SealedEnvelope } from "./sealed-project";
+
+const envelope: SealedEnvelope = {
+  format: "IEC62368-SEALED-1", kdf: "PBKDF2-SHA256", iterations: 1, projectId: "test",
+  caseKey: { salt: "", iv: "", data: "" }, recoveryKey: { salt: "", iv: "", data: "" }, contentIv: "", content: "",
+};
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ save: vi.fn() }));
@@ -41,6 +47,26 @@ describe("export path selection", () => {
     const project = newProject();
     expect(await exportProjectFile(project)).toBe(true);
     expect(invoke).toHaveBeenCalledWith("save_project_as", { path: "C:\\reports\\test.iecproj", snapshot: project });
+  });
+
+  it("uses matching file extensions for regular export and encrypted closing", async () => {
+    const suggestedNames: string[] = [];
+    Object.defineProperty(window, "showSaveFilePicker", { configurable: true, value: async (options: { suggestedName: string }) => {
+      suggestedNames.push(options.suggestedName);
+      return { createWritable: async () => ({ write: vi.fn(), close: vi.fn(), abort: vi.fn() }) };
+    } });
+    const project = newProject();
+    expect(await exportProjectFile(project)).toBe(true);
+    expect(await exportSealedProjectFile(project, envelope)).toBe("browser-download");
+    expect(suggestedNames).toEqual(["未命名案件.demo.json", "未命名案件-結案.demo.json"]);
+
+    delete (window as Window & { showSaveFilePicker?: unknown }).showSaveFilePicker;
+    Object.defineProperty(window, "__TAURI_INTERNALS__", { configurable: true, value: {} });
+    vi.mocked(save).mockResolvedValueOnce("C:\\reports\\test.iecproj").mockResolvedValueOnce("C:\\reports\\test-結案.iecproj");
+    expect(await exportProjectFile(project)).toBe(true);
+    expect(await exportSealedProjectFile(project, envelope)).toBe("C:\\reports\\test-結案.iecproj");
+    expect(save).toHaveBeenNthCalledWith(1, expect.objectContaining({ defaultPath: "未命名案件.iecproj" }));
+    expect(save).toHaveBeenNthCalledWith(2, expect.objectContaining({ defaultPath: "未命名案件-結案.iecproj" }));
   });
 
   it("writes all displayed result sections after choosing a browser Word path", async () => {

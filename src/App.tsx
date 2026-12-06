@@ -11,6 +11,7 @@ import { exportProjectFile, exportWordFile } from "./data/file-export";
 import { exportSealedProjectFile, writeUnlockedSealedFile } from "./data/file-export";
 import { parseSealedEnvelope, resealProject, sealProject, unlockProject, type SealedEnvelope } from "./data/sealed-project";
 import { Badge, Button, EmptyState, Input } from "./components/ui";
+import { PasswordField } from "./components/PasswordField";
 import { CompanyBrand } from "./components/CompanyBrand";
 import { UpdateControl } from "./components/UpdateControl";
 import { TEMPLATE_REGISTRY } from "./templates/registry";
@@ -519,8 +520,8 @@ export function App() {
         <div className="temp-customer-dialog" role="dialog" aria-modal="true" aria-label="結案加密">
           <h2>結案</h2>
           <p>設定案件密碼並產生加密案件檔。成功驗證後，清除本機此案件的明文自動儲存。</p>
-          <label>案件密碼<input type="password" autoComplete="new-password" value={sealPassword} onChange={(event) => setSealPassword(event.target.value)} /></label>
-          <label>再次輸入密碼<input type="password" autoComplete="new-password" value={sealConfirm} onChange={(event) => setSealConfirm(event.target.value)} /></label>
+          <PasswordField label="案件密碼" autoComplete="new-password" value={sealPassword} onChange={(event) => setSealPassword(event.target.value)} />
+          <PasswordField label="再次輸入密碼" autoComplete="new-password" value={sealConfirm} onChange={(event) => setSealConfirm(event.target.value)} />
           <div className="temp-customer-actions">
             <Button className="button-ghost" disabled={sealBusy} onClick={() => setSealOpen(false)}>取消</Button>
             <Button disabled={sealBusy || !sealPassword || sealPassword !== sealConfirm} onClick={() => void finishSeal()}>{sealBusy ? "處理中…" : "加密並結案"}</Button>
@@ -531,7 +532,7 @@ export function App() {
         <div className="temp-customer-dialog" role="dialog" aria-modal="true" aria-label="解鎖案件">
           <h2>解鎖案件</h2>
           <p>輸入案件密碼或備用解鎖密碼。</p>
-          <label>解鎖密碼<input type="password" autoComplete="current-password" value={unlockPassword} onChange={(event) => setUnlockPassword(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void finishUnlock(); }} /></label>
+          <PasswordField label="解鎖密碼" autoComplete="current-password" value={unlockPassword} onChange={(event) => setUnlockPassword(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void finishUnlock(); }} />
           <div className="temp-customer-actions">
             <Button className="button-ghost" disabled={unlockBusy} onClick={() => setUnlockRequest(null)}>取消</Button>
             <Button disabled={unlockBusy || !unlockPassword} onClick={() => void finishUnlock()}>{unlockBusy ? "解鎖中…" : "解鎖"}</Button>

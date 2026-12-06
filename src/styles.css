@@ -658,8 +658,15 @@ button { cursor: pointer; }
 .temp-customer-dialog h2 { margin: 0 0 6px; font-size: 19px; }
 .temp-customer-dialog p { margin: 0 0 18px; font-size: 13px; color: var(--muted); line-height: 1.6; }
 .temp-customer-dialog label { display: block; margin: 12px 0; font-size: 13px; font-weight: 600; }
-.temp-customer-dialog label input { display: block; width: 100%; margin-top: 6px; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font: inherit; }
-.temp-customer-dialog label input:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.temp-customer-dialog label input, .temp-customer-dialog .password-input-wrap input { display: block; width: 100%; margin-top: 6px; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font: inherit; }
+.temp-customer-dialog label input:focus-visible, .temp-customer-dialog .password-input-wrap input:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.temp-customer-dialog .password-field { margin: 12px 0; }
+.temp-customer-dialog .password-field label { margin: 0 0 6px; }
+.password-input-wrap { position: relative; }
+.temp-customer-dialog .password-input-wrap input { margin-top: 0; padding-right: 44px; }
+.password-input-wrap button { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #52615a; }
+.password-input-wrap button:hover { background: #eef3f0; color: var(--green-dark); }
+.password-input-wrap button:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
 .temp-customer-options { display: grid; gap: 8px; }
 .temp-customer-options label { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 9px; cursor: pointer; font-weight: 700; }
 .temp-customer-options label:has(input:checked) { border-color: var(--green); background: #f0f7f2; }
