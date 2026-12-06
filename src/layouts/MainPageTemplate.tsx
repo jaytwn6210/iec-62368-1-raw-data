@@ -7,6 +7,7 @@ import {
   HardDrive,
   FileText,
   LockKeyhole,
+  RotateCcw,
   Settings2,
 } from "lucide-react";
 import type { Edition, TestItemDefinition } from "../domain/model";
@@ -26,7 +27,6 @@ export interface MainPageTemplateProps {
   projectName: string;
   editions: Edition[];
   dirty: boolean;
-  exportedAt?: string;
   testItems: TestItemDefinition[];
   activeItem?: TestItemDefinition;
   activeTab: WorkspaceTab;
@@ -34,6 +34,7 @@ export interface MainPageTemplateProps {
   children: ReactNode;
   onImport: () => void;
   onCloseCase: () => void;
+  onReset: () => void;
   onExport: () => void;
   onExportWord: () => void;
   canExportWord: boolean;
@@ -46,7 +47,6 @@ export function MainPageTemplate({
   projectName,
   editions,
   dirty,
-  exportedAt,
   testItems,
   activeItem,
   activeTab,
@@ -54,6 +54,7 @@ export function MainPageTemplate({
   children,
   onImport,
   onCloseCase,
+  onReset,
   onExport,
   onExportWord,
   canExportWord,
@@ -71,10 +72,8 @@ export function MainPageTemplate({
       <div className="offline-indicator"><HardDrive size={13} /><span>本機離線專案</span></div>
       <div className="spacer" />
       <UpdateControl dirty={dirty} />
-      <Button className="button-ghost" onClick={onCloseCase}><LockKeyhole size={15} />結案</Button>
-      <span className={`save-state ${dirty ? "dirty" : ""}`}>
-        <i />{dirty || !exportedAt ? "尚未匯出" : `已匯出 ${new Date(exportedAt).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" })}`}
-      </span>
+      <Button className="close-case-button" onClick={onCloseCase}><LockKeyhole size={17} />結案</Button>
+      <Button className="button-ghost reset-case-button" onClick={onReset}><RotateCcw size={15} />重置</Button>
       <Button className="button-ghost" onClick={onImport}><FileUp size={15} />匯入</Button>
       <Button className="button-ghost" onClick={onExport}><FileDown size={15} />匯出</Button>
       <Button disabled={!canExportWord} onClick={onExportWord}><FileText size={15} />匯出 Word</Button>

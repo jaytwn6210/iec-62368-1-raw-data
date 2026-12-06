@@ -16,9 +16,12 @@ button { cursor: pointer; }
 .main-toolbar { box-shadow: 0 1px 0 rgba(22, 45, 36, .02); }
 .offline-indicator { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 11px; padding-left: 5px; }
 .spacer { flex: 1; }
-.save-state { display: inline-flex; align-items: center; gap: 6px; color: var(--green); font-size: 12px; padding-right: 6px; white-space: nowrap; }
-.save-state i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px rgba(23, 107, 82, .1); }
-.save-state.dirty { color: #a15c10; }
+.main-toolbar .close-case-button { min-height: 38px; padding: 0 15px; border: 2px solid #cf8530; background: #fff0d1; color: #703b0b; font-size: 14px; font-weight: 750; box-shadow: 0 2px 5px rgba(140, 80, 12, .12); }
+.main-toolbar .close-case-button:hover { background: #ffe2ac; border-color: #ae6421; }
+.main-toolbar .reset-case-button { color: #8a4138; border-color: #e3c7c1; }
+.main-toolbar .reset-case-button:hover { background: #fff3f0; }
+.button.reset-confirm-button { background: #9d3f35; border-color: #9d3f35; }
+.button.reset-confirm-button:hover { background: #7f3029; }
 .update-control { position: relative; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px; }
 .installed-version { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .update-trigger { border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px; background: #fff; color: var(--text); font-size: 11px; cursor: pointer; }

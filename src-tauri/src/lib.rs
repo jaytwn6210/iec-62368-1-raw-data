@@ -1878,6 +1878,25 @@ fn save_project_snapshot(snapshot: Value, state: State<'_, AppState>) -> Result<
     transaction.commit().map_err(|e| e.to_string())
 }
 
+fn replace_case_autosave(connection: &mut Connection, previous_project_id: &str, snapshot: &Value) -> Result<(), String> {
+    let next_project_id = snapshot.get("id").and_then(Value::as_str).ok_or("snapshot 缺少 id")?;
+    if next_project_id == previous_project_id { return Err("重置後案件必須使用新的 id".into()); }
+    connection.execute_batch("PRAGMA secure_delete=ON;").map_err(|error| error.to_string())?;
+    let transaction = connection.transaction().map_err(|error| error.to_string())?;
+    put_snapshot(&transaction, snapshot)?;
+    delete_case_autosave_contents(&transaction, previous_project_id)?;
+    transaction.commit().map_err(|error| error.to_string())?;
+    let _ = connection.execute_batch("PRAGMA wal_checkpoint(TRUNCATE); VACUUM; PRAGMA wal_checkpoint(TRUNCATE);");
+    Ok(())
+}
+
+#[tauri::command]
+fn reset_project_snapshot(previous_project_id: String, snapshot: Value, state: State<'_, AppState>) -> Result<(), String> {
+    let path = state.autosave_path.lock().map_err(|error| error.to_string())?
+        .clone().ok_or("尚未初始化資料庫")?;
+    replace_case_autosave(&mut open_database(&path)?, &previous_project_id, &snapshot)
+}
+
 #[tauri::command]
 fn save_project_as(
     path: String,
@@ -2010,26 +2029,55 @@ fn clear_case_autosave(project_id: String, state: State<'_, AppState>) -> Result
     let mut connection = open_database(&path)?;
     connection.execute_batch("PRAGMA secure_delete=ON;").map_err(|error| error.to_string())?;
     let transaction = connection.transaction().map_err(|error| error.to_string())?;
-    transaction.execute("DELETE FROM app_snapshots WHERE id=?1", params![project_id])
+    delete_case_autosave_contents(&transaction, &project_id)?;
+    transaction.commit().map_err(|error| error.to_string())?;
+    connection.execute_batch("PRAGMA wal_checkpoint(TRUNCATE); VACUUM; PRAGMA wal_checkpoint(TRUNCATE);")
         .map_err(|error| error.to_string())?;
-    transaction.execute(
+    Ok(())
+}
+
+fn delete_case_autosave_contents(connection: &Connection, project_id: &str) -> Result<(), String> {
+    connection.execute("DELETE FROM app_snapshots WHERE id=?1", params![project_id])
+        .map_err(|error| error.to_string())?;
+    connection.execute(
         "DELETE FROM project_manifest WHERE key='active_snapshot_id' AND value=?1",
         params![project_id],
     ).map_err(|error| error.to_string())?;
     for table in ["m44_import_sources", "test_run_attachments", "attachments", "import_records"] {
-        transaction.execute(&format!("DELETE FROM {table} WHERE project_id=?1"), params![project_id])
+        connection.execute(&format!("DELETE FROM {table} WHERE project_id=?1"), params![project_id])
             .map_err(|error| error.to_string())?;
     }
-    transaction.execute(
+    connection.execute(
         "DELETE FROM content_blobs WHERE NOT EXISTS (SELECT 1 FROM test_run_attachments WHERE blob_sha256=content_blobs.sha256)
          AND NOT EXISTS (SELECT 1 FROM attachments WHERE blob_sha256=content_blobs.sha256)
          AND NOT EXISTS (SELECT 1 FROM import_records WHERE blob_sha256=content_blobs.sha256)",
         [],
     ).map_err(|error| error.to_string())?;
-    transaction.commit().map_err(|error| error.to_string())?;
-    connection.execute_batch("PRAGMA wal_checkpoint(TRUNCATE); VACUUM; PRAGMA wal_checkpoint(TRUNCATE);")
-        .map_err(|error| error.to_string())?;
     Ok(())
+}
+
+#[cfg(test)]
+mod reset_persistence_tests {
+    use super::{open_database, put_snapshot, read_snapshot, replace_case_autosave};
+    use rusqlite::params;
+    use serde_json::json;
+
+    #[test]
+    fn reset_replaces_the_active_case_and_removes_the_old_snapshot() {
+        let path = std::env::temp_dir().join(format!("reset-case-{}.iecproj", uuid::Uuid::new_v4()));
+        let old = json!({"id":"old-case","updatedAt":"2026-01-01T00:00:00Z","groupsByTestItem":{"test":[{"rows":[{"value":"saved"}]}]}});
+        let next = json!({"id":"new-case","updatedAt":"2026-01-02T00:00:00Z","groupsByTestItem":{},"selectedEditions":[]});
+        let mut connection = open_database(&path).unwrap();
+        put_snapshot(&connection, &old).unwrap();
+        assert!(replace_case_autosave(&mut connection, "old-case", &old).is_err());
+        assert_eq!(read_snapshot(&connection).unwrap().unwrap()["id"], "old-case");
+        replace_case_autosave(&mut connection, "old-case", &next).unwrap();
+        assert_eq!(read_snapshot(&connection).unwrap().unwrap(), next);
+        let old_count: i64 = connection.query_row("SELECT COUNT(*) FROM app_snapshots WHERE id=?1", params!["old-case"], |row| row.get(0)).unwrap();
+        assert_eq!(old_count, 0);
+        drop(connection);
+        std::fs::remove_file(path).unwrap();
+    }
 }
 
 #[tauri::command]
@@ -2113,6 +2161,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             load_project_snapshot,
             save_project_snapshot,
+            reset_project_snapshot,
             save_project_as,
             open_project,
             read_sealed_project_file,

@@ -127,11 +127,12 @@ export function App() {
   const [view, setView] = useState<View>("editions");
   const [tab, setTab] = useState<WorkspaceTab>("data");
   const [rackEdition, setRackEdition] = useState<Edition>("2");
-  const [exportedAt, setExportedAt] = useState<string>();
   const [dirty, setDirty] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [closePromptOpen, setClosePromptOpen] = useState(false);
   const [closeBusy, setCloseBusy] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetBusy, setResetBusy] = useState(false);
   const [sealOpen, setSealOpen] = useState(false);
   const [sealPassword, setSealPassword] = useState("");
   const [sealConfirm, setSealConfirm] = useState("");
@@ -211,6 +212,7 @@ export function App() {
   useEffect(() => {
     if (!hydrated || !("__TAURI_INTERNALS__" in window) || new URLSearchParams(window.location.search).has("preview")) return;
     const timer = window.setTimeout(() => {
+      if (projectRef.current.id !== project.id) return;
       if (sealedSessionRef.current?.envelope.projectId === project.id) {
         void persistSealed(project).catch(() => window.alert("加密案件自動儲存失敗；請勿關閉程式。"));
       } else if (!suspendPlainSaveRef.current) {
@@ -260,7 +262,6 @@ export function App() {
           setClosePromptOpen(false);
           return;
         }
-        setExportedAt(new Date().toISOString());
         if (projectRef.current === snapshot) setDirty(false);
       }
       if (sealedSessionRef.current?.envelope.projectId === projectRef.current.id) {
@@ -280,11 +281,48 @@ export function App() {
     setDirty(true);
   }
 
+  async function resetCase() {
+    if (resetBusy) return;
+    setResetBusy(true);
+    suspendPlainSaveRef.current = true;
+    try {
+      await plainSaveRef.current;
+      await sealedWriteRef.current;
+      const previous = projectRef.current;
+      const next = audit(newProject(), "project.reset", previous.id, "使用者確認重置案件");
+      if ("__TAURI_INTERNALS__" in window) {
+        await invoke("reset_project_snapshot", { previousProjectId: previous.id, snapshot: next });
+      } else {
+        localStorage.removeItem("iec62368.mvp.project.v1");
+        localStorage.removeItem("iec62368.sealed.autosave.v1");
+      }
+      sealedSessionRef.current = null;
+      sourcePathRef.current = null;
+      if (new URLSearchParams(window.location.search).has("preview")) {
+        const url = new URL(window.location.href);
+        url.searchParams.delete("preview");
+        url.searchParams.delete("tab");
+        window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+      }
+      projectRef.current = next;
+      setProject(next);
+      setView("editions");
+      setTab("data");
+      setRackEdition("2");
+      setDirty(false);
+      setResetOpen(false);
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "重置失敗；原案件資料仍保留。");
+    } finally {
+      suspendPlainSaveRef.current = false;
+      setResetBusy(false);
+    }
+  }
+
   async function exportSnapshot() {
     try {
       if (sealedSessionRef.current) await persistSealed(project);
       if (await exportProjectFile(project)) {
-        setExportedAt(new Date().toISOString());
         if (projectRef.current === project) setDirty(false);
       }
     } catch (error) {
@@ -323,7 +361,6 @@ export function App() {
       }
       sealedSessionRef.current = { path, envelope: sealed.envelope, key: sealed.key };
       sourcePathRef.current = null;
-      setExportedAt(new Date().toISOString());
       setDirty(false);
       setSealOpen(false);
       setSealPassword("");
@@ -363,7 +400,6 @@ export function App() {
       sourcePathRef.current = path;
       setProject(loaded);
       setView(loaded.selectedTestItemIds.length ? "workspace" : loaded.selectedEditions.length ? "items" : "editions");
-      setExportedAt(undefined);
       setDirty(false);
     } catch (error) {
       window.alert(error instanceof Error ? error.message : "案件匯入失敗，原有資料未變更。");
@@ -406,7 +442,6 @@ export function App() {
     setRackEdition(loaded.selectedEditions[0] ?? "2");
     setView(loaded.selectedTestItemIds.length ? "workspace" : loaded.selectedEditions.length ? "items" : "editions");
     setDirty(true);
-    setExportedAt(undefined);
   }
 
   const workspaceCatalog = [...TEST_CATALOG, ...LEGACY_TEST_CATALOG];
@@ -438,12 +473,12 @@ export function App() {
           projectName={project.fileName}
           editions={project.selectedEditions}
           dirty={dirty}
-          exportedAt={exportedAt}
           testItems={workspaceCatalog.filter((item) => project.selectedTestItemIds.includes(item.id))}
           activeItem={activeItem}
           activeTab={tab}
           secondarySidebar={<GroupSidebar project={project} activeItemId={activeItem?.id} groups={groups} update={update} />}
           onCloseCase={() => setSealOpen(true)}
+          onReset={() => setResetOpen(true)}
           onImport={() => { if ("__TAURI_INTERNALS__" in window) void importDesktopProject(); else importRef.current?.click(); }}
           onExport={() => void exportSnapshot()}
           onExportWord={() => void exportAllResultsWord()}
@@ -459,6 +494,16 @@ export function App() {
           </>}
         </MainPageTemplate>
       )}
+      {resetOpen && <div className="temp-customer-overlay" onKeyDown={(event) => { if (event.key === "Escape" && !resetBusy) setResetOpen(false); }}>
+        <div className="temp-customer-dialog" role="dialog" aria-modal="true" aria-label="確認重置案件">
+          <h2>確定要重置目前案件嗎？</h2>
+          <p>確認後將清空所有測試項目的測試資料、計算結果及本機自動儲存，並返回版本選擇頁面。已匯出的案件檔不會變動。</p>
+          <div className="temp-customer-actions">
+            <Button className="button-ghost" autoFocus disabled={resetBusy} onClick={() => setResetOpen(false)}>取消</Button>
+            <Button className="reset-confirm-button" disabled={resetBusy} onClick={() => void resetCase()}>{resetBusy ? "重置中…" : "確認重置"}</Button>
+          </div>
+        </div>
+      </div>}
       {closePromptOpen && <div className="temp-customer-overlay" onKeyDown={(event) => { if (event.key === "Escape" && !closeBusy) setClosePromptOpen(false); }}>
         <div className="temp-customer-dialog" role="dialog" aria-modal="true" aria-label="關閉程式前匯出資料">
           <h2>關閉程式前要先匯出資料嗎？</h2>
