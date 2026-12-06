@@ -29,6 +29,14 @@ function Harness() {
 }
 
 describe("Annex B.2.5 verification pages", () => {
+  it("marks an empty Rated Output input and clears the mark when entered", () => {
+    render(<Harness />);
+    const ratedOutput = screen.getByLabelText("第 1 行 Rated Output (W)");
+    expect(ratedOutput.getAttribute("data-entry-empty")).toBe("true");
+    fireEvent.change(ratedOutput, { target: { value: "50" } });
+    expect(ratedOutput.getAttribute("data-entry-empty")).toBe("false");
+  });
+
   it("creates the 30 ATX voltage rows and three result conditions only once", () => {
     render(<Harness />);
     fireEvent.click(screen.getByLabelText("ATX Power"));

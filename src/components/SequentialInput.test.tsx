@@ -20,6 +20,15 @@ function Fields() {
 }
 
 describe("SequentialInput", () => {
+  it("marks controlled blank values for test-data highlighting and clears the mark after entry", () => {
+    const { rerender } = render(<SequentialInput aria-label="entry" value="" readOnly />);
+    expect(screen.getByRole("textbox", { name: "entry" }).getAttribute("data-entry-empty")).toBe("true");
+    rerender(<SequentialInput aria-label="entry" value="  " readOnly />);
+    expect(screen.getByRole("textbox", { name: "entry" }).getAttribute("data-entry-empty")).toBe("true");
+    rerender(<SequentialInput aria-label="entry" value="0" readOnly />);
+    expect(screen.getByRole("textbox", { name: "entry" }).getAttribute("data-entry-empty")).toBe("false");
+  });
+
   it("advances after 1000 ms, skips unavailable fields and selects existing content", () => {
     vi.useFakeTimers();
     render(<Fields />);

@@ -15,7 +15,7 @@
 .g15-grid strong { min-height: 27px; font-size: 11px; line-height: 1.15; color: #586b5e; }
 .g15-row { display: contents; }
 .g15-row input { min-width: 0; }
-.g15-row .g15-sample-input.is-empty { border-color: #d4b86b; background: #fff3c9; }
+.g15-row .g15-sample-input.is-empty { border-color: #d4b86b; background: var(--empty-field-bg); }
 .g15-row .g15-sample-input.is-filled { background: #fff; }
 .g15-row output { min-height: 29px; padding: 5px 8px; border: 1px solid #e0e7e1; border-radius: 5px; background: #f2f5f2; font-size: 14px; font-variant-numeric: tabular-nums; }
 .g15-average { margin-top: 7px; padding-top: 6px; border-top: 1px solid #e1e8e2; font-size: 12px; }

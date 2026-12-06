@@ -6,7 +6,8 @@ export function Button({ className, ...props }: ButtonHTMLAttributes<HTMLButtonE
 }
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...props }, ref) {
-  return <input ref={ref} className={cn("input", className)} {...props} />;
+  const empty = props.value === undefined || props.value === null ? undefined : String(props.value).trim() === "";
+  return <input ref={ref} className={cn("input", className)} {...props} data-entry-empty={empty} />;
 });
 
 export function Badge({ children, tone = "default" }: PropsWithChildren<{ tone?: "default" | "warning" | "muted" }>) {

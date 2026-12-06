@@ -14,7 +14,7 @@
 .y43-grid { display: grid; grid-template-columns: minmax(105px, 0.9fr) minmax(150px, 1.4fr); gap: 4px 7px; }
 .y43-grid strong { min-height: 27px; font-size: 11px; line-height: 1.15; color: #586b5e; }
 .y43-row { display: contents; }
-.y43-row .y43-sample-input.is-empty { border-color: #d4b86b; background: #fff3c9; }
+.y43-row .y43-sample-input.is-empty { border-color: #d4b86b; background: var(--empty-field-bg); }
 .y43-row .y43-sample-input.is-filled { background: #fff; }
 .y43-row output { min-height: 29px; padding: 5px 8px; border: 1px solid #e0e7e1; border-radius: 5px; background: #f2f5f2; font-size: 14px; font-variant-numeric: tabular-nums; }
 .y43-average { margin-top: 7px; padding-top: 6px; border-top: 1px solid #e1e8e2; font-size: 12px; }

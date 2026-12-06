@@ -1,4 +1,4 @@
-:root { font-family: Inter, "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; color: #18211d; background: #f4f6f5; font-synthesis: none; --green: #176b52; --green-dark: #10513e; --border: #dfe5e2; --muted: #66736d; --surface: #fff; }
+:root { font-family: Inter, "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; color: #18211d; background: #f4f6f5; font-synthesis: none; --green: #176b52; --green-dark: #10513e; --border: #dfe5e2; --muted: #66736d; --surface: #fff; --empty-field-bg: #fff3c9; }
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 1080px; min-height: 100vh; }
 button, input { font: inherit; }
@@ -741,6 +741,12 @@ button { cursor: pointer; }
 .temp-results-wrap .temp-fail-cell { background: #f8caca; }
 .temp-empty { color: var(--muted); }
 @media (max-width: 900px) { .temp-settings { grid-template-columns: 1fr 1fr; } .temp-choice { grid-column: 1 / -1; } }
+
+/* Editable test-data fields use yellow only while their saved value is empty. */
+:is(.plug-torque-table, .power-source-editor, .fan-blades-editor, .g15-editor, .m44-meta-grid, .y43-manufacturer, .input-test-data-table) .input[data-entry-empty="true"]:not(:disabled):not([readonly]) {
+  background: var(--empty-field-bg);
+}
+.rack-input-with-unit:has(.input[data-entry-empty="true"]:not(:disabled):not([readonly])) { background: var(--empty-field-bg); }
 
 /* Keep the H.2 floating focus outline consistent across editable fields. */
 .app-shell :is(
