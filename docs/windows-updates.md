@@ -26,3 +26,4 @@ GitHub Releases 會把附件檔名中的空格改成句點，因此本機正式�
 - 0.1.2 正式 Setup、`.exe.sig` 與 `latest.json` 已發佈於公開 GitHub Release；公開更新清單與安裝檔網址均已驗證。
 - 0.1.3 正式 Setup 與更新器簽章已在本機建置。隔離測試識別碼的 0.1.2 Setup 原地升級至 0.1.3 Setup，安裝與執行檔版本一致；更新清單的版本、附件網址與 `.sig` 已核對。此輪未在正式 AppData 執行案件重開測試。
 - 1.0.1 正式 Setup 與更新器簽章已在本機建置；新版固定檔名、安裝檔 SHA-256、更新清單附件 URL 與 `.sig` 已核對。TypeScript、前端 329 項測試、前端 build 與 Rust `cargo check` 通過。隔離測試識別碼的 0.1.3 Setup 原地升級至 1.0.1 Setup，安裝路徑與測試 AppData 標記均保留，測試安裝已清理。
+- 1.0.3 正式 Setup 與更新器簽章已在本機建置；`latest.json` 的版本、附件 URL 與簽章一致。TypeScript、前端 357 項測試、正式前端 build、Rust `cargo check` 與 17 項 Rust 測試通過。隔離測試識別碼的 1.0.2 安裝原地升級至 1.0.3，既有測試標記仍保留。

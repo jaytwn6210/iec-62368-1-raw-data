@@ -38,6 +38,7 @@ describe("ATX Formula editor", () => {
         state.groupsByTestItem[familyId] = [
           { id: uid(), name: "Test Run 1", sortOrder: 0, rows: [], atxFormula: { inputs, result: calculateAtx(inputs, "2026-01-01T00:00:00Z") } },
           { id: uid(), name: "Test Run 2", sortOrder: 1, rows: [], atxFormula: { inputs, result: calculateAtx(inputs, "2026-01-01T00:00:00Z") } },
+          { id: uid(), name: "Test Run 3", sortOrder: 2, rows: [] },
         ];
         return state;
       });
@@ -47,14 +48,21 @@ describe("ATX Formula editor", () => {
     }
     render(<ResultsHarness />);
     expect(screen.getAllByRole("table", { name: /ATX 輸出配置規格 Test Run/ })).toHaveLength(2);
+    expect(screen.queryByRole("textbox", { name: "型號 3" })).toBeNull();
+    expect(screen.getByText(/請先在「測試資料」填完 Test Run 3/)).toBeTruthy();
+    const resultTable = screen.getByRole("table", { name: "ATX 輸出配置規格 Test Run 1" });
+    expect(resultTable.querySelector("tbody tr td")?.textContent).toBe("Load condition A (A)\u00a0");
+    expect(screen.getByRole("textbox", { name: "型號 1" }).compareDocumentPosition(resultTable) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.change(screen.getByRole("textbox", { name: "型號 2" }), { target: { value: "機型 B" } });
     const saved = deserializeProject(screen.getByTestId("snapshot").textContent!);
-    expect(saved.groupsByTestItem[familyId].map(group => group.name)).toEqual(["Test Run 1", "機型 B"]);
+    expect(saved.groupsByTestItem[familyId].map(group => group.name)).toEqual(["Test Run 1", "機型 B", "Test Run 3"]);
     expect(screen.getByRole("region", { name: "機型 B" })).toBeTruthy();
   });
 
   it("shows results only after all inputs are valid and saves the snapshot", () => {
     render(<Harness />);
+    expect(screen.getByRole("heading", { name: "ATX Formula" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "型號 1" }).compareDocumentPosition(document.querySelector(".atx-spec-table")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByRole("table", { name: "ATX 輸出配置規格" })).toBeNull();
     fillExample();
     expect(screen.getByRole("table", { name: "ATX 輸出配置規格" })).toBeTruthy();

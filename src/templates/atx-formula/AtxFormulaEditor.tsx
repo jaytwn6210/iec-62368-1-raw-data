@@ -46,15 +46,15 @@ export function AtxFormulaEditor(props: TemplateEditorProps) {
       onChange={(event) => replaceInputs(props, key, event.target.value)} />;
   }
   return <div className="atx-editor">
-    <div className="table-title"><div><h2>{props.group.name} · ATX Formula</h2><p>固定五路輸出與 3.3 Vdc／5 Vdc 共用瓦數示範計算</p></div></div>
-    <p className="precision-note">demo／不可用於 IEC 合規判定。白色欄位全部填妥後才產生藍色結果；藍色電流欄可手動調整。</p>
+    <div className="table-title"><div><h2>ATX Formula</h2><p>固定五路輸出與 3.3 Vdc／5 Vdc 共用瓦數示範計算</p></div></div>
+    <p className="precision-note">demo／不可用於 IEC 合規判定。白色欄位全部填妥後才產生計算結果；結果電流欄可手動調整。</p>
+    <AtxRunModelField {...props} />
     <SequentialInputGroup className="atx-scroll">
       <table className="atx-table atx-spec-table"><thead><tr><th scope="col">輸出額定電壓</th>{ATX_RAILS.map((rail) => <th key={rail} scope="col">{ATX_RAIL_LABELS[rail]}</th>)}<th scope="col">總瓦特數</th></tr></thead>
         <tbody><tr><th scope="row">輸出額定電流 (A)</th>{currentKeys.map((key, index) => <td key={key}>{field(key, `${ATX_RAIL_LABELS[ATX_RAILS[index]]} 額定電流 (A)`)}</td>)}<td>{field("totalPowerW", "產品總輸出瓦數 (W)")}</td></tr>
           <tr><th scope="row">3.3 Vdc &amp; 5 Vdc 共用瓦數 (W)</th><td>{field("combinedPowerW", "3.3 Vdc 與 5 Vdc 共用瓦數上限 (W)")}</td><td colSpan={5} className="atx-empty-cell" /></tr>
         </tbody></table>
     </SequentialInputGroup>
-    <AtxRunModelField {...props} />
     {result ? <AtxResultTables result={result} editorProps={props} /> : <div className="atx-awaiting" role={invalidFields.length ? "alert" : undefined}>
       <p>請填完上方七個白色欄位；資料完整且有效後，計算結果才會顯示。</p>
       {invalidFields.map((message) => <p key={message}>{message}</p>)}
@@ -66,7 +66,6 @@ export function AtxFormulaResults(props: TemplateEditorProps) {
   const runs = [...(props.groups ?? [props.group])].filter((run) => !run.voidedAt).sort((left, right) => left.sortOrder - right.sortOrder);
   return <div className="atx-editor"><div className="table-title"><div><h2>ATX Formula 計算結果</h2><p>所有 Test Run 在此頁依序顯示。</p></div></div>
     {runs.map((run) => <section className="atx-run-result" key={run.id} aria-label={run.name}>
-      <AtxRunModelField {...props} group={run} />
       {run.atxFormula?.result ? <AtxResultTables result={run.atxFormula.result} editorProps={{ ...props, group: run }} tableLabel={`ATX 輸出配置規格 ${run.name}`} /> : <p className="atx-awaiting">請先在「測試資料」填完 {run.name} 的七個輸入欄位。</p>}
     </section>)}
   </div>;
@@ -141,6 +140,7 @@ function AtxResultTables({ result, editorProps, tableLabel = "ATX 輸出配置�
     <div className="atx-result-heading"><h3>輸出配置規格</h3><p>電流可手動調整；圈選儲存格後按 Ctrl+C 複製至 Word。方向鍵移動，Shift＋方向鍵延伸選取。</p>
       {selectedOverride !== undefined && selectedCondition && selectedRail && <button type="button" className="atx-restore" onClick={() => replaceCurrent(editorProps, selectedCondition.id, selectedRail, undefined)}>恢復所選電流的公式</button>}
     </div>
+    <AtxRunModelField {...editorProps} />
     <SequentialInputGroup className="atx-scroll"><table ref={tableRef} className="atx-table atx-result-table" onCopy={copy} aria-label={tableLabel}>
       <thead><tr>{rows[0].map((value, column) => <th key={column} tabIndex={0} data-atx-row={0} data-atx-column={column}
         className={selected(0, column) ? "atx-selected" : ""} onMouseDown={(event) => choose(event, 0, column)}
@@ -156,7 +156,7 @@ function AtxResultTables({ result, editorProps, tableLabel = "ATX 輸出配置�
             className="atx-result-input" aria-label={`Condition ${condition.id} ${ATX_RAIL_LABELS[rail]} 電流 (A)`}
             aria-invalid={Boolean(atxCurrentError(value))} inputMode="decimal" value={value}
             isValidForAutoAdvance={(next) => !atxCurrentError(next)} onFocus={(event) => event.currentTarget.select()}
-            onChange={(event) => replaceCurrent(editorProps, condition.id, rail, event.target.value)} /> : value || "—"}</td>;
+            onChange={(event) => replaceCurrent(editorProps, condition.id, rail, event.target.value)} /> : column === 0 ? <>{value}{"\u00a0"}</> : value || "—"}</td>;
       })}</tr>)}</tbody>
     </table></SequentialInputGroup>
   </>;
