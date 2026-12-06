@@ -23,6 +23,7 @@ export interface MainPageTemplateProps extends ProjectToolbarActionsProps {
   projectName: string;
   editions: Edition[];
   dirty: boolean;
+  prepareForUpdate: () => Promise<void>;
   testItems: TestItemDefinition[];
   activeItem?: TestItemDefinition;
   activeTab: WorkspaceTab;
@@ -37,6 +38,7 @@ export function MainPageTemplate({
   projectName,
   editions,
   dirty,
+  prepareForUpdate,
   testItems,
   activeItem,
   activeTab,
@@ -61,7 +63,7 @@ export function MainPageTemplate({
       <div className="topbar-editions">{editions.map((edition) => <Badge key={edition}>第 {edition} 版</Badge>)}</div>
       <div className="offline-indicator"><HardDrive size={13} /><span>本機離線專案</span></div>
       <div className="spacer" />
-      <UpdateControl dirty={dirty} />
+      <UpdateControl prepareForInstall={prepareForUpdate} />
       <ProjectToolbarActions onCloseCase={onCloseCase} onReset={onReset} onImport={onImport} onExport={onExport} onExportWord={onExportWord} canExportWord={canExportWord} />
     </header>
 

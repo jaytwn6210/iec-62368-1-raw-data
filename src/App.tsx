@@ -238,6 +238,16 @@ export function App() {
     await writing;
   }
 
+  async function prepareForUpdate(): Promise<void> {
+    await plainSaveRef.current;
+    const snapshot = projectRef.current;
+    if (sealedSessionRef.current?.envelope.projectId === snapshot.id) {
+      await persistSealed(snapshot);
+    } else {
+      await invoke("save_project_snapshot", { snapshot });
+    }
+  }
+
   useEffect(() => {
     if (!("__TAURI_INTERNALS__" in window)) return;
     let disposed = false;
@@ -468,7 +478,7 @@ export function App() {
         <div className="file-title"><strong>{project.fileName}</strong><span>IEC 62368-1 測試資料</span></div>
         <div className="topbar-editions">{project.selectedEditions.map((edition) => <Badge key={edition}>第 {edition} 版</Badge>)}</div>
         <div className="spacer" />
-        <UpdateControl dirty={dirty} />
+        <UpdateControl prepareForInstall={prepareForUpdate} />
         <ProjectToolbarActions {...toolbarActions} />
       </header>}
       <input ref={importRef} hidden type="file" accept=".iecproj,.json" onChange={(event) => void importSnapshot(event.target.files?.[0])} />
@@ -484,6 +494,7 @@ export function App() {
           projectName={project.fileName}
           editions={project.selectedEditions}
           dirty={dirty}
+          prepareForUpdate={prepareForUpdate}
           testItems={workspaceCatalog.filter((item) => project.selectedTestItemIds.includes(item.id))}
           activeItem={activeItem}
           activeTab={tab}

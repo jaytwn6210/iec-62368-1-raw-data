@@ -13,6 +13,7 @@ describe("MainPageTemplate", () => {
       projectName="空白案件.iecproj"
       editions={["2"]}
       dirty={false}
+      prepareForUpdate={vi.fn(async () => undefined)}
       testItems={[]}
       activeTab="data"
       secondarySidebar={<aside>資料組側欄</aside>}
@@ -43,6 +44,7 @@ describe("MainPageTemplate", () => {
       projectName="案件 A.iecproj"
       editions={["2", "4"]}
       dirty={false}
+      prepareForUpdate={vi.fn(async () => undefined)}
       testItems={[TEST_CATALOG[0]]}
       activeItem={TEST_CATALOG[0]}
       activeTab="data"
@@ -86,6 +88,7 @@ describe("MainPageTemplate", () => {
       projectName="案件 B.iecproj"
       editions={["2", "3", "4"]}
       dirty={false}
+      prepareForUpdate={vi.fn(async () => undefined)}
       testItems={[TEST_CATALOG[1]]}
       activeItem={TEST_CATALOG[1]}
       activeTab="data"
