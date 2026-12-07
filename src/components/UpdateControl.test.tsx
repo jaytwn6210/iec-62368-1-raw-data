@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { check } from "@tauri-apps/plugin-updater";
 import { UpdateControl } from "./UpdateControl";
@@ -42,10 +42,14 @@ describe("mandatory desktop update", () => {
     expect(screen.getByText(/目前版本 v1\.0\.4 已停止使用/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "稍後" })).toBeNull();
     expect(screen.queryByRole("button", { name: "關閉更新訊息" })).toBeNull();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "更新安裝" }));
+    expect(within(dialog).getAllByRole("button")).toHaveLength(1);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "下載並安裝" }));
     fireEvent.keyDown(document, { key: "Tab" });
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "更新安裝" }));
-    fireEvent.click(screen.getByRole("button", { name: "更新安裝" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "下載並安裝" }));
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.click(dialog.closest(".update-overlay")!);
+    expect(screen.getByRole("dialog", { name: "發現新版本 1.0.5" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "下載並安裝" }));
     await waitFor(() => expect(downloadAndInstall).toHaveBeenCalledOnce());
     expect(order).toEqual(["save", "install"]);
   });
@@ -58,7 +62,7 @@ describe("mandatory desktop update", () => {
       close: vi.fn(async () => undefined),
     } as never);
     render(<UpdateControl prepareForInstall={vi.fn(async () => { throw new Error("save failed"); })} />);
-    fireEvent.click(await screen.findByRole("button", { name: "更新安裝" }));
+    fireEvent.click(await screen.findByRole("button", { name: "下載並安裝" }));
     expect(await screen.findByRole("dialog", { name: "需要確認版本" })).toBeTruthy();
     expect(downloadAndInstall).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "重試檢查" })).toBeTruthy();

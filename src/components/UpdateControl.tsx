@@ -122,7 +122,7 @@ export function UpdateControl({ prepareForInstall }: { prepareForInstall: () => 
       <div ref={dialogRef} className="update-dialog" role="dialog" aria-modal="true" aria-labelledby="update-dialog-title" aria-describedby="update-dialog-description" tabIndex={-1}>
         <strong id="update-dialog-title">{status === "available" ? `發現新版本 ${version}` : status === "installing" ? "正在更新程式" : status === "checking" ? "正在確認版本" : "需要確認版本"}</strong>
         <p id="update-dialog-description">{status === "available" ? `目前版本 v${installedVersion ?? "…"} 已停止使用。請更新至 v${version} 後繼續。` : status === "checking" ? "正在檢查是否有新版，請稍候。" : message}</p>
-        {status === "available" && <button type="button" className="update-install-button" autoFocus onClick={() => void install()}>更新安裝</button>}
+        {status === "available" && <button type="button" className="update-install-button" autoFocus onClick={() => void install()}>下載並安裝</button>}
         {status === "error" && <button type="button" className="update-install-button" autoFocus onClick={() => void checkForUpdate()}>重試檢查</button>}
       </div>
     </div>, document.body)}
