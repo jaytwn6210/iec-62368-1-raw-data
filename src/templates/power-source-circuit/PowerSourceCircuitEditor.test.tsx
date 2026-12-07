@@ -26,13 +26,13 @@ function DataHarness() {
   </>;
 }
 
-function OldRowsHarness({ filledLast = false }: { filledLast?: boolean }) {
+function OldRowsHarness({ filledLast = false, savedFour = false }: { filledLast?: boolean; savedFour?: boolean }) {
   const initial = newProject();
-  const rows = Array.from({ length: 6 }, (_, index) => createPowerSourceRow(index + 1));
+  const rows = Array.from({ length: savedFour ? 4 : 6 }, (_, index) => createPowerSourceRow(index + 1));
   if (filledLast) rows[5] = { ...rows[5], voltsV: "12" };
   initial.groupsByTestItem["family-power-source-circuit-classification"] = [{
     id: "legacy-run", name: "Test Run 1", sortOrder: 0, rows: [],
-    powerSourceTables: [{ id: "legacy-table", source: "", description: "", rows }],
+    powerSourceTables: [{ id: "legacy-table", source: "", description: "", rows, ...(savedFour ? { rowTemplateV2: true as const } : {}) }],
   }];
   const [project, setProject] = useState<ProjectState>(initial);
   const table = project.groupsByTestItem["family-power-source-circuit-classification"][0].powerSourceTables![0];
@@ -45,14 +45,19 @@ const resultGroup = { id: "run-1", name: "Test Run 1", sortOrder: 0, rows: [] };
 describe("PowerSourceCircuitEditor", () => {
   it("upgrades only blank old template rows and keeps entered row six", () => {
     render(<OldRowsHarness />);
-    expect(screen.getByTestId("old-row-count").textContent).toBe("4");
+    expect(screen.getByTestId("old-row-count").textContent).toBe("5");
     expect(screen.getByTestId("template-version").textContent).toBe("true");
     cleanup();
     render(<OldRowsHarness filledLast />);
     expect(screen.getByTestId("old-row-count").textContent).toBe("6");
     expect((screen.getByLabelText("第 1 組第 6 列 Volts (V)") as HTMLInputElement).value).toBe("12");
   });
-  it("stores Source, Description and four measurement rows sequentially", () => {
+  it("keeps a saved four-row table unchanged", () => {
+    render(<OldRowsHarness savedFour />);
+    expect(screen.getByTestId("old-row-count").textContent).toBe("4");
+    expect(screen.getByTestId("template-version").textContent).toBe("true");
+  });
+  it("stores Source, Description and five measurement rows sequentially", () => {
     vi.useFakeTimers();
     render(<DataHarness />);
     const source = screen.getByLabelText("第 1 組 Source");
@@ -63,8 +68,8 @@ describe("PowerSourceCircuitEditor", () => {
     const firstVolts = screen.getByLabelText("第 1 組第 1 列 Volts (V)");
     const firstLoad = screen.getByLabelText("第 1 組第 1 列 Load (A)");
     const secondVolts = screen.getByLabelText("第 1 組第 2 列 Volts (V)");
-    expect(screen.getAllByLabelText(/第 1 組第 \d+ 列 Volts \(V\)/)).toHaveLength(4);
-    expect(screen.getAllByLabelText(/第 1 組第 \d+ 列 Load \(A\)/)).toHaveLength(4);
+    expect(screen.getAllByLabelText(/第 1 組第 \d+ 列 Volts \(V\)/)).toHaveLength(5);
+    expect(screen.getAllByLabelText(/第 1 組第 \d+ 列 Load \(A\)/)).toHaveLength(5);
     source.focus();
     fireEvent.change(source, { target: { value: "PS-100" } });
     expect(screen.getByTestId("stored-source").textContent).toBe("PS-100");
@@ -87,8 +92,6 @@ describe("PowerSourceCircuitEditor", () => {
 
   it("keeps user-added rows after reaching six", () => {
     render(<DataHarness />);
-    expect(screen.getByTestId("row-count").textContent).toBe("4");
-    fireEvent.click(screen.getByRole("button", { name: "新增一列" }));
     expect(screen.getByTestId("row-count").textContent).toBe("5");
     expect(screen.getByLabelText("第 1 組第 5 列 Volts (V)")).toBeTruthy();
     expect(screen.getByLabelText("第 1 組第 5 列 Load (A)")).toBeTruthy();
@@ -104,10 +107,10 @@ describe("PowerSourceCircuitEditor", () => {
     fireEvent.change(screen.getByLabelText("第 1 組第 1 列 Load (A)"), { target: { value: "2" } });
     expect(screen.getByTestId("stored-va").textContent).toBe("20");
     fireEvent.click(screen.getByRole("button", { name: "刪除第 1 組第 1 列" }));
-    expect(screen.getByTestId("row-count").textContent).toBe("3");
+    expect(screen.getByTestId("row-count").textContent).toBe("4");
     expect(screen.getByTestId("stored-va").textContent).toBe("");
-    expect(screen.getByLabelText("第 1 組第 3 列 Volts (V)")).toBeTruthy();
-    for (let count = 3; count > 1; count--) fireEvent.click(screen.getByRole("button", { name: "刪除第 1 組第 1 列" }));
+    expect(screen.getByLabelText("第 1 組第 4 列 Volts (V)")).toBeTruthy();
+    for (let count = 4; count > 1; count--) fireEvent.click(screen.getByRole("button", { name: "刪除第 1 組第 1 列" }));
     expect(screen.getByTestId("row-count").textContent).toBe("1");
     expect(screen.getByRole("button", { name: "刪除第 1 組第 1 列" }).hasAttribute("disabled")).toBe(true);
   });
@@ -119,7 +122,7 @@ describe("PowerSourceCircuitEditor", () => {
     expect(screen.getByTestId("table-count").textContent).toBe("2");
     expect(screen.queryByLabelText("第 2 組 Source")).toBeNull();
     expect(screen.getByLabelText("第 2 組 Description").getAttribute("value")).toBe("Normal / ??? short");
-    expect(screen.getAllByLabelText(/第 2 組第 \d+ 列 Volts \(V\)/)).toHaveLength(4);
+    expect(screen.getAllByLabelText(/第 2 組第 \d+ 列 Volts \(V\)/)).toHaveLength(5);
     expect(screen.getAllByRole("button", { name: "新增一列" })).toHaveLength(2);
   });
 
@@ -127,7 +130,7 @@ describe("PowerSourceCircuitEditor", () => {
     vi.useFakeTimers();
     render(<DataHarness />);
     fireEvent.click(screen.getByRole("button", { name: "新增 Source 表格" }));
-    const lastLoadInFirstTable = screen.getByLabelText("第 1 組第 4 列 Load (A)");
+    const lastLoadInFirstTable = screen.getByLabelText("第 1 組第 5 列 Load (A)");
     const secondDescription = screen.getByLabelText("第 2 組 Description");
     lastLoadInFirstTable.focus();
     fireEvent.change(lastLoadInFirstTable, { target: { value: "1" } });

@@ -16,7 +16,7 @@ Annex G.15 Test Run 以 `g15ManufacturerModel`、`g15Samples`、`g15Before`、`g
 
 所有主要記錄採 UUIDv4；外鍵開啟、時間使用 RFC 3339 UTC、排序採 `sort_order`，作廢採 `voided_at/by/reason`，不做物理刪除。詳見 `src-tauri/migrations/0001_initial.sql`。
 
-前端快照中的 6.2.2 與 Annex Q.1 TEST RUN 可包含多個 `powerSourceTables`。每組表格都有獨立 UUID、Description 與量測列；第一組另外保存 Source，後續新增組的 Source 保持空白且不顯示。舊快照原本位於 TEST RUN 根層的 Source、Description、rows 會在首次開啟編輯器時無損轉換為第一組表格。每組新表預設四列；舊表首次開啟時僅在原預設六列的最後兩列完全空白時移除，並以可選的 `rowTemplateV2` 標記完成轉換，已輸入的列保留。此欄位為向後相容的可選擴充，快照 schema version 維持 1。
+前端快照中的 6.2.2 與 Annex Q.1 TEST RUN 可包含多個 `powerSourceTables`。每組表格都有獨立 UUID、Description 與量測列；第一組另外保存 Source，後續新增組的 Source 保持空白且不顯示。舊快照原本位於 TEST RUN 根層的 Source、Description、rows 會在首次開啟編輯器時無損轉換為第一組表格。每組新表預設五列；舊六列表首次開啟時僅在第六列完全空白時移除，並以可選的 `rowTemplateV2` 標記完成轉換，已輸入的列與先前儲存的四列表保留。此欄位為向後相容的可選擴充，快照 schema version 維持 1。
 
 Annex B.2.5 驗算測項在 Test Run 的 `inputTestSettings` 保存 AC／DC 模式、是否考量 Fuse 及共用 Fuse No。每筆 `MeasurementRow.inputTest` 只保存手動輸入的 U、I、I rated、AC P、Rated Output、Hz、Condition/status、可選的 DC P／Fuse No／I fuse 逐列覆寫，以及規則版本、輸入快照、時間與完整精度 VA／P／判定結果。DC 未覆寫的 P、共用 Fuse No 與預設 I fuse 均即時推導，不重複保存；DC 的 VA > P 不判定，畫面顯示 `--`。舊快照的可選欄位缺失時，首次進入頁面補上預設設定及八列空白資料；不覆蓋既有列。Word 剪貼簿僅在貼上時解析，快照不保存原始表格；schema version 維持 1。
 

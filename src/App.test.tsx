@@ -138,11 +138,11 @@ describe("GroupSidebar Test Run menu", () => {
 });
 
 describe("Annex Q.1 selection", () => {
-  it("creates one default four-row Test Run on first selection", () => {
+  it("creates one default five-row Test Run on first selection", () => {
     const item = getTestItemDefinition("family-annex-q1")!;
     const selected = selectTestItem(previewProject(), item);
     expect(selected.groupsByTestItem[item.id]).toHaveLength(1);
-    expect(selected.groupsByTestItem[item.id][0].rows).toHaveLength(4);
+    expect(selected.groupsByTestItem[item.id][0].rows).toHaveLength(5);
     expect(selected.activeGroupId).toBe(selected.groupsByTestItem[item.id][0].id);
     expect(selectTestItem(selected, item).groupsByTestItem[item.id]).toHaveLength(1);
   });
@@ -154,7 +154,7 @@ describe("4.7 and 6.2.2 default Test Runs", () => {
       ["family-plug-torque", 3],
       ["family-blade-securement", 12],
       ["family-input-contact-security", 12],
-      ["family-power-source-circuit-classification", 4],
+      ["family-power-source-circuit-classification", 5],
     ]);
     let project = newProject();
     for (const [id, rowCount] of initialRows) {

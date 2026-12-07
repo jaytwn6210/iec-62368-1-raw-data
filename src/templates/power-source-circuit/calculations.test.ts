@@ -38,10 +38,10 @@ describe("power source circuit calculations", () => {
     expect(classifyPowerSourceVa("100.0001")).toBe("PS3");
   });
 
-  it("creates four empty rows and stores the exact result", () => {
+  it("creates five empty rows and stores the exact result", () => {
     const rows = createInitialPowerSourceRows();
-    expect(rows).toHaveLength(4);
-    expect(rows.map((row) => row.sequence)).toEqual([1, 2, 3, 4]);
+    expect(rows).toHaveLength(5);
+    expect(rows.map((row) => row.sequence)).toEqual([1, 2, 3, 4, 5]);
     expect(recalculatePowerSourceRow({ ...rows[0], voltsV: "2.555", loadA: "3" }).apparentPowerVa).toBe("7.665");
   });
 
@@ -49,15 +49,19 @@ describe("power source circuit calculations", () => {
     const first = createPowerSourceTable();
     const second = createPowerSourceTable();
     expect(first.description).toBe("Normal / ??? short");
-    expect(first.rows).toHaveLength(4);
+    expect(first.rows).toHaveLength(5);
     expect(second.id).not.toBe(first.id);
     expect(second.rows[0].id).not.toBe(first.rows[0].id);
   });
 
-  it("trims only untouched rows five and six from the old template", () => {
+  it("trims only untouched row six from the old template", () => {
     const oldRows = Array.from({ length: 6 }, (_, index) => createPowerSourceRow(index + 1));
-    expect(trimOldBlankPowerSourceRows(oldRows)).toHaveLength(4);
+    expect(trimOldBlankPowerSourceRows(oldRows)).toHaveLength(5);
     expect(trimOldBlankPowerSourceRows(oldRows)[0]).toBe(oldRows[0]);
+    const filledFifth = [...oldRows];
+    filledFifth[4] = { ...filledFifth[4], voltsV: "5" };
+    expect(trimOldBlankPowerSourceRows(filledFifth)).toHaveLength(5);
+    expect(trimOldBlankPowerSourceRows(filledFifth)[4]).toBe(filledFifth[4]);
     const populated = [...oldRows];
     populated[5] = { ...populated[5], voltsV: "12" };
     expect(trimOldBlankPowerSourceRows(populated)).toHaveLength(6);
