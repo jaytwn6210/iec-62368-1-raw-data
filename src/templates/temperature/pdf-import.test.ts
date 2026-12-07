@@ -60,6 +60,24 @@ describe("temperature PDF selected column", () => {
     expect(result).toEqual({ pageNumber: 1, channels: ["CH0391", "CH0392", "CH0240"], values: { CH0391: "24.7", CH0392: "28.6", CH0240: "21.0" } });
   });
 
+  it("reads the maximum row when channels run across the page", () => {
+    const result = extractTemperatureValues([
+      item("CH0001[°C]", 187.68, 81.11), item("CH0002[°C]", 197.28, 81.11), item("CH0003[°C]", 206.88, 81.11),
+      item("最小", 177.78, 182.51), item("最大", 177.78, 230.51), item("P-P", 177.78, 280.31), item("Mean", 177.78, 326.51), item("RMS", 177.78, 376.31),
+      item("10.1", 188.58, 196.31), item("11.2", 198.18, 196.31), item("12.3", 207.78, 196.31),
+      item("20.1", 188.58, 244.31), item("21.2", 198.18, 244.31), item("22.3", 207.78, 244.31),
+    ]);
+    expect(result).toEqual({ pageNumber: 1, channels: ["CH0001", "CH0002", "CH0003"], values: { CH0001: "20.1", CH0002: "21.2", CH0003: "22.3" } });
+  });
+
+  it("rejects a horizontal maximum row with a missing channel value", () => {
+    expect(extractTemperatureValues([
+      item("CH0001[°C]", 187.68, 81.11), item("CH0002[°C]", 197.28, 81.11), item("CH0003[°C]", 206.88, 81.11),
+      item("最小", 177.78, 182.51), item("最大", 177.78, 230.51), item("P-P", 177.78, 280.31), item("Mean", 177.78, 326.51), item("RMS", 177.78, 376.31),
+      item("20.1", 188.58, 244.31), item("22.3", 207.78, 244.31),
+    ])).toBeNull();
+  });
+
   it("rejects an incomplete maximum row rather than reading a neighbouring numeric column", () => {
     expect(extractTemperatureValues([
       item("最小", 206, 490), item("最大", 264, 490), item("P-P", 325, 490), item("Mean", 385, 490), item("RMS", 445, 490),

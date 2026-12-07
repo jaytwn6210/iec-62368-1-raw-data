@@ -26,17 +26,21 @@ function extractTableColumn(items: PdfTextItem[], kind: PdfTableKind, pageNumber
     rows.set(y, [...(rows.get(y) ?? []), item]);
   }
   const largestHeaderRow = [...rows.values()].sort((a, b) => b.length - a.length)[0] ?? [];
-  if (kind === "maximum" || largestHeaderRow.length < 2) return extractVerticalColumn(items, allChannelItems, kind, pageNumber);
+  if (largestHeaderRow.length < 2) return extractVerticalColumn(items, allChannelItems, kind, pageNumber);
   // The ambient channel in some horizontal exports sits a few points below the other headers.
   const headerY = largestHeaderRow[0].transform[5];
   const headerItems = allChannelItems.filter((item) => Math.abs(item.transform[5] - headerY) < 4);
   const channels = headerItems.map((item) => ({ channel: item.str.trim().match(/^CH\d{4}/i)![0].toUpperCase(), x: item.transform[4] }));
   if (!channels.length || new Set(channels.map((item) => item.channel)).size !== channels.length) return null;
-  const bHeading = items.find((item) => /^值\s*B$/i.test(item.str.trim()));
-  const diffHeading = items.find((item) => /^值\s*B\s*[-−]\s*值\s*A$/i.test(item.str.trim()));
-  if (!bHeading || !diffHeading) return null;
-  const minY = Math.min(bHeading.transform[5], diffHeading.transform[5]);
-  const maxY = Math.max(bHeading.transform[5], diffHeading.transform[5]);
+  const selectedHeading = items.find((item) => kind === "b"
+    ? /^值\s*B$/i.test(item.str.trim())
+    : item.str.trim() === "最大");
+  const nextHeading = items.find((item) => kind === "b"
+    ? /^值\s*B\s*[-−]\s*值\s*A$/i.test(item.str.trim())
+    : /^P\s*[-−]\s*P$/i.test(item.str.trim()));
+  if (!selectedHeading || !nextHeading) return null;
+  const minY = Math.min(selectedHeading.transform[5], nextHeading.transform[5]);
+  const maxY = Math.max(selectedHeading.transform[5], nextHeading.transform[5]);
   const candidates = items.filter((item) => isDecimal(item.str) && item.transform[5] > minY && item.transform[5] < maxY);
   const values: Record<string, string> = {};
   for (const { channel, x } of channels) {
