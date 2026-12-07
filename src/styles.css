@@ -678,6 +678,8 @@ button { cursor: pointer; }
 .temp-line:focus-within { border-bottom: 2px solid var(--green); }
 .temp-line.temp-editable { background: #fff1c7; border-bottom-color: #c58f2c; border-radius: 5px 5px 0 0; padding-inline: 6px; }
 .temp-line.temp-editable:focus-within { background: #ffe7a0; }
+.temp-line.temp-editable:has(.input[data-entry-empty="false"]), .temp-line.temp-editable:has(.input[data-entry-empty="false"]):focus-within { background: #fff; }
+.temp-run-name .input[data-entry-empty="false"] { background: #fff; }
 .temp-settings-value { text-align: center; }
 .temp-settings-value > span { text-align: center; }
 .temp-settings-value .input { text-align: center; }

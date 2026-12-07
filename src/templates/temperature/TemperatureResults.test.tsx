@@ -9,7 +9,7 @@ import { TemperatureResults } from "./TemperatureEditor";
 vi.mock("./pdf-import", () => ({ readTemperaturePdf: vi.fn() }));
 afterEach(cleanup);
 
-function renderResults(customer: "other" | "advantech", secondCondition = false, legacyName = false, emptyCondition = false) {
+function renderResults(customer: "other" | "advantech", secondCondition = false, legacyName = false, emptyCondition = false, runName = "Test Run 1") {
   const project = newProject();
   project.temperatureSettings = { customer, tmaC: "35" };
   const data = createTemperatureData();
@@ -26,13 +26,22 @@ function renderResults(customer: "other" | "advantech", secondCondition = false,
     data.conditions.push({ ...createTemperatureCondition(2), name: "Heating 264 V", actualAmbientC: "24.1", tmaOverrideC: "40", measurements: { component: { rawC: "51" }, accessible: { rawC: "31" } } });
   }
   if (emptyCondition) data.conditions.push(createTemperatureCondition(3));
-  const group = { id: uid(), name: "Test Run 1", sortOrder: 0, rows: [], temperature: recalculateTemperatureData(data, project.temperatureSettings) };
+  const group = { id: uid(), name: runName, sortOrder: 0, rows: [], temperature: recalculateTemperatureData(data, project.temperatureSettings) };
   project.groupsByTestItem[TEMPERATURE_ITEM_ID] = [group];
   const { container } = render(<TemperatureResults project={project} selectedEditions={project.selectedEditions} group={group} activeItemId={TEMPERATURE_ITEM_ID} update={() => undefined} />);
   return Array.from(container.querySelectorAll("tbody tr"));
 }
 
 describe("Temperature results table", () => {
+  it("shows only accessible point rows for B.4 in both customer layouts", () => {
+    for (const customer of ["other", "advantech"] as const) {
+      const rows = renderResults(customer, false, false, false, "B.4 - Single Fault condition");
+      expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(["Cover"]);
+      expect(rows[0].querySelectorAll("td")).toHaveLength(customer === "advantech" ? 3 : 2);
+      cleanup();
+    }
+  });
+
   it("shows measured values and -- for the accessible reference in E3, then blocks an over-limit Tamb", () => {
     const project = newProject();
     project.selectedEditions = ["3"];

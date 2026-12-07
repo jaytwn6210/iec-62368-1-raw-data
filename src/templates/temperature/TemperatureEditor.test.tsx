@@ -35,6 +35,22 @@ function paste(target: HTMLElement, text: string) {
 }
 
 describe("TemperatureEditor table input", () => {
+  it("marks the run name, Tma and condition name as empty only until entered", () => {
+    render(<Harness />);
+    const fields = [
+      screen.getByRole("combobox", { name: "測試名稱" }),
+      screen.getByRole("textbox", { name: "客戶定義 Tma" }),
+      screen.getByRole("textbox", { name: "第 1 組測試條件名稱" }),
+    ];
+    expect(fields.map((field) => field.getAttribute("data-entry-empty"))).toEqual(["true", "true", "true"]);
+    fireEvent.change(fields[0], { target: { value: "B.4 - Single Fault condition" } });
+    fireEvent.change(fields[1], { target: { value: "35" } });
+    fireEvent.change(fields[2], { target: { value: "Normal" } });
+    expect(fields.map((field) => field.getAttribute("data-entry-empty"))).toEqual(["false", "false", "false"]);
+    fireEvent.change(fields[2], { target: { value: "" } });
+    expect(fields[2].getAttribute("data-entry-empty")).toBe("true");
+  });
+
   it("keeps up to eight conditions on one equal-width row without visible ordinal labels", () => {
     const { container } = render(<Harness />);
     const add = screen.getByRole("button", { name: "新增 condition" });
