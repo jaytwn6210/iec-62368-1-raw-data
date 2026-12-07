@@ -25,6 +25,25 @@ export function formatDisplayNumber(raw: string): string {
   return negative ? `-${display}` : display;
 }
 
+/** Ceiling display for the power-source and Q.1 numeric output fields. */
+export function formatPowerOutputNumber(raw: string): string {
+  const value = parseExactNumber(raw);
+  if (!value || value.numerator < 0n) return raw;
+  if (value.numerator === 0n) return "0";
+  const places = value.numerator >= 100n * value.denominator ? 0
+    : value.numerator >= 10n * value.denominator ? 1 : 2;
+  const scale = 10n ** BigInt(places);
+  const rounded = ceilDiv(value.numerator * scale, value.denominator);
+  if (places === 0 || (places === 1 && rounded >= 1000n) || (places === 2 && rounded >= 1000n)) {
+    return (rounded / scale).toString();
+  }
+  const whole = rounded / scale;
+  const fraction = (rounded % scale).toString().padStart(places, "0");
+  if (places === 1) return `${whole}.${fraction}`;
+  const trimmedFraction = fraction.replace(/0+$/, "");
+  return trimmedFraction ? `${whole}.${trimmedFraction}` : whole.toString();
+}
+
 function ceilDiv(numerator: bigint, denominator: bigint): bigint {
   return (numerator + denominator - 1n) / denominator;
 }

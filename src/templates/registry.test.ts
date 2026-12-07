@@ -28,20 +28,20 @@ describe("test template registry", () => {
     expect(TEMPLATE_REGISTRY["family-input-contact-security"].resultEditor).toBeDefined();
   });
 
-  it("registers a dedicated 6.2.2 result editor with six measurement rows", () => {
+  it("registers a dedicated 6.2.2 result editor with four measurement rows", () => {
     const template = TEMPLATE_REGISTRY["family-power-source-circuit-classification"];
     expect(template.resultEditor).toBeDefined();
     const rows = template.createInitialRows?.();
-    expect(rows).toHaveLength(6);
-    expect(rows?.map((row) => row.sequence)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(rows).toHaveLength(4);
+    expect(rows?.map((row) => row.sequence)).toEqual([1, 2, 3, 4]);
     expect(rows?.every((row) => row.voltsV === "" && row.loadA === "" && row.apparentPowerVa === "")).toBe(true);
   });
 
-  it("reuses the six-row measurement layout for Annex Q.1", () => {
+  it("reuses the four-row measurement layout for Annex Q.1", () => {
     const template = TEMPLATE_REGISTRY["family-annex-q1"];
     expect(template.editor).toBe(TEMPLATE_REGISTRY["family-power-source-circuit-classification"].editor);
     expect(template.resultEditor).toBeDefined();
-    expect(template.createInitialRows?.()).toHaveLength(6);
+    expect(template.createInitialRows?.()).toHaveLength(4);
   });
 
   it("reuses the clearance table for Transformer Construction with independent 28-row data", () => {

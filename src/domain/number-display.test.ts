@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDisplayNumber } from "./number-display";
+import { formatDisplayNumber, formatPowerOutputNumber } from "./number-display";
 
 describe("shared numeric display", () => {
   it.each([
@@ -20,5 +20,18 @@ describe("shared numeric display", () => {
     const raw = "8.001";
     expect(formatDisplayNumber(raw)).toBe("8.01");
     expect(raw).toBe("8.001");
+  });
+});
+
+describe("power output magnitude display", () => {
+  it.each([
+    ["0", "0"], ["0.0000", "0"], ["00.00", "0"],
+    ["100", "100"], ["100.001", "101"], ["999.1", "1000"],
+    ["10", "10.0"], ["10.001", "10.1"], ["99.01", "99.1"],
+    ["9.999", "10"], ["99.91", "100"], ["9.100", "9.1"],
+    ["0.001", "0.01"], ["0.101", "0.11"], ["1.001", "1.01"],
+    ["", ""], ["bad", "bad"], ["--", "--"],
+  ])("ceil-displays %s as %s", (input, expected) => {
+    expect(formatPowerOutputNumber(input)).toBe(expected);
   });
 });

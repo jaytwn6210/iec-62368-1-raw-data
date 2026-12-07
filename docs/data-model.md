@@ -16,9 +16,9 @@ Annex G.15 Test Run 以 `g15ManufacturerModel`、`g15Samples`、`g15Before`、`g
 
 所有主要記錄採 UUIDv4；外鍵開啟、時間使用 RFC 3339 UTC、排序採 `sort_order`，作廢採 `voided_at/by/reason`，不做物理刪除。詳見 `src-tauri/migrations/0001_initial.sql`。
 
-前端快照中的 6.2.2 與 Annex Q.1 TEST RUN 可包含多個 `powerSourceTables`。每組表格都有獨立 UUID、Description 與量測列；第一組另外保存 Source，後續新增組的 Source 保持空白且不顯示。舊快照原本位於 TEST RUN 根層的 Source、Description、rows 會在首次開啟編輯器時無損轉換為第一組表格。此欄位為向後相容的可選擴充，快照 schema version 維持 1。
+前端快照中的 6.2.2 與 Annex Q.1 TEST RUN 可包含多個 `powerSourceTables`。每組表格都有獨立 UUID、Description 與量測列；第一組另外保存 Source，後續新增組的 Source 保持空白且不顯示。舊快照原本位於 TEST RUN 根層的 Source、Description、rows 會在首次開啟編輯器時無損轉換為第一組表格。每組新表預設四列；舊表首次開啟時僅在原預設六列的最後兩列完全空白時移除，並以可選的 `rowTemplateV2` 標記完成轉換，已輸入的列保留。此欄位為向後相容的可選擴充，快照 schema version 維持 1。
 
-Annex B.2.5 驗算測項在 Test Run 的 `inputTestSettings` 保存 AC／DC 模式、是否考量 Fuse 及共用 Fuse No。每筆 `MeasurementRow.inputTest` 只保存手動輸入的 U、I、I rated、AC P、Rated Output、Hz、Condition/status、可選的 DC P／Fuse No／I fuse 逐列覆寫，以及規則版本、輸入快照、時間與完整精度 VA／P／判定結果。DC 未覆寫的 P、共用 Fuse No 與預設 I fuse 均即時推導，不重複保存。舊快照的可選欄位缺失時，首次進入頁面補上預設設定及八列空白資料；不覆蓋既有列。Word 剪貼簿僅在貼上時解析，快照不保存原始表格；schema version 維持 1。
+Annex B.2.5 驗算測項在 Test Run 的 `inputTestSettings` 保存 AC／DC 模式、是否考量 Fuse 及共用 Fuse No。每筆 `MeasurementRow.inputTest` 只保存手動輸入的 U、I、I rated、AC P、Rated Output、Hz、Condition/status、可選的 DC P／Fuse No／I fuse 逐列覆寫，以及規則版本、輸入快照、時間與完整精度 VA／P／判定結果。DC 未覆寫的 P、共用 Fuse No 與預設 I fuse 均即時推導，不重複保存；DC 的 VA > P 不判定，畫面顯示 `--`。舊快照的可選欄位缺失時，首次進入頁面補上預設設定及八列空白資料；不覆蓋既有列。Word 剪貼簿僅在貼上時解析，快照不保存原始表格；schema version 維持 1。
 
 Annex H.2 在 `MeasurementGroup` 可選欄位保存 Normal／Single-fault 條件與故障說明，並同步更新 Test Run 名稱；Single-fault 顯示名稱包含冒號。每個 Test Run 固定三列 `MeasurementRow.h2`，只保存 Vdc、Vp、Vpp、t1、t2 原始輸入字串及響鈴形式；Location 用固定識別碼對應資料頁與結果頁名稱。IDC、IP、IPP 由各列電壓精確除以 5 即時推導，結果頁依共用數值顯示規則無條件進位（絕對值 ≥ 1 顯示三位有效數字；< 1 顯示兩位），後續欄位引用其顯示後數值；無輸入或無效輸入時結果為空白，不另存重複計算值。t1、t2 的原始毫秒值達 1000 時，結果頁改以秒顯示到小數第二位，下一位無條件進位；後續公式使用顯示值換算回的毫秒數。ITS1 取顯示後的 IP、IPP 與 t1 依三段公式即時計算；Normal 間歇性使用 Figure H.2 曲線，Normal 連續性使用 16 mA，Single-fault 使用 MAX(曲線, 20 mA)。判定使用按目前顯示規則處理後的 ITS1 與完整精度限制值；曲線適用範圍外暫不判定。超限警示只保存在目前執行期間的記憶體，不寫入快照。ITS2 依 `sqrt((t1/t2) × ITS1² + ((t2−t1)/t2) × (IDC²/3.75²))` 即時計算，輸入的 ITS1 與 IDC 均採顯示處理後的值；以顯示處理後 ITS2 對 Normal 16 mA／Single-fault 20 mA 判定，t2 必須大於 0 且 t2 ≥ t1 ≥ 0。響鈴形式未選時兩欄保持空白。這些欄位為向後相容的可選擴充，快照 schema version 維持 1。
 
@@ -26,7 +26,7 @@ Annex Q.1 每組 `powerSourceTables` 保存一列彙總結果。E2 的 `q1E2Curr
 
 Limit 欄位缺值時，E2 與 E3／E4 的 S Limit 在介面顯示預設值 `100`，兩者的 Isc Limit 顯示預設值 `8`；首次修改後保存使用者原始字串。使用者清空欄位會保存空字串，不重新套用預設值。E3／E4 Time 選單只供新輸入選擇 `5` 或 `60`，未選或舊快照的其他值以提示色顯示，選定後恢復白底；舊值仍顯示為「既有值」供改選。紅色提醒由即時量測值與目前顯示的 Limit 推導，不另存判定結果。
 
-`src/domain/number-display.ts` 提供十進位精確的共用顯示格式：絕對值至少 1 時最多 3 位有效數，介於 0 與 1 時最多 2 位，無條件進位並移除小數尾端 0。目前只套用 Annex Q.1 測試資料頁的 VA 顯示欄；原始 Volts、Load 與完整精度 VA 不變，結果頁及其他測項仍沿用各自現有顯示規則。
+`src/domain/number-display.ts` 保留原有有效數格式，並新增 6.2.2 與 Annex Q.1 的區間進位格式：零顯示 `0`，至少 100 進位至整數，10 至未滿 100 進位並固定顯示一位小數，正值未滿 10 進位至兩位小數後去除尾端 0；進位跨至 10 或 100 時直接顯示整數。量測原始字串及完整精度 VA 保留，結果頁引用已處理的顯示值進行示範判定。
 
 8.5.1 風扇測項沿用 `MeasurementGroup` 作為 Test Run，`fanManufacturer` 保存製造商，`eutDescription` 保存 Model 並同步顯示於左側 Test Run 清單。每個 Test Run 預設兩列量測資料；Operating Condition 為自由輸入文字，不依內容改變背景色。每一量測列保存 Operating Condition、m (g)、r (mm)、N (r/min) 的原始字串；從第二列起，最左欄由空白開始輸入時，空白的 m／r 欄各自帶入上一列數值，既有輸入不覆寫；K 依使用者新附件計算為 `(6 × 10⁻⁷ × mr²N²) / 1000`，K 與兩個分式結果以最簡分數字串保存精確值，並記錄 `fanCalculationVersion`。舊快照的計算標記與目前版本不同時，資料頁或結果頁依原始輸入重新計算並保存，不沿用舊 K 值。測試資料頁的 N 欄一律顯示原始輸入字串並置中；結果頁的 N 欄達千以上時沿用三位有效數的 k／M 縮寫；兩頁的 K 與分式結果小於 1 時向上進位至小數第二位，1 至 999 時向上進位至三位有效數，達千以上時以千進位縮寫呈現。以上僅影響顯示，保存與判定仍使用完整精度。Operating Condition 為 N（不分大小寫）且第一分式完整精度值 ≤ 1 時，第二分式顯示 `--`；其他條件有計算值時顯示數值。兩個分式可計算時，MS Classification 先依第一式 ≤ 1 判 MS1；第一式 > 1 且第二式 ≤ 1 判 MS2；第二式 > 1 判 MS3，不要求 Operating Condition 有值。此為 demo 規則，不作正式合規判定。計算結果頁讀取所有未作廢 Test Run 的量測列，第三列起的空白佔位列不顯示，有輸入的追加列仍顯示；多組 Test Run 重複 Manufacturer／Model 表頭區分來源，不新增 Test Run 標題列，原量測八欄保持附件格式。快照 schema version 維持 1，新增欄位均為可選欄位。
 

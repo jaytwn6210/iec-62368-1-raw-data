@@ -41,12 +41,12 @@ function ResultHarness({ editions = ["2", "3", "4"], firstVolts = "3.3", firstLo
 }
 
 describe("AnnexQ1Results", () => {
-  it("formats only the test-data VA display while preserving its exact stored value", () => {
+  it("formats the test-data VA display by magnitude while preserving its exact stored value", () => {
     const { container } = render(<DataHarness />);
     fireEvent.change(screen.getByLabelText("第 1 組第 1 列 Volts (V)"), { target: { value: "0.001234" } });
     fireEvent.change(screen.getByLabelText("第 1 組第 1 列 Load (A)"), { target: { value: "1" } });
     expect(screen.getByTestId("stored-va").textContent).toBe("0.001234");
-    expect(container.querySelector(".power-source-va")?.textContent).toBe("0.0013");
+    expect(container.querySelector(".power-source-va")?.textContent).toBe("0.01");
     fireEvent.change(screen.getByLabelText("第 1 組第 1 列 Volts (V)"), { target: { value: "999.9" } });
     expect(screen.getByTestId("stored-va").textContent).toBe("999.9");
     expect(container.querySelector(".power-source-va")?.textContent).toBe("1000");
@@ -141,12 +141,12 @@ describe("AnnexQ1Results", () => {
     const { container } = render(<ResultHarness firstVolts="60.01" firstLoad="9" />);
     const e2 = container.querySelector(".annex-q1-e2-output tbody tr")!;
     const e34 = container.querySelector(".annex-q1-e34-output tbody tr")!;
-    expect([...e2.querySelectorAll(".annex-q1-over-limit")].map((cell) => cell.textContent)).toEqual(["60.01", "9", "541"]);
+    expect([...e2.querySelectorAll(".annex-q1-over-limit")].map((cell) => cell.textContent)).toEqual(["60.1", "9", "541"]);
     expect(e34.querySelectorAll(".annex-q1-over-limit")).toHaveLength(3);
     expect(container.querySelectorAll(".annex-q1-fail-notice")).toHaveLength(2);
     fireEvent.change(screen.getByLabelText("E2 第 1 組 Isc Limit (A)"), { target: { value: "9" } });
     fireEvent.change(screen.getByLabelText("E2 第 1 組 S Limit (VA)"), { target: { value: "541" } });
-    expect([...e2.querySelectorAll(".annex-q1-over-limit")].map((cell) => cell.textContent)).toEqual(["60.01"]);
+    expect([...e2.querySelectorAll(".annex-q1-over-limit")].map((cell) => cell.textContent)).toEqual(["60.1"]);
     expect(e34.querySelectorAll(".annex-q1-over-limit")).toHaveLength(3);
   });
 
@@ -159,7 +159,7 @@ describe("AnnexQ1Results", () => {
     fireEvent.change(screen.getByLabelText("E2 第 1 組 S Limit (VA)"), { target: { value: "8" } });
     expect(e2Card.querySelector("[role='alert']")?.textContent).toContain("Fail");
     expect(e34Card.querySelector("[role='alert']")).toBeNull();
-    fireEvent.change(screen.getByLabelText("E2 第 1 組 S Limit (VA)"), { target: { value: "8.005" } });
+    fireEvent.change(screen.getByLabelText("E2 第 1 組 S Limit (VA)"), { target: { value: "8.01" } });
     expect(e2Card.querySelector("[role='alert']")).toBeNull();
 
     fireEvent.change(screen.getByLabelText("E3／E4 第 1 組 S Limit (VA)"), { target: { value: "8" } });
@@ -181,13 +181,15 @@ describe("AnnexQ1Results", () => {
     expect(container.querySelectorAll(".annex-q1-limit-hint")).toHaveLength(0);
   });
 
-  it("compares full-precision VA to the limit and ignores an invalid limit", () => {
+  it("compares the displayed ceiling VA to the limit and ignores an invalid limit", () => {
     const { container } = render(<ResultHarness firstVolts="8.001" firstLoad="1" />);
     const e2 = container.querySelector(".annex-q1-e2-output tbody tr")!;
     expect(e2.querySelectorAll(".annex-q1-over-limit")).toHaveLength(0);
     fireEvent.change(screen.getByLabelText("E2 第 1 組 S Limit (VA)"), { target: { value: "8" } });
     expect(e2.querySelectorAll(".annex-q1-over-limit")).toHaveLength(1);
     fireEvent.change(screen.getByLabelText("E2 第 1 組 S Limit (VA)"), { target: { value: "8.005" } });
+    expect(e2.querySelectorAll(".annex-q1-over-limit")).toHaveLength(1);
+    fireEvent.change(screen.getByLabelText("E2 第 1 組 S Limit (VA)"), { target: { value: "8.01" } });
     expect(e2.querySelectorAll(".annex-q1-over-limit")).toHaveLength(0);
     fireEvent.change(screen.getByLabelText("E2 第 1 組 S Limit (VA)"), { target: { value: "invalid" } });
     expect(screen.getByLabelText("E2 第 1 組 S Limit (VA)").getAttribute("aria-invalid")).toBe("true");

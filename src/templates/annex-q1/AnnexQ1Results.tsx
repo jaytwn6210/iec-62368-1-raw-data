@@ -3,7 +3,7 @@ import { isDecimalInputValue, SequentialInput, SequentialInputGroup } from "../.
 import { Badge, Button } from "../../components/ui";
 import { getTestItemDefinition } from "../../domain/catalog";
 import { audit, type MeasurementRow, type PowerSourceTable, type ProjectState } from "../../domain/model";
-import { formatDisplayNumber } from "../../domain/number-display";
+import { formatPowerOutputNumber } from "../../domain/number-display";
 import type { TemplateEditorProps } from "../types";
 import { calculateApparentPower, compareDecimalValues, createPowerSourceRow, createPowerSourceTable } from "../power-source-circuit/calculations";
 import { PowerSourceOutputCard } from "../power-source-circuit/PowerSourceCircuitEditor";
@@ -41,7 +41,7 @@ function maximumVa(rows: MeasurementRow[]): { exact: string; display: string } {
     if (!calculation.valid) continue;
     if (exactMaximum === undefined || compareDecimalValues(calculation.exactVa, exactMaximum) > 0) {
       exactMaximum = calculation.exactVa;
-      displayMaximum = formatDisplayNumber(calculation.exactVa);
+      displayMaximum = formatPowerOutputNumber(calculation.exactVa);
     }
   }
   return { exact: exactMaximum ?? "", display: displayMaximum };
@@ -52,14 +52,16 @@ function exceedsLimit(measured: string, limit: string): boolean {
 }
 
 function evaluateResultRow(table: Q1ResultTable, withTime: boolean) {
-  const volts = maximumDecimal(table.rows, "voltsV");
-  const current = maximumDecimal(table.rows, "loadA");
+  const rawVolts = maximumDecimal(table.rows, "voltsV");
+  const rawCurrent = maximumDecimal(table.rows, "loadA");
+  const volts = rawVolts ? formatPowerOutputNumber(rawVolts) : "";
+  const current = rawCurrent ? formatPowerOutputNumber(rawCurrent) : "";
   const power = maximumVa(table.rows);
   const currentLimit = resultLimitValue(table, withTime ? "q1E34CurrentLimitA" : "q1E2CurrentLimitA");
   const powerLimit = resultLimitValue(table, withTime ? "q1E34PowerLimitVa" : "q1E2PowerLimitVa");
   const voltageFailed = Boolean(volts && compareDecimalValues(volts, "60") > 0);
   const currentFailed = exceedsLimit(current, currentLimit);
-  const powerFailed = exceedsLimit(power.exact, powerLimit);
+  const powerFailed = exceedsLimit(power.display, powerLimit);
   return { volts, current, power, currentLimit, powerLimit, voltageFailed, currentFailed, powerFailed, hasFailure: voltageFailed || currentFailed || powerFailed };
 }
 
@@ -176,6 +178,6 @@ export function AnnexQ1Results({ group, groups, activeItemId, selectedEditions, 
         </SequentialInputGroup>
       </PowerSourceOutputCard>}
     </div>
-    <p className="precision-note">每組 Output Circuit 顯示一列；Uoc、Isc Meas. 與 S Meas. 分別取該組 Volts、Load、VA 的最大有效值。Time 選擇 5 或 60 秒；E2 與 E3／E4 的 S Limit 預設 100，其餘 Limit 預設 8，均可修改。紅色表示超過目前限制。30 V &lt; Uoc ≤ 60 V 時顯示 150/Uoc 的 Isc 限值提醒。刪除結果列會保留量測資料。S Meas. 與測試資料 VA 欄使用相同有效數格式，LIMIT 比較仍使用完整精度；不可用於合規判定。</p>
+    <p className="precision-note">每組 Output Circuit 顯示一列；Uoc、Isc Meas. 與 S Meas. 分別取該組 Volts、Load、VA 的最大有效值，依數值區間無條件進位顯示。Time 選擇 5 或 60 秒；E2 與 E3／E4 的 S Limit 預設 100，其餘 Limit 預設 8，均可修改。紅色表示顯示值超過目前限制。30 V &lt; Uoc ≤ 60 V 時顯示 150/Uoc 的 Isc 限值提醒。刪除結果列會保留量測資料；不可用於合規判定。</p>
   </div>;
 }

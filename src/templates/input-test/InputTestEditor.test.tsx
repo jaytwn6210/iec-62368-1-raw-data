@@ -220,7 +220,8 @@ describe("Annex B.2.5 verification pages", () => {
     fireEvent.click(screen.getByLabelText("DC 輸入"));
     expect((screen.getByLabelText("第 1 行 P (W)") as HTMLInputElement).value).toBe("276");
     fireEvent.change(screen.getByLabelText("第 1 行 P (W)"), { target: { value: "250" } });
-    expect(view.container.querySelectorAll(".input-test-verdict.pass")).toHaveLength(1);
+    expect(view.container.querySelectorAll(".input-test-verdict.pass")).toHaveLength(0);
+    expect(view.container.querySelector(".input-test-data-table tbody tr td:nth-child(7)")?.textContent).toBe("--");
 
     fireEvent.click(screen.getByText("切換頁面"));
     const first = view.container.querySelector<HTMLTableRowElement>(".input-test-results-table tbody tr:not(.input-test-run-divider)")!;

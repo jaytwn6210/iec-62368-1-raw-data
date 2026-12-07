@@ -41,8 +41,8 @@ describe("Annex B.2.5 verification calculations", () => {
     const data = { ...emptyInputTestData(), uV: "230", iA: "0.8", pAcW: "150", ratedOutputW: "120" };
     const auto = calculateInputTestResult(data, settings);
     expect(auto.effectivePowerW).toBe("184");
-    expect(auto.vaPowerVerdict).toBe("FAIL");
-    expect(calculateInputTestResult({ ...data, pDcOverrideW: "175" }, settings).vaPowerVerdict).toBe("PASS");
+    expect(auto.vaPowerVerdict).toBeUndefined();
+    expect(calculateInputTestResult({ ...data, pDcOverrideW: "175" }, settings).vaPowerVerdict).toBeUndefined();
     expect(calculateInputTestResult(data, { ...settings, mode: "ac" }).effectivePowerW).toBe("150");
   });
 

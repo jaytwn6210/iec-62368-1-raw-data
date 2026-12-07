@@ -104,7 +104,7 @@ export function calculateInputTestResult(data: InputTestRowData, settings: Input
     vaExact,
     effectivePowerW,
     currentVerdict: currentValid ? (compareDecimalValues(data.iA, currentLimit) > 0 ? "FAIL" : "PASS") : undefined,
-    vaPowerVerdict: vaExact && powerValid ? (compareDecimalValues(vaExact, effectivePowerW) > 0 ? "PASS" : "FAIL") : undefined,
+    vaPowerVerdict: settings.mode === "ac" && vaExact && powerValid ? (compareDecimalValues(vaExact, effectivePowerW) > 0 ? "PASS" : "FAIL") : undefined,
     powerRatedVerdict: powerValid && ratedOutputValid ? (compareDecimalValues(effectivePowerW, data.ratedOutputW) > 0 ? "PASS" : "FAIL") : undefined,
   };
 }

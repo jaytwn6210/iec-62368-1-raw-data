@@ -115,6 +115,7 @@ export interface PowerSourceTable {
   source: string;
   description: string;
   rows: MeasurementRow[];
+  rowTemplateV2?: true;
   q1ResultHidden?: boolean;
   q1E2ResultHidden?: boolean;
   q1E34ResultHidden?: boolean;

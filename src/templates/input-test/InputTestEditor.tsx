@@ -163,7 +163,7 @@ export function InputTestEditor(props: TemplateEditorProps) {
               return <td key={field}>{cell}</td>;
             })}
             <td className="input-test-calculated">{result.vaExact || "—"}</td>
-            <td>{verdict(result.vaPowerVerdict)}</td>
+            <td>{settings.mode === "dc" ? "--" : verdict(result.vaPowerVerdict)}</td>
             <td><SequentialInput className="numeric-input" aria-label={`第 ${rowIndex + 1} 行 Rated Output (W)`} aria-invalid={Boolean(ratedOutputW.trim() && !isValidInputTestNumber(ratedOutputW))} inputMode="decimal" isValidForAutoAdvance={isValidInputTestNumber} value={ratedOutputW} onChange={(event) => editInputRow(props, row.id, { ratedOutputW: event.target.value }, `Annex B.2.5：第 ${rowIndex + 1} 行 Rated Output`)} onPaste={(event) => pasteBlock(event, rowIndex, 4)} /></td>
             <td>{verdict(result.powerRatedVerdict)}</td>
             <td className="input-test-action"><Button type="button" className="icon-button danger" aria-label={`刪除第 ${rowIndex + 1} 行`} onClick={() => deleteInputRow(props, row)}><Trash2 size={14} /></Button></td>

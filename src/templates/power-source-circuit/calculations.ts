@@ -1,6 +1,6 @@
 import { uid, type MeasurementRow, type PowerSourceTable } from "../../domain/model";
 
-export const POWER_SOURCE_DEFAULT_ROW_COUNT = 6;
+export const POWER_SOURCE_DEFAULT_ROW_COUNT = 4;
 export const POWER_SOURCE_DEFAULT_DESCRIPTION = "Normal / ??? short";
 
 interface DecimalValue {
@@ -80,8 +80,17 @@ export function createInitialPowerSourceRows(): MeasurementRow[] {
   return Array.from({ length: POWER_SOURCE_DEFAULT_ROW_COUNT }, (_, index) => createPowerSourceRow(index + 1));
 }
 
+/** Remove only the two unused rows from the old six-row template. */
+export function trimOldBlankPowerSourceRows(rows: MeasurementRow[]): MeasurementRow[] {
+  if (rows.length !== 6) return rows;
+  const isBlank = (row: MeasurementRow) => Object.entries(row).every(([key, value]) =>
+    key === "id" || key === "sequence" || value === "" || value === undefined,
+  );
+  return rows.slice(4).every(isBlank) ? rows.slice(0, 4) : rows;
+}
+
 export function createPowerSourceTable(source = "", description = POWER_SOURCE_DEFAULT_DESCRIPTION, rows = createInitialPowerSourceRows()): PowerSourceTable {
-  return { id: uid(), source, description, rows };
+  return { id: uid(), source, description, rows: trimOldBlankPowerSourceRows(rows), rowTemplateV2: true };
 }
 
 function parseDecimal(raw: string): DecimalValue | undefined {
