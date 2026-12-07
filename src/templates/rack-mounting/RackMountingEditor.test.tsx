@@ -16,6 +16,24 @@ function resultFor(edition: Edition, weight = "100") {
 }
 
 describe("8.11 result table", () => {
+  it.each([
+    ["2", "20", "43.7"],
+    ["2", "66", "87.1"],
+    ["3", "20", "43.7"],
+    ["3", "50", "75.0"],
+    ["3", "66", "81.7"],
+    ["4", "66", "81.7"],
+  ] as [Edition, string, string][])("highlights only the selected E%s force value at %s kg", (edition, weight, selectedValue) => {
+    const highlighted = resultFor(edition, weight).querySelectorAll(".rack-result-value.rack-selected-force");
+    expect(highlighted).toHaveLength(1);
+    expect(highlighted[0].textContent).toBe(selectedValue);
+  });
+
+  it("does not highlight a force option before a valid weight is entered", () => {
+    expect(resultFor("2", "").querySelectorAll(".rack-selected-force")).toHaveLength(0);
+    expect(resultFor("3", "56.").querySelectorAll(".rack-selected-force")).toHaveLength(0);
+  });
+
   it("shows E2 and the shared E3/E4 table together for a three-edition project", () => {
     const group: MeasurementGroup = { id: uid(), name: "Test Run 1", sortOrder: 0, rows: [], rackMounting: { weightKgE2: "100", weightKgE34: "100", actualAdditionalForceKgE2: "", actualAdditionalForceKgE34: "" } };
     const view = render(<RackMountingResults group={group} activeItemId="family-rack-mounting" update={vi.fn()} selectedEditions={["2", "3", "4"]} activeEdition="2" />);

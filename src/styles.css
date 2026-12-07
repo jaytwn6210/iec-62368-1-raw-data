@@ -641,6 +641,7 @@ button { cursor: pointer; }
 .rack-result-table .rack-calculation-heading p + p { margin-top: 4px; }
 .rack-result-table .rack-option-label { text-align: right; }
 .rack-result-table .rack-result-value { font-variant-numeric: tabular-nums; }
+.rack-result-table .rack-selected-force { background: var(--empty-field-bg); }
 .rack-value { white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* 5.4.1.4 Temperature measurements */
 .temp-editor, .temp-results { display: grid; gap: 12px; }
