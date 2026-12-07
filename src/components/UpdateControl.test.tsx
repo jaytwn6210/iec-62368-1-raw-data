@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { check } from "@tauri-apps/plugin-updater";
+import { check, type DownloadEvent } from "@tauri-apps/plugin-updater";
 import { UpdateControl } from "./UpdateControl";
 
 vi.mock("@tauri-apps/api/app", () => ({ getVersion: vi.fn(async () => "1.0.4") }));
@@ -22,11 +22,23 @@ afterEach(() => {
 describe("mandatory desktop update", () => {
   it("blocks the old version and saves the case before installing", async () => {
     const order: string[] = [];
-    const downloadAndInstall = vi.fn(async () => { order.push("install"); });
+    let emitDownload: (event: DownloadEvent) => void = () => undefined;
+    let finishDownload: () => void = () => undefined;
+    let finishInstall: () => void = () => undefined;
+    const download = vi.fn((onEvent: (event: DownloadEvent) => void) => {
+      order.push("download");
+      emitDownload = onEvent;
+      return new Promise<void>((resolve) => { finishDownload = resolve; });
+    });
+    const install = vi.fn(() => {
+      order.push("install");
+      return new Promise<void>((resolve) => { finishInstall = resolve; });
+    });
     vi.mocked(check).mockResolvedValue({
       version: "1.0.5",
       body: "更新說明",
-      downloadAndInstall,
+      download,
+      install,
       close: vi.fn(async () => undefined),
     } as never);
     const prepareForInstall = vi.fn(async () => { order.push("save"); });
@@ -50,21 +62,38 @@ describe("mandatory desktop update", () => {
     fireEvent.click(dialog.closest(".update-overlay")!);
     expect(screen.getByRole("dialog", { name: "發現新版本 1.0.5" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "下載並安裝" }));
-    await waitFor(() => expect(downloadAndInstall).toHaveBeenCalledOnce());
-    expect(order).toEqual(["save", "install"]);
+    await waitFor(() => expect(download).toHaveBeenCalledOnce());
+    expect(order).toEqual(["save", "download"]);
+    await act(async () => {
+      emitDownload({ event: "Started", data: { contentLength: 1000 } });
+      emitDownload({ event: "Progress", data: { chunkLength: 250 } });
+    });
+    expect(screen.getByRole("dialog", { name: "正在下載更新" })).toBeTruthy();
+    await waitFor(() => expect(screen.getByText("25.0%")).toBeTruthy());
+    expect(screen.getByText("250 B")).toBeTruthy();
+    expect(screen.getByText("1.0 KB")).toBeTruthy();
+    expect(screen.getByRole("progressbar", { name: "更新檔案下載進度" }).getAttribute("aria-valuenow")).toBe("25");
+    expect(install).not.toHaveBeenCalled();
+    await act(async () => { emitDownload({ event: "Finished" }); });
+    expect(screen.getByRole("dialog", { name: "正在驗證檔案" })).toBeTruthy();
+    await act(async () => { finishDownload(); });
+    expect(screen.getByRole("dialog", { name: "正在安裝更新" })).toBeTruthy();
+    expect(install).toHaveBeenCalledOnce();
+    await act(async () => { finishInstall(); });
+    expect(screen.getByRole("dialog", { name: "更新安裝已啟動" })).toBeTruthy();
   });
 
   it("does not install when the case cannot be saved", async () => {
-    const downloadAndInstall = vi.fn(async () => undefined);
+    const download = vi.fn(async () => undefined);
     vi.mocked(check).mockResolvedValue({
       version: "1.0.5",
-      downloadAndInstall,
+      download,
       close: vi.fn(async () => undefined),
     } as never);
     render(<UpdateControl prepareForInstall={vi.fn(async () => { throw new Error("save failed"); })} />);
     fireEvent.click(await screen.findByRole("button", { name: "下載並安裝" }));
     expect(await screen.findByRole("dialog", { name: "需要確認版本" })).toBeTruthy();
-    expect(downloadAndInstall).not.toHaveBeenCalled();
+    expect(download).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "重試檢查" })).toBeTruthy();
   });
 

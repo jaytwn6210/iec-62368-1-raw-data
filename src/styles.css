@@ -25,13 +25,40 @@ button { cursor: pointer; }
 .update-control { position: relative; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px; }
 .installed-version { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .update-trigger { border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px; background: #fff; color: var(--text); font-size: 11px; cursor: pointer; }
-.update-overlay { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 24px; background: rgba(19, 35, 28, .58); }
-.update-dialog { width: min(440px, 100%); padding: 28px; border: 1px solid var(--border); border-radius: 14px; background: #fff; box-shadow: 0 22px 70px #0004; font-size: 14px; text-align: center; }
-.update-dialog strong { display: block; font-size: 20px; }
-.update-dialog p { margin: 14px 0 20px; color: var(--muted); line-height: 1.6; white-space: pre-wrap; }
-.update-install-button { min-height: 42px; width: 100%; border: 1px solid var(--green); border-radius: 8px; background: var(--green); color: #fff; font-weight: 700; }
-.update-install-button:hover { background: var(--green-dark); }
-.update-install-button:focus-visible { outline: 3px solid #8cc5b3; outline-offset: 3px; }
+.update-overlay { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 24px; background: rgba(7, 21, 23, .72); backdrop-filter: blur(7px); }
+.update-dialog { position: relative; overflow: hidden; width: min(540px, 100%); padding: 30px; border: 1px solid #315a59; border-radius: 18px; background: radial-gradient(circle at 95% 0%, #1a4b47 0, transparent 37%), linear-gradient(145deg, #14292b, #0b1a20); color: #e9f7f3; box-shadow: 0 26px 80px #0008, inset 0 1px #ffffff1c; font-size: 14px; text-align: left; }
+.update-dialog::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: linear-gradient(90deg, transparent, #65e4bf, #8abfff, transparent); opacity: .8; }
+.update-dialog-top { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+.update-dialog-mark { width: 10px; height: 10px; border-radius: 50%; background: #74e9c0; box-shadow: 0 0 0 4px #74e9c01d, 0 0 18px #74e9c0; }
+.update-dialog-kicker { color: #a7c9c2; font-size: 11px; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; }
+.update-dialog-version { margin-left: auto; padding: 4px 9px; border: 1px solid #456a69; border-radius: 999px; color: #d4f4e9; font-size: 11px; font-variant-numeric: tabular-nums; }
+.update-dialog > strong { display: block; font-size: 25px; line-height: 1.2; letter-spacing: -.02em; }
+.update-dialog > p { margin: 12px 0 22px; color: #acc5c0; line-height: 1.6; white-space: pre-wrap; }
+.update-phase-track { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 18px; }
+.update-phase-track span { display: flex; align-items: center; gap: 7px; padding: 9px 11px; border: 1px solid #2d494b; border-radius: 8px; background: #10262a; color: #72928e; font-size: 12px; font-weight: 650; }
+.update-phase-track span::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.update-phase-track span.active { border-color: #55bda5; background: #17443f; color: #adf4dc; }
+.update-phase-track span.done { color: #82d9bd; }
+.update-progress-panel { padding: 19px; border: 1px solid #345557; border-radius: 12px; background: #0a2025a8; box-shadow: inset 0 1px #ffffff0d; }
+.update-progress-lead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 13px; color: #a7c8c1; font-size: 12px; font-weight: 650; }
+.update-progress-lead strong { color: #eafff7; font-size: 31px; line-height: 1; font-variant-numeric: tabular-nums; }
+.update-progress-rail { height: 12px; overflow: hidden; border: 1px solid #315356; border-radius: 999px; background: #08181d; box-shadow: inset 0 2px 5px #0005; }
+.update-progress-fill { position: relative; display: block; height: 100%; overflow: hidden; border-radius: inherit; background: linear-gradient(90deg, #20a785, #69edbe); box-shadow: 0 0 18px #66e5b074; transition: width 180ms ease-out; }
+.update-progress-fill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 25%, #ffffff94 49%, transparent 70%); transform: translateX(-110%); animation: update-sheen 2s linear infinite; }
+.update-progress-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.update-progress-stats div { min-width: 0; padding: 10px 12px; border: 1px solid #2d4b4e; border-radius: 8px; background: #173035; }
+.update-progress-stats span { display: block; margin-bottom: 5px; color: #96b6b1; font-size: 11px; }
+.update-progress-stats strong { display: block; overflow: hidden; color: #f2fffa; font-size: 16px; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+.update-stage-card { display: flex; align-items: center; gap: 13px; min-height: 92px; padding: 20px; border: 1px solid #355a58; border-radius: 12px; background: #123331; color: #d3f6e9; font-weight: 650; }
+.update-stage-symbol { flex: 0 0 24px; width: 24px; height: 24px; border: 3px solid #6bdfb9; border-right-color: transparent; border-radius: 50%; animation: update-spin 1s linear infinite; }
+.update-stage-symbol.completed { border-color: #6bdfb9; animation: none; }
+.update-stage-symbol.completed::after { content: "✓"; display: block; color: #8af2c9; font-size: 17px; line-height: 18px; text-align: center; }
+.update-install-button { min-height: 46px; width: 100%; border: 1px solid #7fe4bd; border-radius: 9px; background: linear-gradient(135deg, #39be95, #168362); color: #fff; font-weight: 750; box-shadow: 0 7px 24px #25ad8152; }
+.update-install-button:hover { background: linear-gradient(135deg, #47cda3, #1b9872); }
+.update-install-button:focus-visible { outline: 3px solid #a5f2d1; outline-offset: 3px; }
+@keyframes update-sheen { to { transform: translateX(110%); } }
+@keyframes update-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .update-progress-fill { transition: none; } .update-progress-fill::after, .update-stage-symbol { animation: none; } }
 .button { border: 1px solid var(--green); background: var(--green); color: white; min-height: 34px; border-radius: 7px; padding: 0 13px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-weight: 600; font-size: 13px; }
 .button:hover { background: var(--green-dark); }
 .button:disabled { opacity: .45; cursor: not-allowed; }
