@@ -140,6 +140,31 @@ describe("TemperatureEditor table input", () => {
 });
 
 describe("TemperatureEditor PDF import", () => {
+  it("prefills the condition from the PDF filename and preserves a manual rename on reimport", async () => {
+    const parsed = { channels: ["CH0001", "CH0002"], values: { CH0001: "40.1", CH0002: "23.8" }, pageNumber: 1, sha256: "sample-hash", byteLength: 100 };
+    vi.mocked(readTemperaturePdf).mockResolvedValue(parsed);
+    const { container } = render(<Harness />);
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const conditionName = screen.getByRole("textbox", { name: "第 1 組測試條件名稱" });
+    const importFile = (name: string) => {
+      fireEvent.click(screen.getByRole("button", { name: `${input.files?.length ? "重新匯入" : "匯入"} PDF：第 1 組` }));
+      fireEvent.change(input, { target: { files: [new File(["%PDF- sample"], name, { type: "application/pdf" })] } });
+    };
+    importFile("Heating 180 V.pdf");
+    await waitFor(() => expect(conditionName).toHaveProperty("value", "Heating 180 V"));
+    expect(screen.getByTestId("stored-temperature").textContent).toContain('"fileName":"Heating 180 V.pdf"');
+
+    fireEvent.click(screen.getByRole("button", { name: "重新匯入 PDF：第 1 組" }));
+    fireEvent.change(input, { target: { files: [new File(["%PDF- sample"], "Heating 240 V.pdf", { type: "application/pdf" })] } });
+    await waitFor(() => expect(conditionName).toHaveProperty("value", "Heating 240 V"));
+
+    fireEvent.change(conditionName, { target: { value: "Customer override" } });
+    fireEvent.click(screen.getByRole("button", { name: "重新匯入 PDF：第 1 組" }));
+    fireEvent.change(input, { target: { files: [new File(["%PDF- sample"], "Heating 264 V.pdf", { type: "application/pdf" })] } });
+    await waitFor(() => expect(screen.getByTestId("stored-temperature").textContent).toContain('"fileName":"Heating 264 V.pdf"'));
+    expect(conditionName).toHaveProperty("value", "Customer override");
+  });
+
   it("auto-maps existing points without a confirmation panel and allows immediate channel adjustment", async () => {
     vi.mocked(readTemperaturePdf).mockResolvedValueOnce({ channels: ["CH0001", "CH0002", "CH0003", "CH0004"], values: { CH0001: "40.1", CH0002: "41.2", CH0003: "42.3", CH0004: "23.8" }, pageNumber: 1, sha256: "sample-hash", byteLength: 120 });
     const { container } = render(<Harness />);

@@ -32,6 +32,14 @@ function displayMeasurement(point: TemperaturePoint, condition: TemperatureCondi
   return { rawC, shiftedC: rawC && isDecimal(rawC) && isDecimal(target) ? shiftTemperature(rawC, rawC, target) : undefined, verdict: undefined };
 }
 
+function importedConditionName(condition: TemperatureCondition, fileName: string, adjustment: boolean): string {
+  if (adjustment) return condition.name;
+  const fromFile = fileName.replace(/\.pdf$/i, "").trim() || fileName;
+  const previousFile = condition.source?.fileName.replace(/\.pdf$/i, "").trim();
+  const current = editableTemperatureConditionName(condition.name).trim();
+  return !current || (previousFile && current === previousFile) ? fromFile : condition.name;
+}
+
 export function TemperatureEditor({ project = newProject(), group, activeItemId, update }: TemplateEditorProps) {
   const data = group.temperature ?? { points: [], conditions: [] };
   const measuredPoints = orderedPoints(data.points).filter((point) => point.kind !== "ambient");
@@ -213,7 +221,7 @@ export function TemperatureEditor({ project = newProject(), group, activeItemId,
     const unusedStarter = autoPoints.length > 0 && data.points.length === 1 && data.points[0].kind !== "ambient" && !data.points[0].name.trim() && !data.points[0].limitC.trim() && !data.points[0].channel;
     const points = [...autoPoints, ...data.points.filter((point) => !unusedStarter || point.kind === "ambient")].map((point) => ({ ...point, channel: point.kind === "ambient" ? ambientChannel : mapping[point.id] }));
     const measurements = Object.fromEntries(points.filter((point) => point.kind !== "ambient").map((point) => [point.id, { rawC: parsed.values[mapping[point.id]] }]));
-    const conditions = data.conditions.map((condition) => condition.id === conditionId ? { ...condition, ambientChannel, channels: mapping, actualAmbientC: parsed.values[ambientChannel], measurements,
+    const conditions = data.conditions.map((condition) => condition.id === conditionId ? { ...condition, name: importedConditionName(condition, fileName, adjustment), ambientChannel, channels: mapping, actualAmbientC: parsed.values[ambientChannel], measurements,
       source: { fileName, byteLength: parsed.byteLength, sha256: parsed.sha256, pageNumber: parsed.pageNumber, importedAt } } : condition);
     replaceData({ points, conditions }, adjustment ? "temperature.channel-updated" : "temperature.pdf-imported", adjustment ? `調整 condition ${conditionId} 通道` : `更新 condition ${conditionId}：${fileName}，保留 ${points.length} 個必要數值`);
     setFeedback({ tone: "success", message: adjustment ? "通道已更新；後續點位依序帶入。" : `匯入完成；${autoPoints.length ? `已建立 ${autoPoints.length} 筆數值列，請填入點位資料。` : "已更新配對數值。"} 未保存 PDF 原檔。` });
