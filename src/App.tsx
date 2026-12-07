@@ -611,7 +611,7 @@ export function GroupSidebar({ project, activeItemId, groups, update }: { projec
     const inheritedTmaC = firstRun?.temperature?.tmaC ?? project.temperatureSettings?.tmaC ?? "";
     const selectedCustomer = customer ?? project.temperatureSettings?.customer;
     const created = Array.from({ length: amount }, (_, index) => {
-      const temperature = activeItemId === TEMPERATURE_ITEM_ID ? { ...(source && (copyPointNames || copyLimits) ? createTemperatureDataWithPointSetup(source, selectedCustomer, { names: copyPointNames, limits: copyLimits }) : createTemperatureData(selectedCustomer)), tmaC: inheritedTmaC } : undefined;
+      const temperature = activeItemId === TEMPERATURE_ITEM_ID ? { ...(source && (copyPointNames || copyLimits) ? createTemperatureDataWithPointSetup(source, selectedCustomer, { names: copyPointNames, limits: copyLimits }) : createTemperatureData(selectedCustomer)), tmaC: inheritedTmaC, tmaInheritedFromFirstRun: Boolean(firstRun) } : undefined;
       if (temperature) source = temperature;
       return { id: uid(), name: `${activeItem?.groupLabel ?? "資料組"} ${start + index + 1}`, sortOrder: start + index, rows: createInitialRows(), ...(temperature ? { temperature } : {}) };
     });

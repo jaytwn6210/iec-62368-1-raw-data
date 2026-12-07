@@ -7,7 +7,7 @@ import { formatDisplayNumber } from "../../domain/number-display";
 import { audit } from "../../domain/model";
 import type { MeasurementRow, PowerSourceTable } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
-import { calculateApparentPower, classifyPowerSourceVa, createPowerSourceRow, createPowerSourceTable, findMaximumPowerSourceRow, powerSourceTimeSeconds, recalculatePowerSourceRow } from "./calculations";
+import { POWER_SOURCE_DEFAULT_DESCRIPTION, calculateApparentPower, classifyPowerSourceVa, createPowerSourceRow, createPowerSourceTable, findMaximumPowerSourceRow, powerSourceTimeSeconds, recalculatePowerSourceRow } from "./calculations";
 
 export function PowerSourceCircuitEditor({ group, activeItemId, update }: TemplateEditorProps) {
   const item = getTestItemDefinition(activeItemId);
@@ -85,7 +85,7 @@ export function PowerSourceCircuitEditor({ group, activeItemId, update }: Templa
         </div>}
         <div className="power-source-meta-row">
           <label htmlFor={`power-source-description-${table.id}`}>{descriptionLabel}</label>
-          <SequentialInput id={`power-source-description-${table.id}`} aria-label={`第 ${tableIndex + 1} 組 ${descriptionLabel}`} autoAdvance={!isAnnexQ1} value={table.description ?? ""} placeholder={isAnnexQ1 ? "輸入 Components" : "Normal / ??? short"} onChange={(event) => updateTable(table.id, { description: event.target.value }, "test-run.description-detail-updated", event.target.value.trim() || `清空 ${descriptionLabel}`)} />
+          <SequentialInput id={`power-source-description-${table.id}`} aria-label={`第 ${tableIndex + 1} 組 ${descriptionLabel}`} autoAdvance={!isAnnexQ1} value={table.description ?? ""} data-entry-pending={!isAnnexQ1 && table.description === POWER_SOURCE_DEFAULT_DESCRIPTION} placeholder={isAnnexQ1 ? "輸入 Components" : POWER_SOURCE_DEFAULT_DESCRIPTION} onChange={(event) => updateTable(table.id, { description: event.target.value }, "test-run.description-detail-updated", event.target.value.trim() || `清空 ${descriptionLabel}`)} />
         </div>
         <div className="power-source-measurement-row power-source-measurement-head">
           <span>Volts (V)<small className="voltage-label">電壓</small></span>

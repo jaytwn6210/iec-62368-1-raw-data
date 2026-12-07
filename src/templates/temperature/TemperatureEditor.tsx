@@ -89,14 +89,18 @@ export function TemperatureEditor({ project = newProject(), group, activeItemId,
   }
 
   function changeRunTma(tmaC: string) {
-    update((state) => audit({ ...state, groupsByTestItem: {
-      ...state.groupsByTestItem,
-      [activeItemId]: (state.groupsByTestItem[activeItemId] ?? []).map((item) => {
-        if (item.id !== group.id || !item.temperature) return item;
-        const next = { ...item.temperature, tmaC };
-        return { ...item, temperature: recalculateTemperatureData(next, { ...(state.temperatureSettings ?? DEFAULT_TEMPERATURE_SETTINGS), tmaC }, undefined, state.selectedEditions) };
-      }),
-    } }, "temperature.run-tma-updated", group.id, `更新 Test Run Tma：${tmaC}`));
+    update((state) => {
+      const runs = (state.groupsByTestItem[activeItemId] ?? []).filter((item) => !item.voidedAt).sort((a, b) => a.sortOrder - b.sortOrder);
+      const firstRunId = runs[0]?.id;
+      return audit({ ...state, groupsByTestItem: {
+        ...state.groupsByTestItem,
+        [activeItemId]: (state.groupsByTestItem[activeItemId] ?? []).map((item) => {
+          if (!item.temperature || (item.id !== group.id && !(group.id === firstRunId && item.temperature.tmaInheritedFromFirstRun && !item.voidedAt))) return item;
+          const next = { ...item.temperature, tmaC, tmaInheritedFromFirstRun: item.id !== group.id };
+          return { ...item, temperature: recalculateTemperatureData(next, { ...(state.temperatureSettings ?? DEFAULT_TEMPERATURE_SETTINGS), tmaC }, undefined, state.selectedEditions) };
+        }),
+      } }, "temperature.run-tma-updated", group.id, `更新 Test Run Tma：${tmaC}`);
+    });
   }
 
   function changeRunName(name: string) {

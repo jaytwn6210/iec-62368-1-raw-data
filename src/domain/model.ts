@@ -353,6 +353,7 @@ export interface TemperatureData {
   points: TemperaturePoint[];
   conditions: TemperatureCondition[];
   tmaC?: string;
+  tmaInheritedFromFirstRun?: boolean;
   resultFormat?: "default" | "tuv-rh";
 }
 

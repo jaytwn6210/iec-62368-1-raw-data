@@ -65,6 +65,36 @@ describe("Temperature Test Run creation", () => {
     expect(screen.getByRole("textbox", { name: "客戶定義 Tma" })).toHaveProperty("value", "45");
   });
 
+  it("updates an inherited Test Run 2 Tma when Test Run 1 is filled later, until Run 2 is edited", async () => {
+    const project = storage.project!;
+    project.temperatureSettings = { customer: "other", tmaC: "" };
+    project.groupsByTestItem[TEMPERATURE_ITEM_ID] = [{ id: uid(), name: "Test Run 1", sortOrder: 0, rows: [], temperature: createTemperatureData() }];
+    project.activeGroupId = project.groupsByTestItem[TEMPERATURE_ITEM_ID][0].id;
+    await openStoredWorkspace();
+    fireEvent.click(screen.getByRole("button", { name: "新增" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "沿用溫升點位" })).getByRole("button", { name: "不沿用" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "沿用限制值" })).getByRole("button", { name: "不沿用" }));
+    expect(screen.getByRole("textbox", { name: "客戶定義 Tma" })).toHaveProperty("value", "");
+    fireEvent.click(screen.getByRole("button", { name: /Test Run 1 0 列/ }));
+    fireEvent.change(screen.getByRole("textbox", { name: "客戶定義 Tma" }), { target: { value: "35" } });
+    fireEvent.click(screen.getByRole("button", { name: /Test Run 2 0 列/ }));
+    expect(screen.getByRole("textbox", { name: "客戶定義 Tma" })).toHaveProperty("value", "35");
+    fireEvent.change(screen.getByRole("textbox", { name: "客戶定義 Tma" }), { target: { value: "40" } });
+    fireEvent.click(screen.getByRole("button", { name: /Test Run 1 0 列/ }));
+    fireEvent.change(screen.getByRole("textbox", { name: "客戶定義 Tma" }), { target: { value: "37" } });
+    fireEvent.click(screen.getByRole("button", { name: /Test Run 2 0 列/ }));
+    expect(screen.getByRole("textbox", { name: "客戶定義 Tma" })).toHaveProperty("value", "40");
+    fireEvent.click(screen.getByRole("button", { name: "匯出" }));
+    await waitFor(() => expect(exportProjectFile).toHaveBeenCalledOnce());
+    const saved = vi.mocked(exportProjectFile).mock.calls[0][0];
+    expect(saved.groupsByTestItem[TEMPERATURE_ITEM_ID].map((run) => run.temperature?.tmaC)).toEqual(["37", "40"]);
+    cleanup();
+    storage.project = saved;
+    await openStoredWorkspace();
+    fireEvent.click(await screen.findByRole("button", { name: /Test Run 2 0 列/ }));
+    expect(screen.getByRole("textbox", { name: "客戶定義 Tma" })).toHaveProperty("value", "40");
+  });
+
   it("shows all run name suggestions from an empty field and links the sidebar name", async () => {
     const project = storage.project!;
     project.temperatureSettings = { customer: "other", tmaC: "35" };
