@@ -35,8 +35,8 @@
 | Temperature measurements | E2／E3／E4 | E2 與 E3 有一處公式差異；E3／E4 表格相同 |
 | Power source circuit classification | E2／E3／E4 | 測試方法相同；E2 輸出格式獨立，E3／E4 輸出格式相同 |
 | Mechanical energy source classifications (Plastic Fan) | E2／E3／E4 | 暫以共用版面及 demo 算式實作；正式逐版差異待審核 |
-| Mounting means for rack mounted equipment | E2／E3／E4 | 8.11 已實作；E2 表格與計算獨立，E3／E4 共用表格及 81.7 kg 封頂；Verdict 待定 |
-| Annex G.15.3.3／Annex G.15.2.3 Tubing and fittings compatibility test | E2／E3、E4 | 選擇頁分列；共用同一組 Test Run、PDF 擷取值與結果；條款對照待審核 |
+| Mounting means for rack mounted equipment | E2／E3／E4 | 8.11 已實作；結果頁同時顯示 E2 與 E3／E4 表格；E2 表格與計算獨立，E3／E4 共用一張表及 81.7 kg 封頂；Verdict 待定 |
+| Annex G.15.3.3／Annex G.15.2.3 Tubing and fittings compatibility test | E2／E3、E4 | 選擇頁單一入口；共用同一組 Test Run、PDF 擷取值與結果，依版本顯示條款；條款對照待審核 |
 | Annex G.15.3.4 Tubing and fittings compatibility test (For modular LFC) | E4 | 沿用 G.15.3.3 五筆資料與結果版型；Test Run、PDF 擷取值獨立保存，不與 G.15.3.3／G.15.2.3 連動 |
 | Telephone | E2／E3／E4 | H.2 固定三個 Location，Normal／Single-fault 名稱同步；IDC／IP／IPP 依 Vdc／Vp／Vpp 除以 5；後續欄位引用顯示後電流及時間；ITS1 使用 t1 三段公式與 Figure H.2 近似曲線執行 demo 判定；ITS2 使用 t1、t2、ITS1 與 IDC 計算，Normal／Single-fault 各以 16／20 mA 執行 demo 判定 |
 | Drop test of equipment containing a secondary lithium battery | E2／E3／E4 | 共用；Test Run、Excel 附件及結果表格已建立，Excel 欄位對應待提供 |

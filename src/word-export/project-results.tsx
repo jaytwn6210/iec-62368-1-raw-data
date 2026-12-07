@@ -16,7 +16,7 @@ function renderResultTables(project: ProjectState, item: TestItemDefinition, gro
     group: first,
     groups,
     activeItemId: item.id,
-    selectedEditions: project.selectedEditions,
+    selectedEditions: item.id === "family-rack-mounting" ? [edition] : project.selectedEditions,
     activeEdition: edition,
     update: () => undefined,
   }));

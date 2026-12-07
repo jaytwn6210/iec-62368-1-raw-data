@@ -3,9 +3,9 @@ import { getTestItemDefinition, TEST_CATALOG, dataFamilyId } from "./catalog";
 import { previewProject } from "./model";
 
 describe("provided test item catalog", () => {
-  it("contains 18 selectable families with matching edition revisions", () => {
-    expect(TEST_CATALOG).toHaveLength(18);
-    expect(new Set(TEST_CATALOG.map((item) => item.id)).size).toBe(18);
+  it("contains 17 selectable families with matching edition revisions", () => {
+    expect(TEST_CATALOG).toHaveLength(17);
+    expect(new Set(TEST_CATALOG.map((item) => item.id)).size).toBe(17);
     for (const item of TEST_CATALOG) {
       expect(item.revisions.map((revision) => revision.edition).sort()).toEqual([...item.editions].sort());
     }
@@ -36,7 +36,6 @@ describe("provided test item catalog", () => {
     expect(TEST_CATALOG.filter((item) => item.templateStatus === "layout_ready").map((item) => item.id)).toEqual([
       "family-power-source-circuit-classification",
       "family-mechanical-energy-fan-blades",
-      "family-tubing-compatibility-e2",
       "family-tubing-compatibility",
       "family-tubing-compatibility-modular-lfc",
       "family-ringing-signal-method-a-europe",
@@ -68,11 +67,13 @@ describe("provided test item catalog", () => {
     expect(dataFamilyId(item!.id)).toBe(item!.id);
   });
 
-  it("lists E2 before E3/E4 and shares the same G.15 Test Run storage", () => {
+  it("lists one G.15 item with separate edition clauses and shared Test Run storage", () => {
     const items = TEST_CATALOG.filter((item) => item.chapter === "Annex G.15");
-    expect(items.map((item) => item.code)).toEqual(["Annex G.15.3.3", "Annex G.15.2.3"]);
-    expect(items.map((item) => item.editions)).toEqual([["2"], ["3", "4"]]);
-    expect(items.map((item) => dataFamilyId(item.id))).toEqual(["family-tubing-compatibility", "family-tubing-compatibility"]);
+    expect(items.map((item) => item.code)).toEqual(["Annex G.15"]);
+    expect(items[0].editions).toEqual(["2", "3", "4"]);
+    expect(items[0].revisions.map((revision) => revision.clause)).toEqual(["Annex G.15.3.3", "Annex G.15.2.3", "Annex G.15.2.3"]);
+    expect(items[0].revisions.map((revision) => revision.displayName)).toEqual(Array(3).fill("Tubing and fittings compatibility test"));
+    expect(dataFamilyId(getTestItemDefinition("family-tubing-compatibility-e2")!.id)).toBe(items[0].id);
   });
 
   it("preserves temperature edition differences and review status", () => {

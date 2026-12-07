@@ -88,20 +88,25 @@ function DisplayKg({ value, roundUpToInteger = false }: { value: string | undefi
 }
 
 export function RackMountingResults(props: TemplateEditorProps) {
-  const { group, groups, selectedEditions, onEditionChange } = props;
-  const edition = useEdition(props);
+  const { group, groups, selectedEditions } = props;
   const runs = (groups ?? [group]).filter((candidate) => !candidate.voidedAt).sort((a, b) => a.sortOrder - b.sortOrder);
-  const e2 = edition === "2";
+  const editions: { label: string; calculationEdition: Edition }[] = [];
+  if (selectedEditions.includes("2")) editions.push({ label: "E2", calculationEdition: "2" });
+  const laterEditions = (["3", "4"] as Edition[]).filter((edition) => selectedEditions.includes(edition));
+  if (laterEditions.length) editions.push({ label: laterEditions.map((edition) => `E${edition}`).join(" / "), calculationEdition: "3" });
 
   return <div className="rack-results">
-    <div className="table-title"><div><h2>{runs.length > 1 ? `TEST RUN 計算結果（${runs.length} 筆）` : group.name}</h2><p>8.11 Mounting means for rack mounted equipment</p></div><div className="rack-result-actions"><Badge tone="warning">demo・不可用於合規判定</Badge><EditionSwitcher selectedEditions={selectedEditions} edition={edition} onEditionChange={onEditionChange} /></div></div>
-    <div className="rack-table-scroll"><table className={`rack-result-table ${e2 ? "rack-result-e2" : "rack-result-e34"}`} aria-label={`8.11 E${edition} Downward force test`}>
-      <colgroup><col /><col /><col /><col /></colgroup>
-      <tbody>
-        <tr><th colSpan={4} className="rack-heading">Downward force test</th></tr>
-        {runs.map((run) => <RackMountingResultRows key={run.id} run={run} edition={edition} />)}
-      </tbody>
-    </table></div>
+    <div className="table-title"><div><h2>{runs.length > 1 ? `TEST RUN 計算結果（${runs.length} 筆）` : group.name}</h2><p>8.11 Mounting means for rack mounted equipment</p></div><Badge tone="warning">demo・不可用於合規判定</Badge></div>
+    {editions.map(({ label, calculationEdition }) => <section className="rack-result-edition" aria-label={`${label} 計算結果`} key={label}>
+      <h3>{label}</h3>
+      <div className="rack-table-scroll"><table data-result-export className={`rack-result-table ${calculationEdition === "2" ? "rack-result-e2" : "rack-result-e34"}`} aria-label={`8.11 ${label} Downward force test`}>
+        <colgroup><col /><col /><col /><col /></colgroup>
+        <tbody>
+          <tr><th colSpan={4} className="rack-heading">Downward force test</th></tr>
+          {runs.map((run) => <RackMountingResultRows key={run.id} run={run} edition={calculationEdition} />)}
+        </tbody>
+      </table></div>
+    </section>)}
   </div>;
 }
 

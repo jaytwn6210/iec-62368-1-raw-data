@@ -6,12 +6,12 @@ const G15_E2 = "family-tubing-compatibility-e2";
 const G15_SHARED = "family-tubing-compatibility";
 
 export function normalizeG15Selections(project: ProjectState): ProjectState {
-  if (!project.selectedTestItemIds.includes(G15_SHARED) || !project.selectedEditions.includes("2") || project.selectedTestItemIds.includes(G15_E2)) return project;
-  const hasLaterEdition = project.selectedEditions.some((edition) => edition === "3" || edition === "4");
+  if (!project.selectedTestItemIds.includes(G15_E2) && project.activeTestItemId !== G15_E2) return project;
+  const selectedTestItemIds = [...new Set(project.selectedTestItemIds.map((id) => id === G15_E2 ? G15_SHARED : id))];
   return {
     ...project,
-    selectedTestItemIds: project.selectedTestItemIds.flatMap((id) => id === G15_SHARED ? hasLaterEdition ? [G15_E2, G15_SHARED] : [G15_E2] : [id]),
-    activeTestItemId: !hasLaterEdition && project.activeTestItemId === G15_SHARED ? G15_E2 : project.activeTestItemId,
+    selectedTestItemIds,
+    activeTestItemId: project.activeTestItemId === G15_E2 ? G15_SHARED : project.activeTestItemId,
   };
 }
 

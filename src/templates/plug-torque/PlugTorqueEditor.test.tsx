@@ -52,6 +52,18 @@ function UlSecurityHarness() {
 }
 
 describe("PlugTorqueEditor", () => {
+  it.each([
+    ["equipment moment", <Harness />, /EUT Description/],
+    ["blade securement", <UlHarness />, /Model/],
+    ["input contact security", <UlSecurityHarness />, /Model/],
+  ] as const)("marks the %s description as empty only until entered", (_name, element, label) => {
+    render(element);
+    const input = screen.getByLabelText(label);
+    expect(input.getAttribute("data-entry-empty")).toBe("true");
+    fireEvent.change(input, { target: { value: "Model A" } });
+    expect(input.getAttribute("data-entry-empty")).toBe("false");
+  });
+
   it("persists EUT description and recalculates a row immediately", () => {
     render(<Harness />);
     fireEvent.change(screen.getByLabelText(/EUT Description/), { target: { value: "Type A enclosure" } });

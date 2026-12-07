@@ -3,27 +3,38 @@ import { deserializeProject, serializeProject } from "./project-store";
 import { duplicateMeasurementGroup, newProject, uid } from "../domain/model";
 
 describe("project snapshot reopen", () => {
-  it("keeps legacy G.15 data while exposing both clause selections in an E2/E3 project", () => {
+  it("keeps legacy G.15 data while exposing one item in an E2/E3 project", () => {
     const project = newProject();
     project.selectedEditions = ["2", "3"];
     project.selectedTestItemIds = ["family-tubing-compatibility"];
     project.activeTestItemId = "family-tubing-compatibility";
     project.groupsByTestItem["family-tubing-compatibility"] = [{ id: uid(), name: "Model A", sortOrder: 0, rows: [], g15ManufacturerModel: "Model A" }];
     const reopened = deserializeProject(serializeProject(project));
-    expect(reopened.selectedTestItemIds).toEqual(["family-tubing-compatibility-e2", "family-tubing-compatibility"]);
+    expect(reopened.selectedTestItemIds).toEqual(["family-tubing-compatibility"]);
     expect(reopened.groupsByTestItem["family-tubing-compatibility"]).toEqual(project.groupsByTestItem["family-tubing-compatibility"]);
   });
 
-  it("maps a legacy E2-only G.15 selection to the E2 clause without moving its data", () => {
+  it("maps a legacy E2-only G.15 selection to the combined item without moving its data", () => {
     const project = newProject();
     project.selectedEditions = ["2"];
-    project.selectedTestItemIds = ["family-tubing-compatibility"];
-    project.activeTestItemId = "family-tubing-compatibility";
+    project.selectedTestItemIds = ["family-tubing-compatibility-e2"];
+    project.activeTestItemId = "family-tubing-compatibility-e2";
     project.groupsByTestItem["family-tubing-compatibility"] = [{ id: uid(), name: "Test Run 1", sortOrder: 0, rows: [] }];
     const reopened = deserializeProject(serializeProject(project));
-    expect(reopened.selectedTestItemIds).toEqual(["family-tubing-compatibility-e2"]);
-    expect(reopened.activeTestItemId).toBe("family-tubing-compatibility-e2");
+    expect(reopened.selectedTestItemIds).toEqual(["family-tubing-compatibility"]);
+    expect(reopened.activeTestItemId).toBe("family-tubing-compatibility");
     expect(reopened.groupsByTestItem["family-tubing-compatibility"]).toEqual(project.groupsByTestItem["family-tubing-compatibility"]);
+  });
+  it("deduplicates two legacy G.15 selections without changing their shared measurements", () => {
+    const project = newProject();
+    project.selectedEditions = ["2", "3", "4"];
+    project.selectedTestItemIds = ["family-tubing-compatibility-e2", "family-tubing-compatibility"];
+    project.activeTestItemId = "family-tubing-compatibility-e2";
+    project.groupsByTestItem["family-tubing-compatibility"] = [{ id: uid(), name: "Test Run 1", sortOrder: 0, rows: [], g15ManufacturerModel: "Model A" }];
+    const reopened = deserializeProject(serializeProject(project));
+    expect(reopened.selectedTestItemIds).toEqual(["family-tubing-compatibility"]);
+    expect(reopened.activeTestItemId).toBe("family-tubing-compatibility");
+    expect(reopened.groupsByTestItem).toEqual(project.groupsByTestItem);
   });
   it("reopens M44 worst-pair results independently of source files without storing raw series", () => {
     const project = newProject();

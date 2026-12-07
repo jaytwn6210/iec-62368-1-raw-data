@@ -11,11 +11,23 @@ function resultFor(edition: Edition, weight = "100") {
     id: uid(), name: "Test Run 1", sortOrder: 0, rows: [],
     rackMounting: { weightKgE2: weight, weightKgE34: weight, actualAdditionalForceKgE2: "12", actualAdditionalForceKgE34: "14" },
   };
-  const view = render(<RackMountingResults group={group} activeItemId="family-rack-mounting" update={vi.fn()} selectedEditions={["2", "3", "4"]} activeEdition={edition} onEditionChange={vi.fn()} />);
+  const view = render(<RackMountingResults group={group} activeItemId="family-rack-mounting" update={vi.fn()} selectedEditions={[edition]} activeEdition={edition} onEditionChange={vi.fn()} />);
   return view.container.querySelector("table")!;
 }
 
 describe("8.11 result table", () => {
+  it("shows E2 and the shared E3/E4 table together for a three-edition project", () => {
+    const group: MeasurementGroup = { id: uid(), name: "Test Run 1", sortOrder: 0, rows: [], rackMounting: { weightKgE2: "100", weightKgE34: "100", actualAdditionalForceKgE2: "", actualAdditionalForceKgE34: "" } };
+    const view = render(<RackMountingResults group={group} activeItemId="family-rack-mounting" update={vi.fn()} selectedEditions={["2", "3", "4"]} activeEdition="2" />);
+    const tables = view.getAllByRole("table");
+    expect(tables).toHaveLength(2);
+    expect(tables[0].getAttribute("aria-label")).toContain("E2");
+    expect(tables[1].getAttribute("aria-label")).toContain("E3 / E4");
+    expect(tables[0].textContent).not.toContain("800 N");
+    expect(tables[1].textContent).toContain("800 N");
+    expect(view.queryByRole("group", { name: "切換測試版本" })).toBeNull();
+  });
+
   it("matches the revised E2 six-row, four-column table", () => {
     const table = resultFor("2");
     const rows = within(table).getAllByRole("row");
@@ -71,9 +83,9 @@ describe("8.11 result table", () => {
     const first: MeasurementGroup = { id: uid(), name: "Test Run 1", sortOrder: 0, rows: [], rackMounting: { weightKgE2: "100", weightKgE34: "100", actualAdditionalForceKgE2: "", actualAdditionalForceKgE34: "" } };
     const second: MeasurementGroup = { id: uid(), name: "Test Run 2", sortOrder: 1, rows: [], rackMounting: { weightKgE2: "50.00", weightKgE34: "50.00", actualAdditionalForceKgE2: "", actualAdditionalForceKgE34: "" } };
     const third: MeasurementGroup = { id: uid(), name: "Test Run 3", sortOrder: 2, rows: [] };
-    const editor = (groups: MeasurementGroup[], edition: Edition = "2") => <RackMountingResults group={first} groups={groups} activeItemId="family-rack-mounting" update={vi.fn()} selectedEditions={["2", "3", "4"]} activeEdition={edition} onEditionChange={vi.fn()} />;
+    const editor = (groups: MeasurementGroup[], edition: Edition = "2") => <RackMountingResults group={first} groups={groups} activeItemId="family-rack-mounting" update={vi.fn()} selectedEditions={[edition]} activeEdition={edition} onEditionChange={vi.fn()} />;
     const view = render(editor([first, second]));
-    const table = view.getByRole("table");
+    let table = view.getByRole("table");
     let rows = within(table).getAllByRole("row");
     expect(table.querySelectorAll("col")).toHaveLength(4);
     expect(rows).toHaveLength(11);
@@ -91,6 +103,7 @@ describe("8.11 result table", () => {
     expect(rows[13].querySelector("td")?.textContent).toBe("");
 
     view.rerender(editor([third, { ...second, voidedAt: "2026-01-01" }, first], "3"));
+    table = view.getByRole("table");
     rows = within(table).getAllByRole("row");
     expect(rows).toHaveLength(13);
     expect(rows[1].querySelector("td")?.textContent).toBe("100");
