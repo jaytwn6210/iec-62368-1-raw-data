@@ -313,13 +313,13 @@ export function TemperatureResults({ project = newProject(), group, activeItemId
     <tr className="temp-advantech-conditions"><th>供電／測試條件</th>{data.conditions.map((condition) => <th key={condition.id} colSpan={2} className={Object.keys(condition.measurements).length === 0 ? "temp-empty-condition" : undefined}>{Object.keys(condition.measurements).length === 0 && !editableTemperatureConditionName(condition.name).trim() ? "" : temperatureConditionLabel(condition.name)}</th>)}<th>—</th></tr>
     <tr className="temp-advantech-subheads"><th>—</th>{data.conditions.flatMap((condition) => [<th key={`${condition.id}-measured`}>Measured</th>, <th key={`${condition.id}-shifted`}>Shifted</th>])}<th>—</th></tr>
   </> : <tr><th>Maximum measured temperature T of part/at</th>{data.conditions.map((condition) => <th key={condition.id} className={Object.keys(condition.measurements).length === 0 ? "temp-empty-condition" : undefined}>{Object.keys(condition.measurements).length === 0 && !editableTemperatureConditionName(condition.name).trim() ? "" : temperatureConditionLabel(condition.name)}</th>)}<th>Allowed Tmax (°C)</th></tr>}</thead><tbody>
-    {singleFault ? measuredRows("accessible") : <>
+    {!singleFault && <>
       {measuredRows("component")}
       {!showRaw && referenceRow("Tma", undefined, tma)}
       {referenceRow("Tamb", ambient, showRaw ? tma : undefined)}
-      {measuredRows("accessible")}
-      {!showRaw && referenceRow("Tamb (shift to 25°C)", undefined, accessibleTarget)}
-      {referenceRow("Tamb", ambient, showRaw ? accessibleTarget : undefined)}
     </>}
+    {measuredRows("accessible")}
+    {!showRaw && referenceRow("Tamb (shift to 25°C)", undefined, accessibleTarget)}
+    {referenceRow("Tamb", ambient, showRaw ? accessibleTarget : undefined)}
   </tbody></table></div></div>;
 }
