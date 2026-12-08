@@ -45,6 +45,7 @@ describe("Annex B.2.5 verification pages", () => {
     render(<Harness />);
     const shift = screen.getByLabelText("第 1 行 P (W) shift");
     expect(shift.textContent).toBe("");
+    expect(screen.getByLabelText("第 1 行 VA > P (W) shift：未判定").textContent).toBe("—");
     fireEvent.change(screen.getByLabelText("第 1 行 uV"), { target: { value: "281" } });
     fireEvent.change(screen.getByLabelText("第 1 行 iA"), { target: { value: "5" } });
     fireEvent.change(screen.getByLabelText("第 1 行 P (W)"), { target: { value: "1403" } });
@@ -59,14 +60,14 @@ describe("Annex B.2.5 verification pages", () => {
     expect(cells[7].textContent).toBe("PASS");
     expect(cells[8].textContent).toBe("1.41 kW");
     expect(cells[9].classList.contains("input-test-shift-over-va")).toBe(true);
-    expect(cells[9].textContent).toBe("");
+    expect(cells[9].textContent).toBe("FAIL");
     fireEvent.click(screen.getByText("切換頁面"));
     expect(document.querySelector(".input-test-results-table tbody tr:not(.input-test-run-divider) td:nth-child(5)")?.textContent).toBe("1.41 kW");
     fireEvent.click(screen.getByText("切換頁面"));
     fireEvent.change(screen.getByLabelText("第 1 行 P (W)"), { target: { value: "1400" } });
     expect(screen.getByLabelText("第 1 行 P (W) shift").textContent).toBe("1.4 kW");
     expect(screen.getByLabelText("第 1 行 VA > P (W) shift：P shift 未超過 VA").classList.contains("input-test-shift-over-va")).toBe(false);
-    expect(screen.getByLabelText("第 1 行 VA > P (W) shift：P shift 未超過 VA").textContent).toBe("");
+    expect(screen.getByLabelText("第 1 行 VA > P (W) shift：P shift 未超過 VA").textContent).toBe("PASS");
     fireEvent.click(screen.getByText("切換頁面"));
     expect(document.querySelector(".input-test-results-table tbody tr:not(.input-test-run-divider) td:nth-child(5)")?.textContent).toBe("1.4 kW");
   });
