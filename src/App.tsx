@@ -17,7 +17,6 @@ import { UpdateControl } from "./components/UpdateControl";
 import { ProjectToolbarActions, type ProjectToolbarActionsProps } from "./components/ProjectToolbarActions";
 import { TEMPLATE_REGISTRY } from "./templates/registry";
 import { MainPageTemplate, type WorkspaceTab } from "./layouts/MainPageTemplate";
-import { WordExportPanel } from "./word-export/WordExportPanel";
 import { createResultWordDocument } from "./word-export/result-document";
 import { collectProjectResultSections } from "./word-export/project-results";
 import { RACK_MOUNTING_ID, emptyRackMountingData, reconcileRackMountingEditions, updateRackMountingData, upgradeRackMountingRules } from "./domain/rack-mounting";
@@ -507,7 +506,6 @@ export function App() {
           {activeItem && <>
             {tab === "data" && (activeGroup ? (() => { const Editor = TEMPLATE_REGISTRY[activeItem.id]?.editor; return Editor ? <Editor project={project} projectId={project.id} group={activeGroup} activeItemId={activeItem.id} selectedEditions={project.selectedEditions} activeEdition={activeRackEdition} onEditionChange={setRackEdition} update={update} /> : <NoticePanel title="模板尚未實作">此測項已預留資料模型，之後可在獨立模板目錄完成再註冊整合。</NoticePanel>; })() : <EmptyState title="尚無資料組">從第二層側邊欄新增第一個 {activeItem.groupLabel}。</EmptyState>)}
             {tab === "results" && (activeGroup ? (() => { const ResultEditor = TEMPLATE_REGISTRY[activeItem.id]?.resultEditor; return ResultEditor ? activeItem.id === TEMPERATURE_ITEM_ID ? <div className="all-results"><h2>全部 {activeItem.groupLabel} 計算結果</h2>{activeRuns.map((run) => <ResultEditor key={run.id} project={project} projectId={project.id} group={run} groups={groups} activeItemId={activeItem.id} selectedEditions={project.selectedEditions} activeEdition={activeRackEdition} onEditionChange={setRackEdition} update={update} />)}</div> : <ResultEditor project={project} projectId={project.id} group={activeGroup} groups={groups} activeItemId={activeItem.id} selectedEditions={project.selectedEditions} activeEdition={activeRackEdition} onEditionChange={setRackEdition} update={update} /> : <NoticePanel title="計算結果尚未啟用">正式公式與限制值尚未提供。結果會保留完整精度與規則版本，不會只保存畫面四捨五入值。</NoticePanel>; })() : <EmptyState title="尚無資料組">從第二層側邊欄新增第一個 {activeItem.groupLabel}。</EmptyState>)}
-            {tab === "word-export" && <WordExportPanel familyId={activeItem.id} editions={project.selectedEditions} testRuns={groups.filter((group) => !group.voidedAt)} project={project} update={update} />}
           </>}
         </MainPageTemplate>
       )}

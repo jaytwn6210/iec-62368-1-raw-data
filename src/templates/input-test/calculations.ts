@@ -146,7 +146,7 @@ export function inputTestIFuse(data: InputTestRowData, settings: InputTestSettin
   return data.iFuseOverrideA ?? (fuseNo && fuseNo !== "--" ? data.iA : "");
 }
 
-const EDITABLE_COLUMNS = ["uV", "iA", "iRatedA", "pW", "ratedOutputW"] as const;
+const EDITABLE_COLUMNS = ["uV", "hz", "iA", "iRatedA", "pW", "ratedOutputW"] as const;
 export type InputTestEditableColumn = (typeof EDITABLE_COLUMNS)[number];
 
 function cleanCell(value: string): string {
@@ -170,7 +170,7 @@ export function readInputTestClipboard(plain: string, html: string): string[][] 
   }
   while (grid.length && grid[grid.length - 1].every((cell) => !cell)) grid.pop();
   const first = grid[0]?.[0]?.toLowerCase().replace(/[^a-z]/g, "") ?? "";
-  if (grid.length > 1 && ["uv", "ia", "irateda", "pw", "ratedoutputw"].includes(first)) grid.shift();
+  if (grid.length > 1 && ["uv", "hz", "ia", "irateda", "pw", "ratedoutputw"].includes(first)) grid.shift();
   return grid.length ? grid : undefined;
 }
 
@@ -180,12 +180,18 @@ export function pasteInputTestCells(rows: MeasurementRow[], startRow: number, st
     const target = startRow + rowOffset;
     while (next.length <= target) next.push(createInputTestRow(next.length + 1));
     const data = { ...(next[target].inputTest ?? emptyInputTestData()) };
-    const fullTable = cells.length >= 7;
-    const physicalStart = [0, 1, 2, 3, 6][startColumn];
+    const fullTable = cells.length >= 9;
+    const legacyFullTable = cells.length >= 7 && !fullTable;
+    const legacyCompact = cells.length === 5 && startColumn === 0;
+    const physicalStart = legacyFullTable ? [0, 0, 1, 2, 3, 6][startColumn] : [0, 1, 2, 3, 4, 7][startColumn];
     cells.forEach((value, columnOffset) => {
-      const column = fullTable ? [0, 1, 2, 3, -1, -1, 4, -1][physicalStart + columnOffset] : startColumn + columnOffset;
+      const column = fullTable ? [0, 1, 2, 3, 4, -1, -1, 5, -1][physicalStart + columnOffset]
+        : legacyFullTable ? [0, 2, 3, 4, -1, -1, 5, -1][physicalStart + columnOffset]
+        : legacyCompact ? [0, 2, 3, 4, 5][columnOffset]
+        : startColumn + columnOffset;
       const field = EDITABLE_COLUMNS[column];
       if (!field) return;
+      if (field === "hz" && settings.mode === "dc") return;
       if (field === "pW") {
         if (settings.mode === "dc") data.pDcOverrideW = value || undefined;
         else data.pAcW = value;

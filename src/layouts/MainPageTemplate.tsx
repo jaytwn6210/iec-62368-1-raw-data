@@ -11,12 +11,11 @@ import { CompanyBrand } from "../components/CompanyBrand";
 import { UpdateControl } from "../components/UpdateControl";
 import { ProjectToolbarActions, type ProjectToolbarActionsProps } from "../components/ProjectToolbarActions";
 
-export type WorkspaceTab = "data" | "results" | "word-export";
+export type WorkspaceTab = "data" | "results";
 
 const WORKSPACE_TABS: Array<{ id: WorkspaceTab; label: string }> = [
   { id: "data", label: "測試資料" },
   { id: "results", label: "計算結果" },
-  { id: "word-export", label: "Word 匯出" },
 ];
 
 export interface MainPageTemplateProps extends ProjectToolbarActionsProps {

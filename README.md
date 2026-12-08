@@ -20,7 +20,7 @@ Windows 單機的 IEC 62368-1 測試資料管理桌面程式，測試資料保�
 - 選擇測試項目依序列出 Annex Q.1、Annex Y.4.3、Annex B.2.5；未定章節的項目歸在「其它」。
 - 4.7 Plug torque：EUT Description、獨立 Test Run、A/B 位移、完整精度 moment、PASS/FAIL 與流程圖。計算結果頁依四欄附件表格顯示 EUT position、法碼重量、計算力矩與限制值，依 Test Run 向下接續；力矩畫面與 Word 顯示到小數第二位並無條件進位，儲存與判定仍使用完整精度。
 - 兩個 4.7 UL 測項共用 TEST RUN、Model、預設 12 列 Plug pin 分組與卡尺量測示意圖；第 4、8、12 列 Earthing Pin 任一刪除按鈕會連動移除三列，刪除後不補回。依測試前後插頭長度自動計算 B-A 位移。Blade securement 保留 2.4 mm 與 PASS／FAIL，計算結果頁依附件五欄三列顯示各 Plug pin 位移，缺資料時顯示 `--`；Input contacts 不顯示限制值及判定欄，計算結果頁依附件四欄三列顯示位移，合併欄同一行標示 Both Blades 與 Earthing Pin 各自數值，缺資料時顯示 `-`。
-- Annex B.2.5 Input test（驗算）：每組 Test Run 預設八行，AC／DC 可切換；VA 與 DC 預設 P 使用完整精度 U × I，P 可手動覆寫。I 超過 1.1 倍額定電流時顯示紅色 FAIL 原因；VA > P 與 P > Rated Output 分別判定。Word 多行貼上自動擴行，資料與結果頁同步增刪。結果頁彙整所有未作廢 Test Run，新增 Test Run 會自動增加對應資料列；沿用附件九欄表格，提供 Hz、Fuse No、I fuse 與 Condition/status 輸入及 Fuse 整欄帶入。所有判定為 demo，不可用於合規判定。
+- Annex B.2.5 Input test（驗算）：每組 Test Run 預設八行，AC／DC 可切換；VA 與 DC 預設 P 使用完整精度 U × I，P 可手動覆寫。I 超過 1.1 倍額定電流時顯示紅色 FAIL 原因；VA > P 與 P > Rated Output 分別判定。Word 多行貼上自動擴行，資料與結果頁同步增刪。測試資料頁的 U、Hz、I 依序輸入，結果頁的 Hz 直接顯示資料頁數值；P rated (W) 逐列獨立手動輸入，預設顯示 `--`。結果頁彙整所有未作廢 Test Run；Fuse No、I fuse 與 Condition/status 仍可輸入。所有判定為 demo，不可用於合規判定。
 - 6.2.2 Power source circuit classification：單一 TEST RUN 可新增多組獨立量測表格；第一組含 Source，新增組直接從 Description 開始。每組均含 6 列預設 Volts／Load、動態新增列與 VA 自動計算。VA 保存完整精度並以無條件進位顯示至小數第二位。計算結果頁依使用者提供的範例呈現 E2 與 E3／E4 輸出表格；依使用者提供的 VA 門檻示範 PS1／PS2／PS3 判定，尚不可用於正式合規判定。
 - Annex Q.1 Limited power source：選取時自動建立六列預設 Test Run；資料頁使用 Output Circuit／Components、Volts／Load／VA，數值量測欄保留 1000 ms 延遲自動跳欄。結果頁依參考圖片分別顯示 E2 與 E3／E4 表格，每組 Output Circuit 各顯示一列，Volts、Load、VA 分別取整欄最大值。Time 提供 5／60 秒選項；E2 S Limit 預設 100，其餘 Limit 預設 8，均可修改。Uoc 大於 60 V、Isc 或 S 量測值大於目前 Limit 時標紅；30 V < Uoc ≤ 60 V 時顯示 150/Uoc 的 Isc 限值提醒。可單獨移除或恢復各版結果列，量測資料仍保留；規則屬示範，仍不可用於正式合規判定。
 - ATX Formula：選取測項時預設建立 Test Run 1；固定五路輸出，輸入額定電流、總瓦數與 3.3 Vdc／5 Vdc 共用瓦數後，顯示 A／B／C 三組示範配置。型號欄位與側欄 Test Run 名稱連動；測試資料頁在輸入表格上方顯示型號，計算結果頁在每組有效結果表格上方顯示型號，所有 Test Run 的結果在同一頁依序呈現。Condition C 依 5 Vsb、−12 Vdc、3.3 Vdc 順序補足 12 V 不足的功率；結果電流可手動調整，表格可圈選複製至 Word。計算結果不可用於 IEC 合規判定。
@@ -30,7 +30,7 @@ Windows 單機的 IEC 62368-1 測試資料管理桌面程式，測試資料保�
 - 測試資料頁在施力選項下方顯示 `Formula: 330 N = 33.7 kg; 530 N = 54.1 kg`；E3／E4 另顯示 `800 N = 81.7 kg`，並在第 03 區方框下方依目前版本顯示判定條件。
 - 「建議額外施力」在測試資料頁無條件進位至整數顯示；實際保存與後續計算仍使用未進位的完整精度值。結果頁依新版附件保留 `Actual additional force applied downwards through the center of gravity for 1 min (kg):` 的靜態末列，數值格留白且不恢復實際施力輸入。
 - 其餘尚未提供欄位、公式與限制值的測項可建立獨立 Test Run，並以「模板待設計」安全提示呈現，不預設合規邏輯。
-- 測項工作區提供測試資料、計算結果與 Word 匯出頁籤；各測項的匯入來源及稽核資料仍按原有規則保存。
+- 測項工作區提供測試資料與計算結果頁籤；右上角「匯出 Word」仍可匯出全案件計算結果。各測項的匯入來源及稽核資料仍按原有規則保存。
 - `.iecproj` 單一 SQLite 專案檔、原子儲存、匯入雜湊及稽核資料表的後端骨架。
 - 桌面版「匯出」可選擇 `.iecproj` 儲存路徑；「匯入」可重新開啟。瀏覽器預覽支援另存視窗時可選路徑，否則下載 JSON 快照，並保留舊版本機快照的讀取相容性。
 - 「匯出」與「結案」使用相同副檔名：桌面版皆為 `.iecproj`，瀏覽器預覽皆為 `.demo.json`。結案設定密碼與匯入解鎖時，可點擊欄位右側圖示顯示或隱藏輸入內容。

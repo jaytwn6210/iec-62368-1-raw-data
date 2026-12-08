@@ -99,16 +99,28 @@ describe("Annex B.2.5 verification calculations", () => {
     expect(result.ratedOutputW).toBe("120");
     expect(result.result?.vaExact).toBe("184");
     expect(JSON.stringify(result)).not.toContain("9999");
+    const dc = pasteInputTestCells(createInitialInputTestRows(), 0, 0, grid!, { ...defaultInputTestSettings(), mode: "dc" })[0].inputTest!;
+    expect(dc.hz).toBe("");
+  });
+
+  it("pastes the new Hz column and skips calculated cells in a full data table", () => {
+    const grid = readInputTestClipboard("U (V)\tHz\tI (A)\tI rated (A)\tP (W)\tVA\tVA > P\tRated Output (W)\tVerdict\n230\t60\t0.8\t1\t150\t9999\tFAIL\t120\tPASS", "");
+    const result = pasteInputTestCells(createInitialInputTestRows(), 0, 0, grid!, defaultInputTestSettings())[0].inputTest!;
+    expect(result).toMatchObject({ uV: "230", hz: "60", iA: "0.8", iRatedA: "1", pAcW: "150", ratedOutputW: "120" });
+    expect(result.result?.vaExact).toBe("184");
+    expect(JSON.stringify(result)).not.toContain("9999");
   });
 
   it("round-trips optional inputs and exact results through the project snapshot", () => {
     const project = newProject();
     const settings = defaultInputTestSettings();
     const rows = createInitialInputTestRows();
-    rows[0] = { ...rows[0], inputTest: { ...emptyInputTestData(), uV: "0.333", iA: "3", result: calculateInputTestResult({ ...emptyInputTestData(), uV: "0.333", iA: "3" }, settings) } };
+    rows[0] = { ...rows[0], inputTest: { ...emptyInputTestData(), uV: "0.333", hz: "60", iA: "3", pRatedW: "1200", result: calculateInputTestResult({ ...emptyInputTestData(), uV: "0.333", iA: "3" }, settings) } };
     project.groupsByTestItem["family-input-test-verification"] = [{ id: "run-1", name: "Test Run 1", sortOrder: 0, rows, inputTestSettings: settings }];
     const reopened = deserializeProject(serializeProject(project));
     expect(reopened.groupsByTestItem["family-input-test-verification"][0].rows[0].inputTest?.result?.vaExact).toBe("0.999");
+    expect(reopened.groupsByTestItem["family-input-test-verification"][0].rows[0].inputTest?.hz).toBe("60");
+    expect(reopened.groupsByTestItem["family-input-test-verification"][0].rows[0].inputTest?.pRatedW).toBe("1200");
   });
 
   it("reopens inherited Rated Output with only the first raw value saved", () => {

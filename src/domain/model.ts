@@ -188,6 +188,7 @@ export interface InputTestRowData {
   pDcOverrideW?: string;
   ratedOutputW: string;
   hz: string;
+  pRatedW?: string;
   fuseNoOverride?: string;
   iFuseOverrideA?: string;
   conditionStatus: string;

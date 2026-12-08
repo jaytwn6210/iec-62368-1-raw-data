@@ -53,6 +53,21 @@ describe("Annex B.2.5 verification pages", () => {
     expect(ratedOutput.getAttribute("data-entry-empty")).toBe("false");
   });
 
+  it("maps a manual AC Hz value to results and leaves DC Hz inapplicable", () => {
+    render(<Harness />);
+    fireEvent.change(screen.getByLabelText("第 1 行 Hz"), { target: { value: "60" } });
+    fireEvent.click(screen.getByText("切換頁面"));
+    const first = document.querySelector<HTMLTableRowElement>(".input-test-results-table tbody tr:not(.input-test-run-divider)")!;
+    expect(first.cells[1].textContent).toBe("60");
+    expect(first.cells[1].querySelector("input")).toBeNull();
+    fireEvent.click(screen.getByText("切換頁面"));
+    fireEvent.click(screen.getByLabelText("DC 輸入"));
+    expect(screen.queryByLabelText("第 1 行 Hz")).toBeNull();
+    expect(document.querySelector(".input-test-data-table tbody tr td:nth-child(3)")?.textContent).toBe("--");
+    fireEvent.click(screen.getByText("切換頁面"));
+    expect(document.querySelector(".input-test-results-table tbody tr:not(.input-test-run-divider) td:nth-child(2)")?.textContent).toBe("--");
+  });
+
   it("creates the 30 ATX voltage rows and three result conditions only once", () => {
     render(<Harness />);
     fireEvent.click(screen.getByLabelText("ATX Power"));
@@ -80,26 +95,27 @@ describe("Annex B.2.5 verification pages", () => {
     expect(expectedStatuses.map((_, index) => (screen.getByLabelText(`Test Run 1 第 ${index + 1} 行 Condition/status`) as HTMLInputElement).value)).toEqual(expectedStatuses);
   });
 
-  it("fills ATX result frequencies from one value or a range and preserves a row override", () => {
+  it("enters Hz on the data page and shows the same value read only in results", () => {
     render(<Harness />);
     fireEvent.click(screen.getByLabelText("ATX Power"));
     fireEvent.change(screen.getByLabelText("頻率 (Hz)"), { target: { value: "50" } });
+    expect((screen.getByLabelText("第 1 行 Hz") as HTMLInputElement).value).toBe("50");
+    expect((screen.getByLabelText("第 30 行 Hz") as HTMLInputElement).value).toBe("50");
     fireEvent.click(screen.getByText("切換頁面"));
-    expect((screen.getByLabelText("Test Run 1 第 1 行 Hz") as HTMLInputElement).value).toBe("50");
-    expect((screen.getByLabelText("Test Run 1 第 30 行 Hz") as HTMLInputElement).value).toBe("50");
+    let resultRows = document.querySelectorAll<HTMLTableRowElement>(".input-test-results-table tbody tr:not(.input-test-run-divider)");
+    expect(resultRows[0].cells[1].textContent).toBe("50");
+    expect(resultRows[29].cells[1].textContent).toBe("50");
+    expect(screen.queryByLabelText("Test Run 1 第 1 行 Hz")).toBeNull();
     fireEvent.click(screen.getByText("切換頁面"));
     fireEvent.change(screen.getByLabelText("頻率 (Hz)"), { target: { value: "50-60" } });
-    fireEvent.click(screen.getByText("切換頁面"));
-    expect((screen.getByLabelText("Test Run 1 第 1 行 Hz") as HTMLInputElement).value).toBe("50");
-    expect((screen.getByLabelText("Test Run 1 第 2 行 Hz") as HTMLInputElement).value).toBe("60");
-    expect((screen.getByLabelText("Test Run 1 第 29 行 Hz") as HTMLInputElement).value).toBe("50");
-    expect((screen.getByLabelText("Test Run 1 第 30 行 Hz") as HTMLInputElement).value).toBe("60");
-    fireEvent.change(screen.getByLabelText("Test Run 1 第 2 行 Hz"), { target: { value: "55" } });
-    fireEvent.click(screen.getByText("切換頁面"));
+    expect((screen.getByLabelText("第 2 行 Hz") as HTMLInputElement).value).toBe("60");
+    fireEvent.change(screen.getByLabelText("第 2 行 Hz"), { target: { value: "55" } });
     fireEvent.change(screen.getByLabelText("頻率 (Hz)"), { target: { value: "50-65" } });
     fireEvent.click(screen.getByText("切換頁面"));
-    expect((screen.getByLabelText("Test Run 1 第 2 行 Hz") as HTMLInputElement).value).toBe("55");
-    expect((screen.getByLabelText("Test Run 1 第 4 行 Hz") as HTMLInputElement).value).toBe("65");
+    resultRows = document.querySelectorAll<HTMLTableRowElement>(".input-test-results-table tbody tr:not(.input-test-run-divider)");
+    expect(resultRows[0].cells[1].textContent).toBe("50");
+    expect(resultRows[1].cells[1].textContent).toBe("55");
+    expect(resultRows[3].cells[1].textContent).toBe("65");
   });
 
   it("shows ATX Power rating fields and restores the Other AC/DC controls", () => {
@@ -141,9 +157,14 @@ describe("Annex B.2.5 verification pages", () => {
     fireEvent.click(screen.getByText("切換頁面"));
     const resultRows = document.querySelectorAll<HTMLTableRowElement>(".input-test-results-table tbody tr:not(.input-test-run-divider)");
     expect(resultRows[0].cells[3].textContent).toBe("11");
-    expect(resultRows[0].cells[5].textContent).toBe("510");
+    expect((screen.getByLabelText("Test Run 1 第 1 行 P rated (W)") as HTMLInputElement).value).toBe("--");
     expect(resultRows[1].cells[3].textContent).toBe("8");
-    expect(resultRows[1].cells[5].textContent).toBe("550");
+    expect((screen.getByLabelText("Test Run 1 第 2 行 P rated (W)") as HTMLInputElement).value).toBe("--");
+    fireEvent.change(screen.getByLabelText("Test Run 1 第 1 行 P rated (W)"), { target: { value: "1200" } });
+    fireEvent.click(screen.getByText("切換頁面"));
+    expect((screen.getByLabelText("第 1 行 Rated Output (W)") as HTMLInputElement).value).toBe("510");
+    fireEvent.click(screen.getByText("切換頁面"));
+    expect((screen.getByLabelText("Test Run 1 第 1 行 P rated (W)") as HTMLInputElement).value).toBe("1200");
   });
 
   it("maps an ATX current range to 100 V and 240 V rows only", () => {
@@ -205,9 +226,9 @@ describe("Annex B.2.5 verification pages", () => {
     expect((screen.getByLabelText("第 9 行 Rated Output (W)") as HTMLInputElement).value).toBe("170");
     fireEvent.click(screen.getByText("切換頁面"));
     const resultRows = view.container.querySelectorAll<HTMLTableRowElement>(".input-test-results-table tbody tr:not(.input-test-run-divider)");
-    expect(resultRows[1].cells[5].textContent).toBe("200");
-    expect(resultRows[2].cells[5].textContent).toBe("170");
-    expect(resultRows[8].cells[5].textContent).toBe("170");
+    expect(resultRows[1].cells[5].querySelector("input")?.value).toBe("--");
+    expect(resultRows[2].cells[5].querySelector("input")?.value).toBe("--");
+    expect(resultRows[8].cells[5].querySelector("input")?.value).toBe("--");
   });
 
   it("links the input and result pages, applies DC auto power, and preserves manual fuse values", () => {
@@ -221,7 +242,7 @@ describe("Annex B.2.5 verification pages", () => {
     expect((screen.getByLabelText("第 1 行 P (W)") as HTMLInputElement).value).toBe("276");
     fireEvent.change(screen.getByLabelText("第 1 行 P (W)"), { target: { value: "250" } });
     expect(view.container.querySelectorAll(".input-test-verdict.pass")).toHaveLength(0);
-    expect(view.container.querySelector(".input-test-data-table tbody tr td:nth-child(7)")?.textContent).toBe("--");
+    expect(view.container.querySelector(".input-test-data-table tbody tr td:nth-child(8)")?.textContent).toBe("--");
 
     fireEvent.click(screen.getByText("切換頁面"));
     const first = view.container.querySelector<HTMLTableRowElement>(".input-test-results-table tbody tr:not(.input-test-run-divider)")!;
