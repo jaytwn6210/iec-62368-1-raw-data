@@ -30,3 +30,4 @@ GitHub Releases 會把附件檔名中的空格改成句點，因此本機正式�
 - 1.0.1 正式 Setup 與更新器簽章已在本機建置；新版固定檔名、安裝檔 SHA-256、更新清單附件 URL 與 `.sig` 已核對。TypeScript、前端 329 項測試、前端 build 與 Rust `cargo check` 通過。隔離測試識別碼的 0.1.3 Setup 原地升級至 1.0.1 Setup，安裝路徑與測試 AppData 標記均保留，測試安裝已清理。
 - 1.0.3 正式 Setup 與更新器簽章已在本機建置；`latest.json` 的版本、附件 URL 與簽章一致。TypeScript、前端 357 項測試、正式前端 build、Rust `cargo check` 與 17 項 Rust 測試通過。隔離測試識別碼的 1.0.2 安裝原地升級至 1.0.3，既有測試標記仍保留。
 - 1.0.10 正式 Setup 與更新器簽章已在本機建置；正式檔案與 Tauri 原始產物的 SHA-256 和簽章相同，`latest.json` 的版本、附件 URL 與簽章一致。TypeScript、前端 409 項測試、正式前端 build 與 Rust `cargo check` 通過。Setup SHA-256：`7871089C4109EFAB285BA4A958510F96448F59E91D3078DD2B98432DA70FA708`。此輪未執行隔離環境的舊版原地升級實測。
+- 1.0.11 正式 Setup 與更新器簽章已在本機建置；正式檔案與 Tauri 原始產物的 SHA-256 相同，`latest.json` 的版本、附件 URL 與簽章一致。前端 421 項測試與正式建置通過，Tauri release 編譯完成。Setup SHA-256：`FE224F81AEF56F40178308288DB918588C1F84C53CF6AEA0DC4CC383C717B909`。此輪未執行隔離環境的舊版原地升級實測。
