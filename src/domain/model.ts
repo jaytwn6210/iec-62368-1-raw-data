@@ -198,7 +198,7 @@ export interface InputTestRowData {
 }
 
 export interface InputTestResult {
-  ruleVersion: "annex-b25-verification-demo-v1";
+  ruleVersion: "annex-b25-verification-demo-v1" | "annex-b25-verification-demo-v2";
   generatedAt: string;
   inputSnapshot: {
     mode: "ac" | "dc";
@@ -211,6 +211,9 @@ export interface InputTestResult {
   };
   vaExact: string;
   effectivePowerW: string;
+  powerShiftDisplay?: string;
+  powerShiftEquivalentW?: string;
+  shiftVaVerdict?: "PASS" | "FAIL";
   currentVerdict?: "PASS" | "FAIL";
   vaPowerVerdict?: "PASS" | "FAIL";
   powerRatedVerdict?: "PASS" | "FAIL";

@@ -6,7 +6,7 @@ import { getTestItemDefinition } from "../../domain/catalog";
 import { audit, type InputTestRowData, type InputTestSettings, type MeasurementGroup, type MeasurementRow } from "../../domain/model";
 import { calculateApparentPower } from "../power-source-circuit/calculations";
 import type { TemplateEditorProps } from "../types";
-import { INPUT_TEST_DEFAULT_ROWS, applyAtxInputTestTemplate, calculateInputTestResult, createInitialInputTestRows, createInputTestRow, defaultInputTestSettings, effectiveInputTestHz, effectiveInputTestRatedCurrent, effectiveInputTestRatedOutput, emptyInputTestData, inheritInputTestFuseDefaults, inputTestFuseNo, inputTestIFuse, isValidInputTestNumber, isValidInputTestRatedCurrent, parseAtxFrequency, parseAtxRatedCurrent, pasteInputTestCells, pasteInputTestConditions, readInputTestClipboard, recalculateInputTestRows } from "./calculations";
+import { INPUT_TEST_DEFAULT_ROWS, INPUT_TEST_RULE_VERSION, applyAtxInputTestTemplate, calculateInputTestResult, createInitialInputTestRows, createInputTestRow, defaultInputTestSettings, effectiveInputTestHz, effectiveInputTestRatedCurrent, effectiveInputTestRatedOutput, emptyInputTestData, inheritInputTestFuseDefaults, inputTestFuseNo, inputTestIFuse, isValidInputTestNumber, isValidInputTestRatedCurrent, parseAtxFrequency, parseAtxRatedCurrent, pasteInputTestCells, pasteInputTestConditions, readInputTestClipboard, recalculateInputTestRows } from "./calculations";
 
 const ENTRY_FIELDS = ["uV", "hz", "iA", "iRatedA", "pW"] as const;
 
@@ -26,7 +26,8 @@ function runNeedsInputTestRecalculation(run: MeasurementGroup, firstRunId?: stri
   const settings = run.inputTestSettings;
   if (firstRunId && run.id !== firstRunId && !settings.fuseDefaultsInitialized) return true;
   if (settings.inputCategory === "atx" && (!settings.atxTemplateInitialized || settings.atxTemplateVersion !== 2)) return true;
-  return run.rows.some((row, index) => row.inputTest?.result?.inputSnapshot.ratedOutputW !== effectiveInputTestRatedOutput(run.rows, index, settings)
+  return run.rows.some((row, index) => row.inputTest?.result?.ruleVersion !== INPUT_TEST_RULE_VERSION
+    || row.inputTest?.result?.inputSnapshot.ratedOutputW !== effectiveInputTestRatedOutput(run.rows, index, settings)
     || row.inputTest?.result?.inputSnapshot.iRatedA !== effectiveInputTestRatedCurrent(run.rows, index, settings));
 }
 
@@ -140,12 +141,12 @@ export function InputTestEditor(props: TemplateEditorProps) {
     <p className="clearance-paste-hint">可從 Word 複製單欄或多列表格，點選起始欄位後貼上；超出目前行數時自動新增。</p>
     <div className="input-test-table-wrap"><SequentialInputGroup>
       <table className="input-test-data-table">
-        <thead><tr><th>#</th><th>U<br />(V)</th><th>Hz</th><th>I<br />(A)</th><th>I rated<br />(A)</th><th>P<br />(W){settings.mode === "dc" && <small>U × I · 可修改</small>}</th><th>VA<br />U × I</th><th>VA &gt; P (W)</th><th>Rated Output<br />(W)</th><th>P (W) &gt;<br />Rated Output (W)</th><th aria-label="刪除行" /></tr></thead>
+        <thead><tr><th>#</th><th>U<br />(V)</th><th>Hz</th><th>I<br />(A)</th><th>I rated<br />(A)</th><th>P<br />(W){settings.mode === "dc" && <small>U × I · 可修改</small>}</th><th>VA<br />U × I</th><th>P (W) shift</th><th>VA &gt; P (W) shift</th><th>VA &gt; P (W)</th><th>Rated Output<br />(W)</th><th>P (W) &gt;<br />Rated Output (W)</th><th aria-label="刪除行" /></tr></thead>
         <tbody>{group.rows.map((row, rowIndex) => {
           const data = row.inputTest ?? emptyInputTestData();
           const iRatedA = effectiveInputTestRatedCurrent(group.rows, rowIndex, settings);
           const ratedOutputW = effectiveInputTestRatedOutput(group.rows, rowIndex, settings);
-          const result = data.result ?? calculateInputTestResult({ ...data, iRatedA, ratedOutputW }, settings);
+          const result = data.result?.ruleVersion === INPUT_TEST_RULE_VERSION ? data.result : calculateInputTestResult({ ...data, iRatedA, ratedOutputW }, settings);
           return <tr key={row.id}>
             <td className="row-number">{rowIndex + 1}</td>
             {ENTRY_FIELDS.map((field, columnIndex) => {
@@ -167,6 +168,8 @@ export function InputTestEditor(props: TemplateEditorProps) {
               return <td key={field}>{cell}</td>;
             })}
             <td className="input-test-calculated">{result.vaExact || "—"}</td>
+            <td className="input-test-calculated" aria-label={`第 ${rowIndex + 1} 行 P (W) shift`}>{result.powerShiftDisplay}</td>
+            <td className={result.shiftVaVerdict === "FAIL" ? "input-test-shift-over-va" : ""} aria-label={`第 ${rowIndex + 1} 行 VA > P (W) shift`}>{verdict(result.shiftVaVerdict)}</td>
             <td>{settings.mode === "dc" ? "--" : verdict(result.vaPowerVerdict)}</td>
             <td><SequentialInput className="numeric-input" aria-label={`第 ${rowIndex + 1} 行 Rated Output (W)`} aria-invalid={Boolean(ratedOutputW.trim() && !isValidInputTestNumber(ratedOutputW))} inputMode="decimal" isValidForAutoAdvance={isValidInputTestNumber} value={ratedOutputW} onChange={(event) => editInputRow(props, row.id, { ratedOutputW: event.target.value }, `Annex B.2.5：第 ${rowIndex + 1} 行 Rated Output`)} onPaste={(event) => pasteBlock(event, rowIndex, 5)} /></td>
             <td>{verdict(result.powerRatedVerdict)}</td>
@@ -177,7 +180,7 @@ export function InputTestEditor(props: TemplateEditorProps) {
     </SequentialInputGroup></div>
     {failedRows.length > 0 && <div className="input-test-fail-notice" role="alert">{failedRows.map((row) => <p key={row.id}>第 {row.sequence} 行 FAIL：I = {row.inputTest?.iA} A，大於 1.1 × I rated = {calculateApparentPower("1.1", row.inputTest?.iRatedA ?? "").exactVa} A。</p>)}</div>}
     <div className="input-test-add-row"><Button type="button" className="button-ghost" onClick={() => addInputRow(props)}><Plus size={15} />新增一列</Button></div>
-    <p className="precision-note">VA 與判定使用完整精度；空白或無效數值暫不判定。此為驗算示範，不可用於合規判定。</p>
+    <p className="precision-note">VA 保留完整精度；P (W) shift 依顯示值換算回 W 後比較，其餘判定仍使用原始 P。空白或無效數值暫不判定。此為驗算示範，不可用於合規判定。</p>
   </div>;
 }
 
@@ -221,13 +224,13 @@ export function InputTestResults(props: TemplateEditorProps) {
               const data = row.inputTest ?? emptyInputTestData();
               const iRatedA = effectiveInputTestRatedCurrent(run.rows, index, runSettings);
               const ratedOutputW = effectiveInputTestRatedOutput(run.rows, index, runSettings);
-              const result = data.result ?? calculateInputTestResult({ ...data, iRatedA, ratedOutputW }, runSettings);
+              const result = data.result?.ruleVersion === INPUT_TEST_RULE_VERSION ? data.result : calculateInputTestResult({ ...data, iRatedA, ratedOutputW }, runSettings);
               const fuseNo = inputTestFuseNo(data, runSettings);
               const rowLabel = `${run.name} 第 ${index + 1} 行`;
               return <tr key={row.id}>
                 <td>{data.uV}</td>
                 <td>{effectiveInputTestHz(run.rows, index, runSettings)}</td>
-                <td>{data.iA}</td><td>{iRatedA}</td><td>{result.effectivePowerW}</td><td><SequentialInput aria-label={`${rowLabel} P rated (W)`} value={data.pRatedW ?? "--"} inputMode="decimal" aria-invalid={Boolean(data.pRatedW?.trim() && data.pRatedW !== "--" && !isValidInputTestNumber(data.pRatedW))} isValidForAutoAdvance={isValidInputTestNumber} onFocus={(event) => { if (data.pRatedW === undefined) event.currentTarget.select(); }} onChange={(event) => changeResultField(run, row, { pRatedW: event.target.value }, `${rowLabel} P rated (W)`)} /></td>
+                <td>{data.iA}</td><td>{iRatedA}</td><td>{result.powerShiftEquivalentW}</td><td><SequentialInput aria-label={`${rowLabel} P rated (W)`} value={data.pRatedW ?? "--"} inputMode="decimal" aria-invalid={Boolean(data.pRatedW?.trim() && data.pRatedW !== "--" && !isValidInputTestNumber(data.pRatedW))} isValidForAutoAdvance={isValidInputTestNumber} onFocus={(event) => { if (data.pRatedW === undefined) event.currentTarget.select(); }} onChange={(event) => changeResultField(run, row, { pRatedW: event.target.value }, `${rowLabel} P rated (W)`)} /></td>
                 <td>{!runSettings.considerFuse ? "--" : !data.uV.trim() ? "" : <SequentialInput aria-label={`${rowLabel} Fuse No`} value={fuseNo} onChange={(event) => changeResultField(run, row, { fuseNoOverride: event.target.value }, `${rowLabel} Fuse No`)} />}</td>
                 <td>{!runSettings.considerFuse ? "--" : <SequentialInput aria-label={`${rowLabel} I fuse (A)`} value={inputTestIFuse(data, runSettings)} inputMode="decimal" aria-invalid={Boolean(data.iFuseOverrideA?.trim() && !isValidInputTestNumber(data.iFuseOverrideA))} isValidForAutoAdvance={isValidInputTestNumber} onChange={(event) => changeResultField(run, row, { iFuseOverrideA: event.target.value }, `${rowLabel} I fuse`)} />}</td>
                 <td><SequentialInput aria-label={`${rowLabel} Condition/status`} value={data.conditionStatus} onChange={(event) => changeResultField(run, row, { conditionStatus: event.target.value }, `${rowLabel} Condition/status`)} onPaste={(event) => pasteConditions(event, run, index)} /></td>

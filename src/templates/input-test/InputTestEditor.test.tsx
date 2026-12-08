@@ -1,15 +1,16 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { newProject, uid, type ProjectState } from "../../domain/model";
 import { InputTestEditor, InputTestResults } from "./InputTestEditor";
-import { createInitialInputTestRows } from "./calculations";
+import { calculateInputTestResult, createInitialInputTestRows, defaultInputTestSettings, emptyInputTestData } from "./calculations";
 
 afterEach(cleanup);
 
-function Harness() {
+function Harness({ initialProject }: { initialProject?: ProjectState } = {}) {
   const [project, setProject] = useState<ProjectState>(() => {
+    if (initialProject) return initialProject;
     const initial = newProject();
     initial.groupsByTestItem["family-input-test-verification"] = [{ id: uid(), name: "Test Run 1", sortOrder: 0, rows: createInitialInputTestRows() }];
     return initial;
@@ -25,10 +26,40 @@ function Harness() {
     {page === "data" ? <InputTestEditor {...props} /> : <InputTestResults {...props} />}
     <output data-testid="row-count">{group.rows.length}</output>
     <output data-testid="all-row-count">{groups.reduce((count, run) => count + run.rows.length, 0)}</output>
+    <output data-testid="result-rule-version">{group.rows[0]?.inputTest?.result?.ruleVersion}</output>
   </>;
 }
 
 describe("Annex B.2.5 verification pages", () => {
+  it("recalculates a saved v1 result from its original power without changing the source", async () => {
+    const project = newProject();
+    const data = { ...emptyInputTestData(), uV: "281", iA: "5", pAcW: "1403" };
+    const oldResult = calculateInputTestResult(data, defaultInputTestSettings());
+    project.groupsByTestItem["family-input-test-verification"] = [{ id: uid(), name: "Test Run 1", sortOrder: 0, rows: [{ ...createInitialInputTestRows()[0], inputTest: { ...data, result: { ...oldResult, ruleVersion: "annex-b25-verification-demo-v1", powerShiftDisplay: undefined, powerShiftEquivalentW: undefined } } }] }];
+    render(<Harness initialProject={project} />);
+    await waitFor(() => expect(screen.getByTestId("result-rule-version").textContent).toBe("annex-b25-verification-demo-v2"));
+    await waitFor(() => expect(screen.getByLabelText("第 1 行 P (W) shift").textContent).toBe("1.41 kW"));
+    expect((screen.getByLabelText("第 1 行 P (W)") as HTMLInputElement).value).toBe("1403");
+  });
+  it("shows read-only shifted power, flags values above VA, and uses shifted watts on the results page", () => {
+    render(<Harness />);
+    const shift = screen.getByLabelText("第 1 行 P (W) shift");
+    expect(shift.textContent).toBe("");
+    fireEvent.change(screen.getByLabelText("第 1 行 uV"), { target: { value: "281" } });
+    fireEvent.change(screen.getByLabelText("第 1 行 iA"), { target: { value: "5" } });
+    fireEvent.change(screen.getByLabelText("第 1 行 P (W)"), { target: { value: "1403" } });
+    expect((screen.getByLabelText("第 1 行 P (W)") as HTMLInputElement).value).toBe("1403");
+    expect(shift.textContent).toBe("1.41 kW");
+    expect(screen.getByLabelText("第 1 行 VA > P (W) shift").classList.contains("input-test-shift-over-va")).toBe(true);
+    fireEvent.click(screen.getByText("切換頁面"));
+    expect(document.querySelector(".input-test-results-table tbody tr:not(.input-test-run-divider) td:nth-child(5)")?.textContent).toBe("1410");
+    fireEvent.click(screen.getByText("切換頁面"));
+    fireEvent.change(screen.getByLabelText("第 1 行 P (W)"), { target: { value: "1400" } });
+    expect(screen.getByLabelText("第 1 行 P (W) shift").textContent).toBe("1.4 kW");
+    expect(screen.getByLabelText("第 1 行 VA > P (W) shift").classList.contains("input-test-shift-over-va")).toBe(false);
+    fireEvent.click(screen.getByText("切換頁面"));
+    expect(document.querySelector(".input-test-results-table tbody tr:not(.input-test-run-divider) td:nth-child(5)")?.textContent).toBe("1400");
+  });
   it("marks the three empty ATX rating fields and clears each mark after entry", () => {
     render(<Harness />);
     fireEvent.click(screen.getByLabelText("ATX Power"));
@@ -207,7 +238,8 @@ describe("Annex B.2.5 verification pages", () => {
     fireEvent.change(screen.getByLabelText("第 1 行 Rated Output (W)"), { target: { value: "500" } });
     expect(screen.getByLabelText("第 1 行 iRatedA").getAttribute("aria-invalid")).toBe("false");
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(document.querySelectorAll(".input-test-verdict.pass")).toHaveLength(2);
+    expect(document.querySelectorAll(".input-test-data-table tbody td:nth-child(10) .input-test-verdict.pass")).toHaveLength(1);
+    expect(document.querySelectorAll(".input-test-data-table tbody td:nth-child(12) .input-test-verdict.pass")).toHaveLength(1);
     fireEvent.click(screen.getByText("切換頁面"));
     expect(document.querySelector(".input-test-results-table tbody tr:not(.input-test-run-divider) td:nth-child(4)")?.textContent).toBe("--");
   });
@@ -241,8 +273,8 @@ describe("Annex B.2.5 verification pages", () => {
     fireEvent.click(screen.getByLabelText("DC 輸入"));
     expect((screen.getByLabelText("第 1 行 P (W)") as HTMLInputElement).value).toBe("276");
     fireEvent.change(screen.getByLabelText("第 1 行 P (W)"), { target: { value: "250" } });
-    expect(view.container.querySelectorAll(".input-test-verdict.pass")).toHaveLength(0);
-    expect(view.container.querySelector(".input-test-data-table tbody tr td:nth-child(8)")?.textContent).toBe("--");
+    expect(view.container.querySelectorAll(".input-test-data-table tbody td:nth-child(10) .input-test-verdict.pass")).toHaveLength(0);
+    expect(view.container.querySelector(".input-test-data-table tbody tr td:nth-child(10)")?.textContent).toBe("--");
 
     fireEvent.click(screen.getByText("切換頁面"));
     const first = view.container.querySelector<HTMLTableRowElement>(".input-test-results-table tbody tr:not(.input-test-run-divider)")!;

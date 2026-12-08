@@ -235,19 +235,20 @@ button { cursor: pointer; }
 .input-test-fuse-controls .input { width: 180px; text-align: center; }
 .input-test-results-header { position: sticky; top: 133px; z-index: 11; padding-top: 1px; background: #f5f7f6; }
 .input-test-table-wrap, .input-test-results-wrap { max-width: 100%; overflow-x: auto; background: white; border: 1px solid var(--border); border-radius: 9px; }
-.input-test-data-table { width: 100%; min-width: 1100px; border-collapse: collapse; table-layout: fixed; color: #24332c; font-size: 12px; }
+.input-test-data-table { width: 100%; min-width: 1330px; border-collapse: collapse; table-layout: fixed; color: #24332c; font-size: 12px; }
 .input-test-data-table th, .input-test-data-table td { border-bottom: 1px solid #e0e7e2; padding: 7px 5px; text-align: center; vertical-align: middle; }
 .input-test-data-table th { height: 55px; background: #eef2f0; color: #44524c; font-size: 11px; line-height: 1.35; }
 .input-test-data-table th:nth-child(1) { width: 35px; }
-.input-test-data-table th:nth-child(2), .input-test-data-table th:nth-child(4), .input-test-data-table th:nth-child(5), .input-test-data-table th:nth-child(6), .input-test-data-table th:nth-child(9) { width: 104px; }
+.input-test-data-table th:nth-child(2), .input-test-data-table th:nth-child(4), .input-test-data-table th:nth-child(5), .input-test-data-table th:nth-child(6), .input-test-data-table th:nth-child(8), .input-test-data-table th:nth-child(11) { width: 104px; }
 .input-test-data-table th:nth-child(3) { width: 75px; }
 .input-test-data-table th:nth-child(7) { width: 84px; }
-.input-test-data-table th:nth-child(8), .input-test-data-table th:nth-child(10) { width: 135px; }
+.input-test-data-table th:nth-child(9), .input-test-data-table th:nth-child(10), .input-test-data-table th:nth-child(12) { width: 135px; }
 .input-test-data-table th:last-child { width: 42px; }
 .input-test-data-table th small { display: block; font-size: 10px; font-weight: 400; }
 .input-test-data-table .input { width: 100%; text-align: center; }
 .input-test-data-table .input-test-current-fail { border-color: #c34646; background: #fff0f0; }
 .input-test-calculated { background: #f4f6f4; font-weight: 700; }
+.input-test-shift-over-va { background: #ffe1e1; color: #a82626; font-weight: 700; }
 .input-test-verdict { display: inline-block; min-width: 60px; padding: 6px 8px; border-radius: 5px; font-weight: 700; }
 .input-test-verdict.pass { color: #17643b; background: #e7f5eb; }
 .input-test-verdict.fail { color: #a82626; background: #fce9e9; }

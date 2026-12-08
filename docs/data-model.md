@@ -22,6 +22,8 @@ Annex B.2.5 驗算測項在 Test Run 的 `inputTestSettings` 保存 AC／DC 模�
 
 Annex B.2.5 的次要 Test Run 以可選的 `fuseDefaultsInitialized` 標記是否已複製 Test Run 1 的 Fuse 勾選與共用 Fuse No。新建時複製一次；舊快照中兩值皆為預設空值者首次開啟時補入。已有自訂值或完成初始化後的手動修改不再被覆寫。此欄位沿用 schema version 1。
 
+Annex B.2.5 的 `InputTestResult` v2 另保存唯讀 `powerShiftDisplay`、`powerShiftEquivalentW` 與 shift 對 VA 的示範判定。來源 `pAcW`／`pDcOverrideW`、`effectivePowerW` 與完整精度 `vaExact` 均保留，結果頁 P (W) 使用 shift 的等效 W。舊版 v1 快照於開啟測項時依原始輸入重新計算，不覆寫來源欄位；schema version 維持 1。
+
 Annex H.2 在 `MeasurementGroup` 可選欄位保存 Normal／Single-fault 條件與故障說明，並同步更新 Test Run 名稱；Single-fault 顯示名稱包含冒號。每個 Test Run 固定三列 `MeasurementRow.h2`，只保存 Vdc、Vp、Vpp、t1、t2 原始輸入字串及響鈴形式；Location 用固定識別碼對應資料頁與結果頁名稱。IDC、IP、IPP 由各列電壓精確除以 5 即時推導，結果頁依共用數值顯示規則無條件進位（絕對值 ≥ 1 顯示三位有效數字；< 1 顯示兩位），後續欄位引用其顯示後數值；無輸入或無效輸入時結果為空白，不另存重複計算值。t1、t2 的原始毫秒值達 1000 時，結果頁改以秒顯示到小數第二位，下一位無條件進位；後續公式使用顯示值換算回的毫秒數。ITS1 取顯示後的 IP、IPP 與 t1 依三段公式即時計算；Normal 間歇性使用 Figure H.2 曲線，Normal 連續性使用 16 mA，Single-fault 使用 MAX(曲線, 20 mA)。判定使用按目前顯示規則處理後的 ITS1 與完整精度限制值；曲線適用範圍外暫不判定。超限警示只保存在目前執行期間的記憶體，不寫入快照。ITS2 依 `sqrt((t1/t2) × ITS1² + ((t2−t1)/t2) × (IDC²/3.75²))` 即時計算，輸入的 ITS1 與 IDC 均採顯示處理後的值；以顯示處理後 ITS2 對 Normal 16 mA／Single-fault 20 mA 判定，t2 必須大於 0 且 t2 ≥ t1 ≥ 0。響鈴形式未選時兩欄保持空白。這些欄位為向後相容的可選擴充，快照 schema version 維持 1。
 
 Annex Q.1 每組 `powerSourceTables` 保存一列彙總結果。E2 的 `q1E2CurrentLimitA`、`q1E2PowerLimitVa`，以及 E3／E4 共用的 `q1E34TimeS`、`q1E34CurrentLimitA`、`q1E34PowerLimitVa` 保存在表格層，保留原始輸入字串。舊版快照若將這些欄位保存在首筆量測列，結果頁仍會讀取。`q1E2ResultHidden` 與 `q1E34ResultHidden` 分別控制兩種結果表列的顯示，刪除結果列不移除量測表或量測資料；`q1ResultHidden` 僅供舊快照相容。這些可選欄位不覆蓋量測值，也不建立尚未核對的自動判定。

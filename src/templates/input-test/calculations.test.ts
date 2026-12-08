@@ -1,9 +1,26 @@
 import { describe, expect, it } from "vitest";
 import { deserializeProject, serializeProject } from "../../data/project-store";
 import { newProject } from "../../domain/model";
-import { applyAtxInputTestTemplate, calculateInputTestResult, createInitialInputTestRows, defaultInputTestSettings, effectiveInputTestHz, effectiveInputTestRatedCurrent, effectiveInputTestRatedOutput, emptyInputTestData, inheritInputTestFuseDefaults, inputTestFuseNo, inputTestIFuse, isValidInputTestRatedCurrent, parseAtxFrequency, parseAtxRatedCurrent, pasteInputTestCells, pasteInputTestConditions, readInputTestClipboard, recalculateInputTestRows } from "./calculations";
+import { applyAtxInputTestTemplate, calculateInputTestResult, createInitialInputTestRows, defaultInputTestSettings, effectiveInputTestHz, effectiveInputTestRatedCurrent, effectiveInputTestRatedOutput, emptyInputTestData, inheritInputTestFuseDefaults, inputTestFuseNo, inputTestIFuse, inputTestPowerShift, isValidInputTestRatedCurrent, parseAtxFrequency, parseAtxRatedCurrent, pasteInputTestCells, pasteInputTestConditions, readInputTestClipboard, recalculateInputTestRows } from "./calculations";
 
 describe("Annex B.2.5 verification calculations", () => {
+  it("ceil formats shifted power and returns its displayed equivalent in watts", () => {
+    expect(inputTestPowerShift("")).toBeUndefined();
+    expect(inputTestPowerShift("invalid")).toBeUndefined();
+    for (const [source, display, equivalentW] of [
+      ["0", "0", "0"], ["0.001", "0.01", "0.01"], ["9.999", "10", "10"],
+      ["99.91", "100", "100"], ["999.1", "1 kW", "1000"],
+      ["1000", "1 kW", "1000"], ["1403", "1.41 kW", "1410"],
+      ["10099", "10.1 kW", "10100"], ["99999", "100 kW", "100000"],
+    ]) expect(inputTestPowerShift(source)).toEqual({ display, equivalentW });
+    const data = { ...emptyInputTestData(), uV: "281", iA: "5", pAcW: "1403" };
+    const result = calculateInputTestResult(data, defaultInputTestSettings());
+    expect(result.vaExact).toBe("1405");
+    expect(result.effectivePowerW).toBe("1403");
+    expect(result.powerShiftEquivalentW).toBe("1410");
+    expect(result.shiftVaVerdict).toBe("FAIL");
+    expect(data.pAcW).toBe("1403");
+  });
   it("copies Fuse defaults once without overwriting existing secondary run settings", () => {
     const first = { ...defaultInputTestSettings(), considerFuse: true, commonFuseNo: "F1" };
     const copied = inheritInputTestFuseDefaults(defaultInputTestSettings(), first);
@@ -120,6 +137,13 @@ describe("Annex B.2.5 verification calculations", () => {
     expect(result).toMatchObject({ uV: "230", hz: "60", iA: "0.8", iRatedA: "1", pAcW: "150", ratedOutputW: "120" });
     expect(result.result?.vaExact).toBe("184");
     expect(JSON.stringify(result)).not.toContain("9999");
+  });
+
+  it("skips both shift columns when pasting the expanded full data table", () => {
+    const grid = readInputTestClipboard("U (V)\tHz\tI (A)\tI rated (A)\tP (W)\tVA\tP (W) shift\tVA > P (W) shift\tVA > P (W)\tRated Output (W)\tP > Rated\n230\t60\t0.8\t1\t150\t184\t151\tPASS\tPASS\t120\tPASS", "");
+    const row = pasteInputTestCells(createInitialInputTestRows(), 0, 0, grid!, defaultInputTestSettings())[0].inputTest!;
+    expect(row).toMatchObject({ uV: "230", hz: "60", iA: "0.8", pAcW: "150", ratedOutputW: "120" });
+    expect(JSON.stringify(row)).not.toContain("151");
   });
 
   it("round-trips optional inputs and exact results through the project snapshot", () => {

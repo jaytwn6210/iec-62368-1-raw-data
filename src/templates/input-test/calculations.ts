@@ -2,7 +2,7 @@ import { uid, type InputTestResult, type InputTestRowData, type InputTestSetting
 import { calculateApparentPower, compareDecimalValues } from "../power-source-circuit/calculations";
 
 export const INPUT_TEST_DEFAULT_ROWS = 8;
-export const INPUT_TEST_RULE_VERSION = "annex-b25-verification-demo-v1" as const;
+export const INPUT_TEST_RULE_VERSION = "annex-b25-verification-demo-v2" as const;
 const ATX_VOLTAGES_PER_CONDITION = [90, 90, 100, 100, 240, 240, 264, 264];
 export const ATX_INPUT_VOLTAGES = Array.from({ length: 3 }, () => ATX_VOLTAGES_PER_CONDITION.map(String)).flat();
 
@@ -101,9 +101,29 @@ export function calculateInputTestVa(data: InputTestRowData): string {
   return calculateApparentPower(data.uV, data.iA).exactVa;
 }
 
+/** Round upward in the displayed unit, then return the same value converted back to watts. */
+export function inputTestPowerShift(raw: string): { display: string; equivalentW: string } | undefined {
+  if (!isValidInputTestNumber(raw)) return undefined;
+  const [whole, fraction = ""] = raw.trim().split(".");
+  const denominator = 10n ** BigInt(fraction.length);
+  const numerator = BigInt(`${whole || "0"}${fraction}`);
+  if (numerator === 0n) return { display: "0", equivalentW: "0" };
+  const kilowatts = numerator >= 1000n * denominator;
+  const unitDenominator = denominator * (kilowatts ? 1000n : 1n);
+  const places = numerator >= 100n * unitDenominator ? 0 : numerator >= 10n * unitDenominator ? 1 : 2;
+  const scale = 10n ** BigInt(places);
+  const rounded = (numerator * scale + unitDenominator - 1n) / unitDenominator;
+  if (!kilowatts && rounded >= 1000n * scale) return { display: "1 kW", equivalentW: "1000" };
+  const wholePart = rounded / scale;
+  const fractionPart = places ? (rounded % scale).toString().padStart(places, "0").replace(/0+$/, "") : "";
+  const number = fractionPart ? `${wholePart}.${fractionPart}` : wholePart.toString();
+  return { display: kilowatts ? `${number} kW` : number, equivalentW: kilowatts ? (rounded * 1000n / scale).toString() : number };
+}
+
 export function calculateInputTestResult(data: InputTestRowData, settings: InputTestSettings, generatedAt = new Date().toISOString()): InputTestResult {
   const vaExact = calculateInputTestVa(data);
   const effectivePowerW = effectiveInputTestPower(data, settings);
+  const powerShift = inputTestPowerShift(effectivePowerW);
   const currentValid = isValidInputTestNumber(data.iA) && isValidInputTestNumber(data.iRatedA, true);
   const powerValid = isValidInputTestNumber(effectivePowerW);
   const ratedOutputValid = isValidInputTestNumber(data.ratedOutputW);
@@ -117,6 +137,9 @@ export function calculateInputTestResult(data: InputTestRowData, settings: Input
     },
     vaExact,
     effectivePowerW,
+    powerShiftDisplay: powerShift?.display ?? "",
+    powerShiftEquivalentW: powerShift?.equivalentW ?? "",
+    shiftVaVerdict: vaExact && powerShift ? (compareDecimalValues(powerShift.equivalentW, vaExact) > 0 ? "FAIL" : "PASS") : undefined,
     currentVerdict: currentValid ? (compareDecimalValues(data.iA, currentLimit) > 0 ? "FAIL" : "PASS") : undefined,
     vaPowerVerdict: settings.mode === "ac" && vaExact && powerValid ? (compareDecimalValues(vaExact, effectivePowerW) > 0 ? "PASS" : "FAIL") : undefined,
     powerRatedVerdict: powerValid && ratedOutputValid ? (compareDecimalValues(effectivePowerW, data.ratedOutputW) > 0 ? "PASS" : "FAIL") : undefined,
@@ -194,12 +217,14 @@ export function pasteInputTestCells(rows: MeasurementRow[], startRow: number, st
     const target = startRow + rowOffset;
     while (next.length <= target) next.push(createInputTestRow(next.length + 1));
     const data = { ...(next[target].inputTest ?? emptyInputTestData()) };
+    const shiftedFullTable = cells.length >= 11;
     const fullTable = cells.length >= 9;
     const legacyFullTable = cells.length >= 7 && !fullTable;
     const legacyCompact = cells.length === 5 && startColumn === 0;
-    const physicalStart = legacyFullTable ? [0, 0, 1, 2, 3, 6][startColumn] : [0, 1, 2, 3, 4, 7][startColumn];
+    const physicalStart = legacyFullTable ? [0, 0, 1, 2, 3, 6][startColumn] : shiftedFullTable ? [0, 1, 2, 3, 4, 9][startColumn] : [0, 1, 2, 3, 4, 7][startColumn];
     cells.forEach((value, columnOffset) => {
-      const column = fullTable ? [0, 1, 2, 3, 4, -1, -1, 5, -1][physicalStart + columnOffset]
+      const column = shiftedFullTable ? [0, 1, 2, 3, 4, -1, -1, -1, -1, 5, -1][physicalStart + columnOffset]
+        : fullTable ? [0, 1, 2, 3, 4, -1, -1, 5, -1][physicalStart + columnOffset]
         : legacyFullTable ? [0, 2, 3, 4, -1, -1, 5, -1][physicalStart + columnOffset]
         : legacyCompact ? [0, 2, 3, 4, 5][columnOffset]
         : startColumn + columnOffset;
