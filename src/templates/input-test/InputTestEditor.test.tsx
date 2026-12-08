@@ -61,14 +61,14 @@ describe("Annex B.2.5 verification pages", () => {
     expect(cells[9].classList.contains("input-test-shift-over-va")).toBe(true);
     expect(cells[9].textContent).toBe("");
     fireEvent.click(screen.getByText("切換頁面"));
-    expect(document.querySelector(".input-test-results-table tbody tr:not(.input-test-run-divider) td:nth-child(5)")?.textContent).toBe("1410");
+    expect(document.querySelector(".input-test-results-table tbody tr:not(.input-test-run-divider) td:nth-child(5)")?.textContent).toBe("1.41 kW");
     fireEvent.click(screen.getByText("切換頁面"));
     fireEvent.change(screen.getByLabelText("第 1 行 P (W)"), { target: { value: "1400" } });
     expect(screen.getByLabelText("第 1 行 P (W) shift").textContent).toBe("1.4 kW");
     expect(screen.getByLabelText("第 1 行 VA > P (W) shift：P shift 未超過 VA").classList.contains("input-test-shift-over-va")).toBe(false);
     expect(screen.getByLabelText("第 1 行 VA > P (W) shift：P shift 未超過 VA").textContent).toBe("");
     fireEvent.click(screen.getByText("切換頁面"));
-    expect(document.querySelector(".input-test-results-table tbody tr:not(.input-test-run-divider) td:nth-child(5)")?.textContent).toBe("1400");
+    expect(document.querySelector(".input-test-results-table tbody tr:not(.input-test-run-divider) td:nth-child(5)")?.textContent).toBe("1.4 kW");
   });
   it("marks the three empty ATX rating fields and clears each mark after entry", () => {
     render(<Harness />);
