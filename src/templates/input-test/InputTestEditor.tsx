@@ -141,7 +141,7 @@ export function InputTestEditor(props: TemplateEditorProps) {
     <p className="clearance-paste-hint">可從 Word 複製單欄或多列表格，點選起始欄位後貼上；超出目前行數時自動新增。</p>
     <div className="input-test-table-wrap"><SequentialInputGroup>
       <table className="input-test-data-table">
-        <thead><tr><th>#</th><th>U<br />(V)</th><th>Hz</th><th>I<br />(A)</th><th>I rated<br />(A)</th><th>P<br />(W){settings.mode === "dc" && <small>U × I · 可修改</small>}</th><th>VA<br />U × I</th><th>P (W) shift</th><th>VA &gt; P (W) shift</th><th>VA &gt; P (W)</th><th>Rated Output<br />(W)</th><th>P (W) &gt;<br />Rated Output (W)</th><th aria-label="刪除行" /></tr></thead>
+        <thead><tr><th>#</th><th>U<br />(V)</th><th>Hz</th><th>I<br />(A)</th><th>I rated<br />(A)</th><th>P<br />(W){settings.mode === "dc" && <small>U × I · 可修改</small>}</th><th>VA<br />U × I</th><th>VA &gt; P (W)</th><th>P (W)<br />shift</th><th>VA &gt; P (W)<br />shift</th><th>Rated Output<br />(W)</th><th>P (W) &gt;<br />Rated Output (W)</th><th aria-label="刪除行" /></tr></thead>
         <tbody>{group.rows.map((row, rowIndex) => {
           const data = row.inputTest ?? emptyInputTestData();
           const iRatedA = effectiveInputTestRatedCurrent(group.rows, rowIndex, settings);
@@ -168,9 +168,9 @@ export function InputTestEditor(props: TemplateEditorProps) {
               return <td key={field}>{cell}</td>;
             })}
             <td className="input-test-calculated">{result.vaExact || "—"}</td>
+            <td>{settings.mode === "dc" ? "--" : verdict(result.vaPowerVerdict)}</td>
             <td className="input-test-calculated" aria-label={`第 ${rowIndex + 1} 行 P (W) shift`}>{result.powerShiftDisplay}</td>
             <td className={result.shiftVaVerdict === "FAIL" ? "input-test-shift-over-va" : ""} aria-label={`第 ${rowIndex + 1} 行 VA > P (W) shift`}>{verdict(result.shiftVaVerdict)}</td>
-            <td>{settings.mode === "dc" ? "--" : verdict(result.vaPowerVerdict)}</td>
             <td><SequentialInput className="numeric-input" aria-label={`第 ${rowIndex + 1} 行 Rated Output (W)`} aria-invalid={Boolean(ratedOutputW.trim() && !isValidInputTestNumber(ratedOutputW))} inputMode="decimal" isValidForAutoAdvance={isValidInputTestNumber} value={ratedOutputW} onChange={(event) => editInputRow(props, row.id, { ratedOutputW: event.target.value }, `Annex B.2.5：第 ${rowIndex + 1} 行 Rated Output`)} onPaste={(event) => pasteBlock(event, rowIndex, 5)} /></td>
             <td>{verdict(result.powerRatedVerdict)}</td>
             <td className="input-test-action"><Button type="button" className="icon-button danger" aria-label={`刪除第 ${rowIndex + 1} 行`} onClick={() => deleteInputRow(props, row)}><Trash2 size={14} /></Button></td>

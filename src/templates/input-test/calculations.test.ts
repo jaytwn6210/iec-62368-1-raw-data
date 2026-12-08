@@ -140,7 +140,7 @@ describe("Annex B.2.5 verification calculations", () => {
   });
 
   it("skips both shift columns when pasting the expanded full data table", () => {
-    const grid = readInputTestClipboard("U (V)\tHz\tI (A)\tI rated (A)\tP (W)\tVA\tP (W) shift\tVA > P (W) shift\tVA > P (W)\tRated Output (W)\tP > Rated\n230\t60\t0.8\t1\t150\t184\t151\tPASS\tPASS\t120\tPASS", "");
+    const grid = readInputTestClipboard("U (V)\tHz\tI (A)\tI rated (A)\tP (W)\tVA\tVA > P (W)\tP (W) shift\tVA > P (W) shift\tRated Output (W)\tP > Rated\n230\t60\t0.8\t1\t150\t184\tPASS\t151\tPASS\t120\tPASS", "");
     const row = pasteInputTestCells(createInitialInputTestRows(), 0, 0, grid!, defaultInputTestSettings())[0].inputTest!;
     expect(row).toMatchObject({ uV: "230", hz: "60", iA: "0.8", pAcW: "150", ratedOutputW: "120" });
     expect(JSON.stringify(row)).not.toContain("151");

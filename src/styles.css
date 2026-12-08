@@ -239,10 +239,10 @@ button { cursor: pointer; }
 .input-test-data-table th, .input-test-data-table td { border-bottom: 1px solid #e0e7e2; padding: 7px 5px; text-align: center; vertical-align: middle; }
 .input-test-data-table th { height: 55px; background: #eef2f0; color: #44524c; font-size: 11px; line-height: 1.35; }
 .input-test-data-table th:nth-child(1) { width: 35px; }
-.input-test-data-table th:nth-child(2), .input-test-data-table th:nth-child(4), .input-test-data-table th:nth-child(5), .input-test-data-table th:nth-child(6), .input-test-data-table th:nth-child(8), .input-test-data-table th:nth-child(11) { width: 104px; }
+.input-test-data-table th:nth-child(2), .input-test-data-table th:nth-child(4), .input-test-data-table th:nth-child(5), .input-test-data-table th:nth-child(6), .input-test-data-table th:nth-child(9), .input-test-data-table th:nth-child(11) { width: 104px; }
 .input-test-data-table th:nth-child(3) { width: 75px; }
 .input-test-data-table th:nth-child(7) { width: 84px; }
-.input-test-data-table th:nth-child(9), .input-test-data-table th:nth-child(10), .input-test-data-table th:nth-child(12) { width: 135px; }
+.input-test-data-table th:nth-child(8), .input-test-data-table th:nth-child(10), .input-test-data-table th:nth-child(12) { width: 135px; }
 .input-test-data-table th:last-child { width: 42px; }
 .input-test-data-table th small { display: block; font-size: 10px; font-weight: 400; }
 .input-test-data-table .input { width: 100%; text-align: center; }

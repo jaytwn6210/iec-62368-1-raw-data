@@ -48,9 +48,17 @@ describe("Annex B.2.5 verification pages", () => {
     fireEvent.change(screen.getByLabelText("第 1 行 uV"), { target: { value: "281" } });
     fireEvent.change(screen.getByLabelText("第 1 行 iA"), { target: { value: "5" } });
     fireEvent.change(screen.getByLabelText("第 1 行 P (W)"), { target: { value: "1403" } });
+    const headers = document.querySelectorAll(".input-test-data-table thead th");
+    expect([headers[7].textContent, headers[8].textContent, headers[9].textContent]).toEqual(["VA > P (W)", "P (W)shift", "VA > P (W)shift"]);
+    expect(headers[8].querySelector("br")).not.toBeNull();
+    expect(headers[9].querySelector("br")).not.toBeNull();
     expect((screen.getByLabelText("第 1 行 P (W)") as HTMLInputElement).value).toBe("1403");
     expect(shift.textContent).toBe("1.41 kW");
     expect(screen.getByLabelText("第 1 行 VA > P (W) shift").classList.contains("input-test-shift-over-va")).toBe(true);
+    const cells = document.querySelector(".input-test-data-table tbody tr")!.querySelectorAll("td");
+    expect(cells[7].textContent).toBe("PASS");
+    expect(cells[8].textContent).toBe("1.41 kW");
+    expect(cells[9].classList.contains("input-test-shift-over-va")).toBe(true);
     fireEvent.click(screen.getByText("切換頁面"));
     expect(document.querySelector(".input-test-results-table tbody tr:not(.input-test-run-divider) td:nth-child(5)")?.textContent).toBe("1410");
     fireEvent.click(screen.getByText("切換頁面"));
@@ -238,7 +246,7 @@ describe("Annex B.2.5 verification pages", () => {
     fireEvent.change(screen.getByLabelText("第 1 行 Rated Output (W)"), { target: { value: "500" } });
     expect(screen.getByLabelText("第 1 行 iRatedA").getAttribute("aria-invalid")).toBe("false");
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(document.querySelectorAll(".input-test-data-table tbody td:nth-child(10) .input-test-verdict.pass")).toHaveLength(1);
+    expect(document.querySelectorAll(".input-test-data-table tbody td:nth-child(8) .input-test-verdict.pass")).toHaveLength(1);
     expect(document.querySelectorAll(".input-test-data-table tbody td:nth-child(12) .input-test-verdict.pass")).toHaveLength(1);
     fireEvent.click(screen.getByText("切換頁面"));
     expect(document.querySelector(".input-test-results-table tbody tr:not(.input-test-run-divider) td:nth-child(4)")?.textContent).toBe("--");
@@ -273,8 +281,8 @@ describe("Annex B.2.5 verification pages", () => {
     fireEvent.click(screen.getByLabelText("DC 輸入"));
     expect((screen.getByLabelText("第 1 行 P (W)") as HTMLInputElement).value).toBe("276");
     fireEvent.change(screen.getByLabelText("第 1 行 P (W)"), { target: { value: "250" } });
-    expect(view.container.querySelectorAll(".input-test-data-table tbody td:nth-child(10) .input-test-verdict.pass")).toHaveLength(0);
-    expect(view.container.querySelector(".input-test-data-table tbody tr td:nth-child(10)")?.textContent).toBe("--");
+    expect(view.container.querySelectorAll(".input-test-data-table tbody td:nth-child(8) .input-test-verdict.pass")).toHaveLength(0);
+    expect(view.container.querySelector(".input-test-data-table tbody tr td:nth-child(8)")?.textContent).toBe("--");
 
     fireEvent.click(screen.getByText("切換頁面"));
     const first = view.container.querySelector<HTMLTableRowElement>(".input-test-results-table tbody tr:not(.input-test-run-divider)")!;
