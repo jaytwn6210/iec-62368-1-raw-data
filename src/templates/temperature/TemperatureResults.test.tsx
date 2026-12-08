@@ -33,12 +33,12 @@ function renderResults(customer: "other" | "advantech", secondCondition = false,
 }
 
 describe("Temperature results table", () => {
-  it("keeps the accessible Tamb reference below B.4 points without component rows", () => {
+  it("shows component and accessible rows for B.4 like other test names", () => {
     for (const customer of ["other", "advantech"] as const) {
       const rows = renderResults(customer, false, false, false, "B.4 - Single Fault condition");
       expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(customer === "advantech"
-        ? ["Cover", "Tamb"]
-        : ["Cover", "Tamb (shift to 25°C)", "Tamb"]);
+        ? ["Component A", "Tamb", "Cover", "Tamb"]
+        : ["Component A", "Tma", "Tamb", "Cover", "Tamb (shift to 25°C)", "Tamb"]);
       expect(rows[0].querySelectorAll("td")).toHaveLength(customer === "advantech" ? 3 : 2);
       expect(rows.at(-1)?.querySelector("td")?.textContent).toBe("23.8");
       cleanup();

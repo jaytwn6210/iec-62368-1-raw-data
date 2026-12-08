@@ -287,7 +287,6 @@ export function TemperatureResults({ project = newProject(), group, activeItemId
   const showRaw = settings.customer === "advantech";
   if (!data) return <div className="temp-panel temp-empty">尚無溫升資料。請至「測試資料」新增點位並匯入 PDF。</div>;
   const resultFormat = data.resultFormat ?? "default";
-  const singleFault = group.name.trim() === TEMPERATURE_RUN_OPTIONS[2];
   function changeResultFormat(format: "default" | "tuv-rh") {
     if (format === resultFormat) return;
     update((state) => audit({ ...state, groupsByTestItem: {
@@ -325,11 +324,9 @@ export function TemperatureResults({ project = newProject(), group, activeItemId
     <tr className="temp-advantech-conditions"><th>供電／測試條件</th>{data.conditions.map((condition) => <th key={condition.id} colSpan={2} className={Object.keys(condition.measurements).length === 0 ? "temp-empty-condition" : undefined}>{Object.keys(condition.measurements).length === 0 && !editableTemperatureConditionName(condition.name).trim() ? "" : temperatureConditionLabel(condition.name)}</th>)}<th>—</th></tr>
     <tr className="temp-advantech-subheads"><th>—</th>{data.conditions.flatMap((condition) => [<th key={`${condition.id}-measured`}>Measured</th>, <th key={`${condition.id}-shifted`}>Shifted</th>])}<th>—</th></tr>
   </> : <tr><th>Maximum measured temperature T of part/at</th>{data.conditions.map((condition) => <th key={condition.id} className={Object.keys(condition.measurements).length === 0 ? "temp-empty-condition" : undefined}>{Object.keys(condition.measurements).length === 0 && !editableTemperatureConditionName(condition.name).trim() ? "" : temperatureConditionLabel(condition.name)}</th>)}<th>Allowed Tmax (°C)</th></tr>}</thead><tbody>
-    {!singleFault && <>
-      {measuredRows("component")}
-      {!showRaw && referenceRow("Tma", undefined, tma)}
-      {referenceRow("Tamb", ambient, showRaw ? tma : undefined)}
-    </>}
+    {measuredRows("component")}
+    {!showRaw && referenceRow("Tma", undefined, tma)}
+    {referenceRow("Tamb", ambient, showRaw ? tma : undefined)}
     {measuredRows("accessible")}
     {!showRaw && referenceRow("Tamb (shift to 25°C)", undefined, accessibleTarget)}
     {referenceRow("Tamb", ambient, showRaw ? accessibleTarget : undefined)}
