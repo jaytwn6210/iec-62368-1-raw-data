@@ -30,7 +30,7 @@ function fillExample() {
 }
 
 describe("ATX Formula editor", () => {
-  it("shows all Test Runs together and keeps each model name synchronized", () => {
+  it("shows all Test Runs together without duplicate model fields", () => {
     function ResultsHarness() {
       const [project, setProject] = useState<ProjectState>(() => {
         const state = newProject();
@@ -52,11 +52,12 @@ describe("ATX Formula editor", () => {
     expect(screen.getByText(/請先在「測試資料」填完 Test Run 3/)).toBeTruthy();
     const resultTable = screen.getByRole("table", { name: "ATX 輸出配置規格 Test Run 1" });
     expect(resultTable.querySelector("tbody tr td")?.textContent).toBe("Load condition A (A)\u00a0");
-    expect(screen.getByRole("textbox", { name: "型號 1" }).compareDocumentPosition(resultTable) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    fireEvent.change(screen.getByRole("textbox", { name: "型號 2" }), { target: { value: "機型 B" } });
+    expect(screen.queryByRole("textbox", { name: "型號 1" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "型號 2" })).toBeNull();
+    expect(screen.queryByText(/電流可手動調整；圈選儲存格/)).toBeNull();
     const saved = deserializeProject(screen.getByTestId("snapshot").textContent!);
-    expect(saved.groupsByTestItem[familyId].map(group => group.name)).toEqual(["Test Run 1", "機型 B", "Test Run 3"]);
-    expect(screen.getByRole("region", { name: "機型 B" })).toBeTruthy();
+    expect(saved.groupsByTestItem[familyId].map(group => group.name)).toEqual(["Test Run 1", "Test Run 2", "Test Run 3"]);
+    expect(screen.getByRole("region", { name: "Test Run 2" })).toBeTruthy();
   });
 
   it("shows results only after all inputs are valid and saves the snapshot", () => {

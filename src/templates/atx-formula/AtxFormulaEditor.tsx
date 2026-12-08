@@ -137,10 +137,9 @@ function AtxResultTables({ result, editorProps, tableLabel = "ATX 輸出配置�
   const selectedRail = anchor && anchor.column > 0 && anchor.column < 6 ? ATX_RAILS[anchor.column - 1] : undefined;
   const selectedOverride = selectedCondition && selectedRail ? editorProps.group.atxFormula?.currentOverrides?.[selectedCondition.id]?.[selectedRail] : undefined;
   return <>
-    <div className="atx-result-heading"><h3>輸出配置規格</h3><p>電流可手動調整；圈選儲存格後按 Ctrl+C 複製至 Word。方向鍵移動，Shift＋方向鍵延伸選取。</p>
+    <div className="atx-result-heading"><h3>輸出配置規格</h3>
       {selectedOverride !== undefined && selectedCondition && selectedRail && <button type="button" className="atx-restore" onClick={() => replaceCurrent(editorProps, selectedCondition.id, selectedRail, undefined)}>恢復所選電流的公式</button>}
     </div>
-    <AtxRunModelField {...editorProps} />
     <SequentialInputGroup className="atx-scroll"><table ref={tableRef} className="atx-table atx-result-table" onCopy={copy} aria-label={tableLabel}>
       <thead><tr>{rows[0].map((value, column) => <th key={column} tabIndex={0} data-atx-row={0} data-atx-column={column}
         className={selected(0, column) ? "atx-selected" : ""} onMouseDown={(event) => choose(event, 0, column)}
