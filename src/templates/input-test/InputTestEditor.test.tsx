@@ -306,4 +306,21 @@ describe("Annex B.2.5 verification pages", () => {
     expect((screen.getByLabelText("Test Run 2 第 2 行 Condition/status") as HTMLInputElement).value).toBe("Run 2 second");
     expect((screen.getByLabelText("Test Run 1 第 8 行 Condition/status") as HTMLInputElement).value).toBe("Load A");
   });
+
+  it("inherits the first run's Fuse defaults and lets the second run edit them independently", () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByText("切換頁面"));
+    fireEvent.click(screen.getByLabelText("考量 Fuse No & I fuse (A) 欄位"));
+    fireEvent.change(screen.getByLabelText("共用 Fuse No"), { target: { value: "F1" } });
+    fireEvent.click(screen.getByText("新增 Test Run"));
+    expect((screen.getByLabelText("考量 Fuse No & I fuse (A) 欄位") as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText("共用 Fuse No") as HTMLInputElement).value).toBe("F1");
+    fireEvent.change(screen.getByLabelText("共用 Fuse No"), { target: { value: "F2" } });
+    fireEvent.click(screen.getByLabelText("考量 Fuse No & I fuse (A) 欄位"));
+    expect((screen.getByLabelText("考量 Fuse No & I fuse (A) 欄位") as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(screen.getByText("切換頁面"));
+    fireEvent.click(screen.getByText("切換頁面"));
+    expect((screen.getByLabelText("共用 Fuse No") as HTMLInputElement).value).toBe("F2");
+    expect((screen.getByLabelText("考量 Fuse No & I fuse (A) 欄位") as HTMLInputElement).checked).toBe(false);
+  });
 });

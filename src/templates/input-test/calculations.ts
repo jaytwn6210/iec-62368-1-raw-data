@@ -16,6 +16,17 @@ export function defaultInputTestSettings(): InputTestSettings {
   return { inputCategory: "other", mode: "ac", atxRatedInputCurrentA: "", atxRatedOutputW: "", considerFuse: false, commonFuseNo: "" };
 }
 
+export function inheritInputTestFuseDefaults(settings: InputTestSettings, firstRunSettings?: InputTestSettings): InputTestSettings {
+  if (settings.fuseDefaultsInitialized) return settings;
+  if (settings.considerFuse || settings.commonFuseNo.trim()) return { ...settings, fuseDefaultsInitialized: true };
+  return {
+    ...settings,
+    considerFuse: firstRunSettings?.considerFuse ?? false,
+    commonFuseNo: firstRunSettings?.commonFuseNo ?? "",
+    fuseDefaultsInitialized: true,
+  };
+}
+
 export function createInputTestRow(sequence: number): MeasurementRow {
   return { id: uid(), sequence, inputTest: emptyInputTestData() };
 }

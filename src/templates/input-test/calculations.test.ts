@@ -1,9 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { deserializeProject, serializeProject } from "../../data/project-store";
 import { newProject } from "../../domain/model";
-import { applyAtxInputTestTemplate, calculateInputTestResult, createInitialInputTestRows, defaultInputTestSettings, effectiveInputTestHz, effectiveInputTestRatedCurrent, effectiveInputTestRatedOutput, emptyInputTestData, inputTestFuseNo, inputTestIFuse, isValidInputTestRatedCurrent, parseAtxFrequency, parseAtxRatedCurrent, pasteInputTestCells, pasteInputTestConditions, readInputTestClipboard, recalculateInputTestRows } from "./calculations";
+import { applyAtxInputTestTemplate, calculateInputTestResult, createInitialInputTestRows, defaultInputTestSettings, effectiveInputTestHz, effectiveInputTestRatedCurrent, effectiveInputTestRatedOutput, emptyInputTestData, inheritInputTestFuseDefaults, inputTestFuseNo, inputTestIFuse, isValidInputTestRatedCurrent, parseAtxFrequency, parseAtxRatedCurrent, pasteInputTestCells, pasteInputTestConditions, readInputTestClipboard, recalculateInputTestRows } from "./calculations";
 
 describe("Annex B.2.5 verification calculations", () => {
+  it("copies Fuse defaults once without overwriting existing secondary run settings", () => {
+    const first = { ...defaultInputTestSettings(), considerFuse: true, commonFuseNo: "F1" };
+    const copied = inheritInputTestFuseDefaults(defaultInputTestSettings(), first);
+    expect(copied).toMatchObject({ considerFuse: true, commonFuseNo: "F1", fuseDefaultsInitialized: true });
+    expect(inheritInputTestFuseDefaults({ ...copied, considerFuse: false, commonFuseNo: "F2" }, first)).toMatchObject({ considerFuse: false, commonFuseNo: "F2" });
+    expect(inheritInputTestFuseDefaults({ ...defaultInputTestSettings(), considerFuse: true, commonFuseNo: "custom" }, first)).toMatchObject({ considerFuse: true, commonFuseNo: "custom" });
+    expect(inheritInputTestFuseDefaults({ ...defaultInputTestSettings(), commonFuseNo: "F2" }, first)).toMatchObject({ considerFuse: false, commonFuseNo: "F2" });
+    const project = newProject();
+    project.groupsByTestItem["family-input-test-verification"] = [{ id: "run-2", name: "Test Run 2", sortOrder: 1, rows: createInitialInputTestRows(), inputTestSettings: copied }];
+    expect(deserializeProject(serializeProject(project)).groupsByTestItem["family-input-test-verification"][0].inputTestSettings).toEqual(copied);
+  });
   it("compares exact values and treats equality as FAIL for strict greater-than rules", () => {
     const settings = defaultInputTestSettings();
     const data = { ...emptyInputTestData(), uV: "0.333", iA: "3", iRatedA: "3", pAcW: "0.998", ratedOutputW: "0.997" };

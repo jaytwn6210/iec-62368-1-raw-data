@@ -179,6 +179,7 @@ export interface InputTestSettings {
   atxRatedOutputW?: string;
   considerFuse: boolean;
   commonFuseNo: string;
+  fuseDefaultsInitialized?: true;
 }
 
 export interface InputTestRowData {

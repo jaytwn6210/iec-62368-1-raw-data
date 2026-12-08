@@ -5,6 +5,7 @@ import { App } from "./App";
 import { TEST_CATALOG, dataFamilyId } from "./domain/catalog";
 import { newProject, uid, type ProjectState } from "./domain/model";
 import { exportProjectFile } from "./data/file-export";
+import { createInitialInputTestRows, defaultInputTestSettings } from "./templates/input-test/calculations";
 
 const storage = vi.hoisted(() => ({ project: null as ProjectState | null }));
 vi.mock("./data/project-store", () => ({
@@ -57,4 +58,31 @@ describe("shared test item group deletion", () => {
     expect(saved.groupsByTestItem[dataFamilyId(item.id)][1]).toMatchObject({ voidedBy: "目前使用者", voidReason: "使用者確認刪除" });
     expect(saved.activeGroupId).toBe(first.id);
   });
+});
+
+it("carries the first Input test run's Fuse settings into existing and newly created runs without linking later edits", async () => {
+  const project = newProject();
+  const itemId = "family-input-test-verification";
+  const first = { id: uid(), name: "Test Run 1", sortOrder: 0, rows: createInitialInputTestRows(), inputTestSettings: { ...defaultInputTestSettings(), considerFuse: true, commonFuseNo: "F1" } };
+  const second = { id: uid(), name: "Test Run 2", sortOrder: 1, rows: createInitialInputTestRows(), inputTestSettings: defaultInputTestSettings() };
+  project.selectedEditions = ["2"];
+  project.selectedTestItemIds = [itemId];
+  project.activeTestItemId = itemId;
+  project.activeGroupId = second.id;
+  project.groupsByTestItem[itemId] = [first, second];
+  storage.project = project;
+  await openStoredWorkspace();
+  fireEvent.click(screen.getByRole("tab", { name: "計算結果" }));
+  await waitFor(() => expect((screen.getByLabelText("共用 Fuse No") as HTMLInputElement).value).toBe("F1"));
+  expect((screen.getByLabelText("考量 Fuse No & I fuse (A) 欄位") as HTMLInputElement).checked).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "新增" }));
+  expect((screen.getByLabelText("共用 Fuse No") as HTMLInputElement).value).toBe("F1");
+  fireEvent.change(screen.getByLabelText("共用 Fuse No"), { target: { value: "F3" } });
+  fireEvent.click(screen.getByLabelText("考量 Fuse No & I fuse (A) 欄位"));
+  fireEvent.click(screen.getByRole("button", { name: /Test Run 1 .*列/ }));
+  expect((screen.getByLabelText("共用 Fuse No") as HTMLInputElement).value).toBe("F1");
+  expect((screen.getByLabelText("考量 Fuse No & I fuse (A) 欄位") as HTMLInputElement).checked).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: /Test Run 3 .*列/ }));
+  expect((screen.getByLabelText("共用 Fuse No") as HTMLInputElement).value).toBe("F3");
+  expect((screen.getByLabelText("考量 Fuse No & I fuse (A) 欄位") as HTMLInputElement).checked).toBe(false);
 });

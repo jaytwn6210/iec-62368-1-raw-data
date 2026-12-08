@@ -23,6 +23,7 @@ import { RACK_MOUNTING_ID, emptyRackMountingData, reconcileRackMountingEditions,
 import { applyTemperatureEditions, createTemperatureData, createTemperatureDataWithPointSetup, duplicateTemperatureData, TEMPERATURE_ITEM_ID, DEFAULT_TEMPERATURE_SETTINGS, upgradeTemperatureResultRules } from "./templates/temperature/calculations";
 import { temperatureRunLabel } from "./templates/temperature/calculations";
 import { createInitialH2Rows, H2_FAMILY_ID, h2RunName } from "./templates/annex-h2/calculations";
+import { defaultInputTestSettings, inheritInputTestFuseDefaults } from "./templates/input-test/calculations";
 
 const EDITIONS: Edition[] = ["2", "3", "4"];
 const INPUT_TEST_VERIFICATION_ID = "family-input-test-verification";
@@ -610,8 +611,10 @@ export function GroupSidebar({ project, activeItemId, groups, update }: { projec
     const selectedCustomer = customer ?? project.temperatureSettings?.customer;
     const created = Array.from({ length: amount }, (_, index) => {
       const temperature = activeItemId === TEMPERATURE_ITEM_ID ? { ...(source && (copyPointNames || copyLimits) ? createTemperatureDataWithPointSetup(source, selectedCustomer, { names: copyPointNames, limits: copyLimits }) : createTemperatureData(selectedCustomer)), tmaC: inheritedTmaC, tmaInheritedFromFirstRun: Boolean(firstRun) } : undefined;
+      const inputTestSettings = activeItemId === INPUT_TEST_VERIFICATION_ID && firstRun
+        ? inheritInputTestFuseDefaults(defaultInputTestSettings(), firstRun.inputTestSettings ?? defaultInputTestSettings()) : undefined;
       if (temperature) source = temperature;
-      return { id: uid(), name: `${activeItem?.groupLabel ?? "資料組"} ${start + index + 1}`, sortOrder: start + index, rows: createInitialRows(), ...(temperature ? { temperature } : {}) };
+      return { id: uid(), name: `${activeItem?.groupLabel ?? "資料組"} ${start + index + 1}`, sortOrder: start + index, rows: createInitialRows(), ...(temperature ? { temperature } : {}), ...(inputTestSettings ? { inputTestSettings } : {}) };
     });
     update((state) => audit({ ...state, temperatureSettings: customer ? { ...(state.temperatureSettings ?? DEFAULT_TEMPERATURE_SETTINGS), customer } : state.temperatureSettings,
       groupsByTestItem: { ...state.groupsByTestItem, [dataFamilyId(activeItemId)]: [...(state.groupsByTestItem[dataFamilyId(activeItemId)] ?? []), ...created] }, activeGroupId: created[0].id }, "group.created", created[0].id, `新增 ${created.length} 組${customer ? `；客戶類型：${customer === "other" ? "其它客戶" : "研華"}` : ""}${activeItemId === TEMPERATURE_ITEM_ID && previousRun ? `；來源：${previousRun.name}；點位：${copyPointNames ? "沿用" : "不沿用"}；限制值：${copyLimits ? "沿用" : "不沿用"}` : ""}`));
