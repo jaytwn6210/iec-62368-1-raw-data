@@ -12,6 +12,7 @@
 - 首次在本機生成簽章金鑰：`npx tauri signer generate --ci -w local-data/updater/signing.key`。私鑰與 `.pub` 都位於 Git 忽略的 `local-data/`。必須安全備份私鑰；若遺失，舊安裝版無法信任新簽章。
 - 將 `.pub` 內容寫入 `src-tauri/tauri.conf.json` 的 `plugins.updater.pubkey`，再執行 `npm run setup:windows`。腳本只從本機金鑰路徑讀取私鑰，不寫入專案設定或 Git。
 - 正式發佈產物位於 `src-tauri/target/release/bundle/nsis/`，命名固定為 `IEC 62368-1 rawdatat-Setup-v<版本號>.exe` 與對應的 `.exe.sig`；1.0.1 版產物為 `IEC 62368-1 rawdatat-Setup-v1.0.1.exe`。只有尾端版本號隨改版變動。Tauri 原始產物仍留在同一目錄供核對，`-Config` 隔離測試建置不套用正式檔名。執行 `scripts/new-update-manifest.ps1 -Version <版本號>` 會自動選擇正式檔名並產生 `latest.json`。
+- `npm run setup:windows` 成功產生並驗證正式 Setup 與簽章後，會清理上述 NSIS 目錄中本產品的舊版安裝包與對應簽章，只保留版本號最高的兩版。若本機 `local-data/updater/latest.json` 仍指向更舊版本，該版也會保留，以免中斷更新；清單缺失或無效時不清理。建置失敗、`-Config` 隔離測試建置、其他產品及無法辨識的檔案均不觸發刪除。
 
 ## 發佈流程
 

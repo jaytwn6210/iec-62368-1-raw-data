@@ -36,6 +36,14 @@ try {
       $releaseSetup = Copy-SignedSetupToRelease -GeneratedSetup $generatedSetup -Version $version
       Write-Output "Release Setup: $releaseSetup"
       Write-Output "Updater signature: $releaseSetup.sig"
+      try {
+        & (Join-Path $PSScriptRoot "cleanup-nsis-artifacts.ps1") `
+          -BundleDir $bundleDir `
+          -BuiltVersion $version `
+          -UpdateManifest (Join-Path $repoRoot "local-data/updater/latest.json")
+      } catch {
+        Write-Warning "NSIS cleanup incomplete: $($_.Exception.Message)"
+      }
     }
   } finally { Pop-Location }
 } finally {
