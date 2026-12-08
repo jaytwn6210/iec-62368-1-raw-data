@@ -6,7 +6,7 @@ import { getTestItemDefinition } from "../../domain/catalog";
 import { audit, type InputTestRowData, type InputTestSettings, type MeasurementGroup, type MeasurementRow } from "../../domain/model";
 import { calculateApparentPower } from "../power-source-circuit/calculations";
 import type { TemplateEditorProps } from "../types";
-import { INPUT_TEST_DEFAULT_ROWS, applyAtxInputTestTemplate, calculateInputTestResult, createInitialInputTestRows, createInputTestRow, defaultInputTestSettings, effectiveInputTestHz, effectiveInputTestRatedCurrent, effectiveInputTestRatedOutput, emptyInputTestData, inputTestFuseNo, inputTestIFuse, isValidInputTestNumber, isValidInputTestRatedCurrent, parseAtxFrequency, parseAtxRatedCurrent, pasteInputTestCells, readInputTestClipboard, recalculateInputTestRows } from "./calculations";
+import { INPUT_TEST_DEFAULT_ROWS, applyAtxInputTestTemplate, calculateInputTestResult, createInitialInputTestRows, createInputTestRow, defaultInputTestSettings, effectiveInputTestHz, effectiveInputTestRatedCurrent, effectiveInputTestRatedOutput, emptyInputTestData, inputTestFuseNo, inputTestIFuse, isValidInputTestNumber, isValidInputTestRatedCurrent, parseAtxFrequency, parseAtxRatedCurrent, pasteInputTestCells, pasteInputTestConditions, readInputTestClipboard, recalculateInputTestRows } from "./calculations";
 
 const ENTRY_FIELDS = ["uV", "hz", "iA", "iRatedA", "pW"] as const;
 
@@ -24,7 +24,7 @@ function runNeedsInputTestRecalculation(run: MeasurementGroup): boolean {
   if (run.voidedAt) return false;
   if (!run.inputTestSettings) return true;
   const settings = run.inputTestSettings;
-  if (settings.inputCategory === "atx" && !settings.atxTemplateInitialized) return true;
+  if (settings.inputCategory === "atx" && (!settings.atxTemplateInitialized || settings.atxTemplateVersion !== 2)) return true;
   return run.rows.some((row, index) => row.inputTest?.result?.inputSnapshot.ratedOutputW !== effectiveInputTestRatedOutput(run.rows, index, settings)
     || row.inputTest?.result?.inputSnapshot.iRatedA !== effectiveInputTestRatedCurrent(run.rows, index, settings));
 }
@@ -40,10 +40,10 @@ function useInitializeInputTest(props: TemplateEditorProps) {
         [props.activeItemId]: (state.groupsByTestItem[props.activeItemId] ?? []).map((run) => {
           if (!runNeedsInputTestRecalculation(run)) return run;
           const currentSettings = run.inputTestSettings ?? defaultInputTestSettings();
-          const needsAtxTemplate = currentSettings.inputCategory === "atx" && !currentSettings.atxTemplateInitialized;
-          const settings = needsAtxTemplate ? { ...currentSettings, atxTemplateInitialized: true } : currentSettings;
+          const needsAtxTemplate = currentSettings.inputCategory === "atx" && (!currentSettings.atxTemplateInitialized || currentSettings.atxTemplateVersion !== 2);
+          const settings = needsAtxTemplate ? { ...currentSettings, atxTemplateInitialized: true, atxTemplateVersion: 2 as const } : currentSettings;
           const rows = run.rows.length ? run.rows : createInitialInputTestRows();
-          return { ...run, inputTestSettings: settings, rows: needsAtxTemplate ? applyAtxInputTestTemplate(rows, settings) : recalculateInputTestRows(rows, settings) };
+          return { ...run, inputTestSettings: settings, rows: needsAtxTemplate ? applyAtxInputTestTemplate(rows, currentSettings) : recalculateInputTestRows(rows, settings) };
         }),
       },
     }, "measurement.rows-initialized", props.group.id, "Annex B.2.5：補齊 Test Run 設定與預設量測列"));
@@ -87,14 +87,14 @@ function changeSettings(props: TemplateEditorProps, patch: Partial<InputTestSett
   updateRun(props, (run) => {
     const leavingAtx = run.inputTestSettings?.inputCategory === "atx" && patch.inputCategory === "other";
     const mergedSettings = { ...(run.inputTestSettings ?? defaultInputTestSettings()), ...patch, ...(leavingAtx ? { atxTemplateInitialized: false } : {}) };
-    const needsAtxTemplate = mergedSettings.inputCategory === "atx" && !mergedSettings.atxTemplateInitialized;
-    const settings = needsAtxTemplate ? { ...mergedSettings, atxTemplateInitialized: true } : mergedSettings;
+    const needsAtxTemplate = mergedSettings.inputCategory === "atx" && (!mergedSettings.atxTemplateInitialized || mergedSettings.atxTemplateVersion !== 2);
+    const settings = needsAtxTemplate ? { ...mergedSettings, atxTemplateInitialized: true, atxTemplateVersion: 2 as const } : mergedSettings;
     const recalculates = patch.mode !== undefined || patch.inputCategory !== undefined || patch.atxRatedInputCurrentA !== undefined || patch.atxRatedOutputW !== undefined;
     const rows = leavingAtx ? Array.from({ length: INPUT_TEST_DEFAULT_ROWS }, (_, index) => {
       const row = run.rows[index] ?? createInputTestRow(index + 1);
       return { ...row, sequence: index + 1, inputTest: { ...(row.inputTest ?? emptyInputTestData()), uV: "" } };
     }) : run.rows;
-    return { ...run, inputTestSettings: settings, rows: needsAtxTemplate ? applyAtxInputTestTemplate(rows, settings) : recalculates ? recalculateInputTestRows(rows, settings) : rows };
+    return { ...run, inputTestSettings: settings, rows: needsAtxTemplate ? applyAtxInputTestTemplate(rows, mergedSettings) : recalculates ? recalculateInputTestRows(rows, settings) : rows };
   }, "measurement.settings-updated", detail);
 }
 
@@ -189,6 +189,13 @@ export function InputTestResults(props: TemplateEditorProps) {
     editInputRow(props, row.id, patch, detail, run.id);
   }
 
+  function pasteConditions(event: ClipboardEvent<HTMLInputElement>, run: MeasurementGroup, rowIndex: number) {
+    const grid = readInputTestClipboard(event.clipboardData.getData("text/plain"), event.clipboardData.getData("text/html"));
+    if (!grid) return;
+    event.preventDefault();
+    updateRun(props, (current) => ({ ...current, rows: pasteInputTestConditions(current.rows, rowIndex, grid, current.inputTestSettings ?? defaultInputTestSettings()) }), "measurement.rows-pasted", `Annex B.2.5：貼上 Condition/status ${grid.length} 行`, run.id);
+  }
+
   return <div className="input-test-results">
     <div className="table-title"><div><h2>計算結果</h2><p>Annex B.2.5 Input test (驗算) · {runs.length} 組 Test Run／{totalRows} 行</p></div><Badge tone="warning">demo／不可用於合規判定</Badge></div>
     <div className="input-test-fuse-controls">
@@ -196,6 +203,7 @@ export function InputTestResults(props: TemplateEditorProps) {
       <label><input type="checkbox" checked={settings.considerFuse} onChange={(event) => changeSettings(props, { considerFuse: event.target.checked }, "切換 Fuse 欄位")} />考量 Fuse No &amp; I fuse (A) 欄位</label>
       <label>Fuse No: <SequentialInput autoAdvance={false} aria-label="共用 Fuse No" value={settings.commonFuseNo} disabled={!settings.considerFuse} onChange={(event) => changeSettings(props, { commonFuseNo: event.target.value }, "更新共用 Fuse No")} /></label>
     </div>
+    <p className="clearance-paste-hint">Condition/status 可從 Word 複製整欄，點選起始行後貼上；超出現有行數會自動新增。</p>
     <div className="input-test-results-wrap"><SequentialInputGroup>
       <table className="input-test-results-table">
         <colgroup><col className="input-test-result-u" /><col className="input-test-result-hz" /><col className="input-test-result-i" /><col className="input-test-result-rated-i" /><col className="input-test-result-p" /><col className="input-test-result-rated-p" /><col className="input-test-result-fuse" /><col className="input-test-result-ifuse" /><col className="input-test-result-condition" /><col className="input-test-result-action" /></colgroup>
@@ -217,7 +225,7 @@ export function InputTestResults(props: TemplateEditorProps) {
                 <td>{data.iA}</td><td>{iRatedA}</td><td>{result.effectivePowerW}</td><td><SequentialInput aria-label={`${rowLabel} P rated (W)`} value={data.pRatedW ?? "--"} inputMode="decimal" aria-invalid={Boolean(data.pRatedW?.trim() && data.pRatedW !== "--" && !isValidInputTestNumber(data.pRatedW))} isValidForAutoAdvance={isValidInputTestNumber} onFocus={(event) => { if (data.pRatedW === undefined) event.currentTarget.select(); }} onChange={(event) => changeResultField(run, row, { pRatedW: event.target.value }, `${rowLabel} P rated (W)`)} /></td>
                 <td>{!runSettings.considerFuse ? "--" : !data.uV.trim() ? "" : <SequentialInput aria-label={`${rowLabel} Fuse No`} value={fuseNo} onChange={(event) => changeResultField(run, row, { fuseNoOverride: event.target.value }, `${rowLabel} Fuse No`)} />}</td>
                 <td>{!runSettings.considerFuse ? "--" : <SequentialInput aria-label={`${rowLabel} I fuse (A)`} value={inputTestIFuse(data, runSettings)} inputMode="decimal" aria-invalid={Boolean(data.iFuseOverrideA?.trim() && !isValidInputTestNumber(data.iFuseOverrideA))} isValidForAutoAdvance={isValidInputTestNumber} onChange={(event) => changeResultField(run, row, { iFuseOverrideA: event.target.value }, `${rowLabel} I fuse`)} />}</td>
-                <td><SequentialInput aria-label={`${rowLabel} Condition/status`} value={data.conditionStatus} onChange={(event) => changeResultField(run, row, { conditionStatus: event.target.value }, `${rowLabel} Condition/status`)} /></td>
+                <td><SequentialInput aria-label={`${rowLabel} Condition/status`} value={data.conditionStatus} onChange={(event) => changeResultField(run, row, { conditionStatus: event.target.value }, `${rowLabel} Condition/status`)} onPaste={(event) => pasteConditions(event, run, index)} /></td>
                 <td className="input-test-action"><Button type="button" className="icon-button danger" aria-label={`刪除 ${rowLabel}`} onClick={() => deleteInputRow(props, row, run.id)}><Trash2 size={14} /></Button></td>
               </tr>;
             })}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { deserializeProject, serializeProject } from "../../data/project-store";
 import { newProject } from "../../domain/model";
-import { applyAtxInputTestTemplate, calculateInputTestResult, createInitialInputTestRows, defaultInputTestSettings, effectiveInputTestHz, effectiveInputTestRatedCurrent, effectiveInputTestRatedOutput, emptyInputTestData, inputTestFuseNo, inputTestIFuse, isValidInputTestRatedCurrent, parseAtxFrequency, parseAtxRatedCurrent, pasteInputTestCells, readInputTestClipboard, recalculateInputTestRows } from "./calculations";
+import { applyAtxInputTestTemplate, calculateInputTestResult, createInitialInputTestRows, defaultInputTestSettings, effectiveInputTestHz, effectiveInputTestRatedCurrent, effectiveInputTestRatedOutput, emptyInputTestData, inputTestFuseNo, inputTestIFuse, isValidInputTestRatedCurrent, parseAtxFrequency, parseAtxRatedCurrent, pasteInputTestCells, pasteInputTestConditions, readInputTestClipboard, recalculateInputTestRows } from "./calculations";
 
 describe("Annex B.2.5 verification calculations", () => {
   it("compares exact values and treats equality as FAIL for strict greater-than rules", () => {
@@ -153,10 +153,39 @@ describe("Annex B.2.5 verification calculations", () => {
     project.groupsByTestItem["family-input-test-verification"] = [{ id: "run-1", name: "Test Run 1", sortOrder: 0, rows, inputTestSettings: settings }];
     const reopened = deserializeProject(serializeProject(project)).groupsByTestItem["family-input-test-verification"][0];
     expect(reopened.inputTestSettings?.atxTemplateInitialized).toBe(true);
-    expect(reopened.rows).toHaveLength(30);
-    expect([0, 10, 20].map((index) => reopened.rows[index].inputTest?.conditionStatus)).toEqual(["Load condition A", "Load condition B", "Load condition C"]);
-    expect(reopened.rows[29].inputTest?.uV).toBe("264");
-    expect(reopened.rows[29].inputTest?.conditionStatus).toBe("ditto");
+    expect(reopened.rows).toHaveLength(24);
+    expect([0, 8, 16].map((index) => reopened.rows[index].inputTest?.conditionStatus)).toEqual(["Load condition A", "Load condition B", "Load condition C"]);
+    expect(reopened.rows[23].inputTest?.uV).toBe("264");
+    expect(reopened.rows[23].inputTest?.conditionStatus).toBe("ditto");
+  });
+
+  it("migrates old ATX 254 V template rows while preserving following measurements", () => {
+    const settings = { ...defaultInputTestSettings(), inputCategory: "atx" as const, atxTemplateInitialized: true };
+    const oldVoltages = Array(3).fill([90, 90, 100, 100, 240, 240, 254, 254, 264, 264]).flat();
+    const legacy = oldVoltages.map((voltage, index) => ({
+      ...createInitialInputTestRows()[0],
+      id: `old-${index}`,
+      sequence: index + 1,
+      inputTest: { ...emptyInputTestData(), uV: String(voltage), iA: index === 28 ? "2.5" : "", conditionStatus: index % 10 === 0 ? `Load condition ${"ABC"[Math.floor(index / 10)]}` : "ditto" },
+    }));
+    const migrated = applyAtxInputTestTemplate(legacy, settings);
+    expect(migrated).toHaveLength(24);
+    expect(migrated.map((row) => row.inputTest?.uV)).not.toContain("254");
+    expect(migrated[22].id).toBe("old-28");
+    expect(migrated[22].inputTest?.iA).toBe("2.5");
+    expect([0, 8, 16].map((index) => migrated[index].inputTest?.conditionStatus)).toEqual(["Load condition A", "Load condition B", "Load condition C"]);
+  });
+
+  it("pastes a Word status column downward and expands the run without altering prior values", () => {
+    const settings = defaultInputTestSettings();
+    const rows = createInitialInputTestRows();
+    rows[0].inputTest = { ...emptyInputTestData(), uV: "230", conditionStatus: "existing" };
+    const grid = readInputTestClipboard("Condition/status\nLoad A\nditto\nLoad B", "");
+    const pasted = pasteInputTestConditions(rows, 7, grid!, settings);
+    expect(pasted).toHaveLength(10);
+    expect(pasted[0].inputTest?.conditionStatus).toBe("existing");
+    expect(pasted.slice(7).map((row) => row.inputTest?.conditionStatus)).toEqual(["Load A", "ditto", "Load B"]);
+    expect(pasted[0].inputTest?.uV).toBe("230");
   });
 
   it("maps a single ATX frequency to every row and a range to each voltage pair", () => {
@@ -166,8 +195,8 @@ describe("Annex B.2.5 verification calculations", () => {
     expect(parseAtxFrequency("50")).toEqual(["50"]);
     expect(parseAtxFrequency("50-60")).toEqual(["50", "60"]);
     expect(parseAtxFrequency("50-bad")).toBeUndefined();
-    expect(rows.map((_, index) => effectiveInputTestHz(rows, index, single))).toEqual(Array(30).fill("50"));
-    expect(rows.map((_, index) => effectiveInputTestHz(rows, index, range))).toEqual(Array(15).fill(["50", "60"]).flat());
+    expect(rows.map((_, index) => effectiveInputTestHz(rows, index, single))).toEqual(Array(24).fill("50"));
+    expect(rows.map((_, index) => effectiveInputTestHz(rows, index, range))).toEqual(Array(12).fill(["50", "60"]).flat());
     expect(rows[0].inputTest?.hz).toBe("");
     rows[1].inputTest = { ...rows[1].inputTest!, hz: "55" };
     expect(effectiveInputTestHz(rows, 1, range)).toBe("55");

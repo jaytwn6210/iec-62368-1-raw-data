@@ -172,6 +172,7 @@ export interface H2RowData {
 export interface InputTestSettings {
   inputCategory?: "other" | "atx";
   atxTemplateInitialized?: boolean;
+  atxTemplateVersion?: 2;
   mode: "ac" | "dc";
   atxRatedInputCurrentA?: string;
   atxFrequencyHz?: string;

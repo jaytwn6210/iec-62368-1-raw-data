@@ -68,11 +68,11 @@ describe("Annex B.2.5 verification pages", () => {
     expect(document.querySelector(".input-test-results-table tbody tr:not(.input-test-run-divider) td:nth-child(2)")?.textContent).toBe("--");
   });
 
-  it("creates the 30 ATX voltage rows and three result conditions only once", () => {
+  it("creates 24 ATX voltage rows without 254 V and three result conditions only once", () => {
     render(<Harness />);
     fireEvent.click(screen.getByLabelText("ATX Power"));
-    expect(screen.getByTestId("row-count").textContent).toBe("30");
-    const expectedVoltages = Array(3).fill([90, 90, 100, 100, 240, 240, 254, 254, 264, 264]).flat().map(String);
+    expect(screen.getByTestId("row-count").textContent).toBe("24");
+    const expectedVoltages = Array(3).fill([90, 90, 100, 100, 240, 240, 264, 264]).flat().map(String);
     expect(expectedVoltages.map((_, index) => (screen.getByLabelText(`第 ${index + 1} 行 uV`) as HTMLInputElement).value)).toEqual(expectedVoltages);
     fireEvent.change(screen.getByLabelText("第 1 行 uV"), { target: { value: "91" } });
     fireEvent.change(screen.getByLabelText("第 1 行 iA"), { target: { value: "1" } });
@@ -86,12 +86,12 @@ describe("Annex B.2.5 verification pages", () => {
     expect(document.querySelector(".input-test-results-table tbody tr:not(.input-test-run-divider) td")?.textContent).toBe("");
     fireEvent.click(screen.getByText("切換頁面"));
     fireEvent.click(screen.getByLabelText("ATX Power"));
-    expect(screen.getByTestId("row-count").textContent).toBe("30");
+    expect(screen.getByTestId("row-count").textContent).toBe("24");
     expect((screen.getByLabelText("第 1 行 uV") as HTMLInputElement).value).toBe("90");
     expect((screen.getByLabelText("第 1 行 iA") as HTMLInputElement).value).toBe("1");
     fireEvent.click(screen.getByText("切換頁面"));
-    expect(screen.getByText("Test Run 1 · 30 行")).toBeTruthy();
-    const expectedStatuses = ["A", "B", "C"].flatMap((letter) => [`Load condition ${letter}`, ...Array(9).fill("ditto")]);
+    expect(screen.getByText("Test Run 1 · 24 行")).toBeTruthy();
+    const expectedStatuses = ["A", "B", "C"].flatMap((letter) => [`Load condition ${letter}`, ...Array(7).fill("ditto")]);
     expect(expectedStatuses.map((_, index) => (screen.getByLabelText(`Test Run 1 第 ${index + 1} 行 Condition/status`) as HTMLInputElement).value)).toEqual(expectedStatuses);
   });
 
@@ -100,11 +100,11 @@ describe("Annex B.2.5 verification pages", () => {
     fireEvent.click(screen.getByLabelText("ATX Power"));
     fireEvent.change(screen.getByLabelText("頻率 (Hz)"), { target: { value: "50" } });
     expect((screen.getByLabelText("第 1 行 Hz") as HTMLInputElement).value).toBe("50");
-    expect((screen.getByLabelText("第 30 行 Hz") as HTMLInputElement).value).toBe("50");
+    expect((screen.getByLabelText("第 24 行 Hz") as HTMLInputElement).value).toBe("50");
     fireEvent.click(screen.getByText("切換頁面"));
     let resultRows = document.querySelectorAll<HTMLTableRowElement>(".input-test-results-table tbody tr:not(.input-test-run-divider)");
     expect(resultRows[0].cells[1].textContent).toBe("50");
-    expect(resultRows[29].cells[1].textContent).toBe("50");
+    expect(resultRows[23].cells[1].textContent).toBe("50");
     expect(screen.queryByLabelText("Test Run 1 第 1 行 Hz")).toBeNull();
     fireEvent.click(screen.getByText("切換頁面"));
     fireEvent.change(screen.getByLabelText("頻率 (Hz)"), { target: { value: "50-60" } });
@@ -291,5 +291,19 @@ describe("Annex B.2.5 verification pages", () => {
     expect(view.container.querySelectorAll(".input-test-results-table tbody tr:not(.input-test-run-divider)")).toHaveLength(15);
     expect(view.container.querySelectorAll(".input-test-run-divider")[0].textContent).toContain("8 行");
     expect(view.container.querySelectorAll(".input-test-run-divider")[1].textContent).toContain("7 行");
+  });
+
+  it("pastes a Word table into Condition/status from the selected row", () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByText("切換頁面"));
+    const html = "<table><tr><td>Condition/status</td></tr><tr><td>Load A</td></tr><tr><td>ditto</td></tr><tr><td>Load B</td></tr></table>";
+    fireEvent.paste(screen.getByLabelText("Test Run 1 第 8 行 Condition/status"), { clipboardData: { getData: (type: string) => type === "text/html" ? html : "Condition/status\nLoad A\nditto\nLoad B" } });
+    expect(screen.getByTestId("row-count").textContent).toBe("10");
+    expect((screen.getByLabelText("Test Run 1 第 1 行 Condition/status") as HTMLInputElement).value).toBe("");
+    expect([8, 9, 10].map((index) => (screen.getByLabelText(`Test Run 1 第 ${index} 行 Condition/status`) as HTMLInputElement).value)).toEqual(["Load A", "ditto", "Load B"]);
+    fireEvent.click(screen.getByText("新增 Test Run"));
+    fireEvent.paste(screen.getByLabelText("Test Run 2 第 1 行 Condition/status"), { clipboardData: { getData: (type: string) => type === "text/plain" ? "Run 2 first\nRun 2 second" : "" } });
+    expect((screen.getByLabelText("Test Run 2 第 2 行 Condition/status") as HTMLInputElement).value).toBe("Run 2 second");
+    expect((screen.getByLabelText("Test Run 1 第 8 行 Condition/status") as HTMLInputElement).value).toBe("Load A");
   });
 });

@@ -3,8 +3,10 @@ import { calculateApparentPower, compareDecimalValues } from "../power-source-ci
 
 export const INPUT_TEST_DEFAULT_ROWS = 8;
 export const INPUT_TEST_RULE_VERSION = "annex-b25-verification-demo-v1" as const;
-const ATX_VOLTAGES_PER_CONDITION = [90, 90, 100, 100, 240, 240, 254, 254, 264, 264];
+const ATX_VOLTAGES_PER_CONDITION = [90, 90, 100, 100, 240, 240, 264, 264];
 export const ATX_INPUT_VOLTAGES = Array.from({ length: 3 }, () => ATX_VOLTAGES_PER_CONDITION.map(String)).flat();
+
+const LEGACY_ATX_254_INDICES = new Set([6, 7, 16, 17, 26, 27]);
 
 export function emptyInputTestData(): InputTestRowData {
   return { uV: "", iA: "", iRatedA: "", pAcW: "", ratedOutputW: "", hz: "", conditionStatus: "" };
@@ -23,8 +25,9 @@ export function createInitialInputTestRows(): MeasurementRow[] {
 }
 
 export function applyAtxInputTestTemplate(rows: MeasurementRow[], settings: InputTestSettings): MeasurementRow[] {
-  const next = Array.from({ length: Math.max(ATX_INPUT_VOLTAGES.length, rows.length) }, (_, index) => {
-    const row = rows[index] ?? createInputTestRow(index + 1);
+  const retainedRows = settings.atxTemplateVersion === 2 || rows.length < 30 ? rows : rows.filter((row, index) => !(LEGACY_ATX_254_INDICES.has(index) && row.inputTest?.uV.trim() === "254"));
+  const next = Array.from({ length: Math.max(ATX_INPUT_VOLTAGES.length, retainedRows.length) }, (_, index) => {
+    const row = retainedRows[index] ?? createInputTestRow(index + 1);
     const data = row.inputTest ?? emptyInputTestData();
     const conditionIndex = Math.floor(index / ATX_VOLTAGES_PER_CONDITION.length);
     const conditionStatus = index < ATX_INPUT_VOLTAGES.length ? index % ATX_VOLTAGES_PER_CONDITION.length === 0 ? `Load condition ${"ABC"[conditionIndex]}` : "ditto" : "";
@@ -198,6 +201,18 @@ export function pasteInputTestCells(rows: MeasurementRow[], startRow: number, st
       } else data[field] = value;
     });
     next[target] = { ...next[target], inputTest: data };
+  });
+  return recalculateInputTestRows(next, settings);
+}
+
+export function pasteInputTestConditions(rows: MeasurementRow[], startRow: number, grid: string[][], settings: InputTestSettings): MeasurementRow[] {
+  const values = grid.map((cells) => cells.length >= 9 ? cells[8] : cells[0]);
+  if (values[0]?.trim().toLowerCase() === "condition/status") values.shift();
+  const next = [...rows];
+  values.forEach((value, offset) => {
+    const target = startRow + offset;
+    while (next.length <= target) next.push(createInputTestRow(next.length + 1));
+    next[target] = { ...next[target], inputTest: { ...(next[target].inputTest ?? emptyInputTestData()), conditionStatus: value ?? "" } };
   });
   return recalculateInputTestRows(next, settings);
 }
