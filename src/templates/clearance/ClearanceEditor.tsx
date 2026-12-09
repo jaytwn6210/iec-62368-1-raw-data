@@ -46,6 +46,6 @@ export function ClearanceEditor({ group, activeItemId, update }: TemplateEditorP
         </td>)}</tr>)}</tbody>
       </table>
     </SequentialInputGroup></div>
-    <div className="clearance-add-row"><Button type="button" className="button-ghost" onClick={() => replaceGroup({ ...group, rows: [...group.rows, createClearanceRow(group.rows.length + 1)] }, "measurement.row-created", "Clearance 表格：新增一列")}><Plus size={15} />增加行</Button></div>
+    <div className="clearance-add-row"><Button type="button" className="button-ghost" onClick={() => replaceGroup({ ...group, rows: [...group.rows, ...Array.from({ length: 10 }, (_, index) => createClearanceRow(group.rows.length + index + 1))] }, "measurement.row-created", "Clearance 表格：新增十列")}><Plus size={15} />增加行</Button></div>
   </div>;
 }

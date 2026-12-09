@@ -1,7 +1,7 @@
 import { uid, type MeasurementRow, type PowerSourceTable } from "../../domain/model";
 
 export const POWER_SOURCE_DEFAULT_ROW_COUNT = 5;
-export const POWER_SOURCE_DEFAULT_DESCRIPTION = "Normal / ??? short";
+export const POWER_SOURCE_DEFAULT_DESCRIPTION = "Normal / ???; SC";
 
 interface DecimalValue {
   coefficient: bigint;

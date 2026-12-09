@@ -34,7 +34,8 @@ describe("clearance editor", () => {
     expect(rows[1].clearanceUpV).toBe("240");
     expect(rows[1].clearanceUrmsV).toBe("");
     fireEvent.click(screen.getByRole("button", { name: "增加行" }));
-    expect(document.querySelectorAll(".clearance-table tbody tr")).toHaveLength(29);
+    expect(document.querySelectorAll(".clearance-table tbody tr")).toHaveLength(38);
+    expect(screen.getByRole("textbox", { name: "第 38 列 Up (V)" })).toBeTruthy();
   });
 
   it("shows Transformer Construction and stores pasted values in its own Test Run", () => {

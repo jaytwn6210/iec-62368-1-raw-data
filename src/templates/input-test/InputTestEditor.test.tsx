@@ -22,6 +22,8 @@ function Harness({ initialProject }: { initialProject?: ProjectState } = {}) {
   const props = { group, groups, activeItemId: "family-input-test-verification", selectedEditions: ["2", "3", "4"] as Array<"2" | "3" | "4">, update: setProject };
   return <>
     <button onClick={() => setPage(page === "data" ? "results" : "data")}>切換頁面</button>
+    <button onClick={() => setActiveIndex(0)}>選擇 Test Run 1</button>
+    <button onClick={() => setActiveIndex(1)}>選擇 Test Run 2</button>
     <button onClick={() => { setProject((state) => ({ ...state, groupsByTestItem: { ...state.groupsByTestItem, "family-input-test-verification": [...state.groupsByTestItem["family-input-test-verification"], { id: uid(), name: `Test Run ${groups.length + 1}`, sortOrder: groups.length, rows: createInitialInputTestRows() }] } })); setActiveIndex(groups.length); }}>新增 Test Run</button>
     {page === "data" ? <InputTestEditor {...props} /> : <InputTestResults {...props} />}
     <output data-testid="row-count">{group.rows.length}</output>
@@ -42,7 +44,9 @@ describe("Annex B.2.5 verification pages", () => {
     expect((screen.getByLabelText("第 1 行 P (W)") as HTMLInputElement).value).toBe("1403");
   });
   it("shows read-only shifted power, flags values above VA, and uses shifted watts on the results page", () => {
-    render(<Harness />);
+    const project = newProject();
+    project.groupsByTestItem["family-input-test-verification"] = [{ id: uid(), name: "Test Run 1", sortOrder: 0, rows: createInitialInputTestRows().slice(0, 1) }];
+    render(<Harness initialProject={project} />);
     const shift = screen.getByLabelText("第 1 行 P (W) shift");
     expect(shift.textContent).toBe("");
     expect(screen.getByLabelText("第 1 行 VA > P (W) shift：未判定").textContent).toBe("—");
@@ -55,21 +59,21 @@ describe("Annex B.2.5 verification pages", () => {
     expect(headers[9].querySelector("br")).not.toBeNull();
     expect((screen.getByLabelText("第 1 行 P (W)") as HTMLInputElement).value).toBe("1403");
     expect(shift.textContent).toBe("1.41 kW");
-    expect(screen.getByLabelText("第 1 行 VA > P (W) shift：P shift 大於 VA").classList.contains("input-test-shift-over-va")).toBe(true);
+    expect(screen.getByLabelText("第 1 行 VA > P (W) shift：P shift 大於 VA").querySelector(".input-test-verdict.fail")).not.toBeNull();
     const cells = document.querySelector(".input-test-data-table tbody tr")!.querySelectorAll("td");
     expect(cells[7].textContent).toBe("PASS");
     expect(cells[8].textContent).toBe("1.41 kW");
-    expect(cells[9].classList.contains("input-test-shift-over-va")).toBe(true);
+    expect(cells[9].classList.contains("input-test-shift-over-va")).toBe(false);
     expect(cells[9].textContent).toBe("FAIL");
     fireEvent.click(screen.getByText("切換頁面"));
-    expect(document.querySelector(".input-test-results-table tbody tr:not(.input-test-run-divider) td:nth-child(5)")?.textContent).toBe("1.41 kW");
+    expect(document.querySelector(".input-test-results-table tbody tr td:nth-child(5)")?.textContent).toBe("1403");
     fireEvent.click(screen.getByText("切換頁面"));
     fireEvent.change(screen.getByLabelText("第 1 行 P (W)"), { target: { value: "1400" } });
     expect(screen.getByLabelText("第 1 行 P (W) shift").textContent).toBe("1.4 kW");
-    expect(screen.getByLabelText("第 1 行 VA > P (W) shift：P shift 未超過 VA").classList.contains("input-test-shift-over-va")).toBe(false);
+    expect(screen.getByLabelText("第 1 行 VA > P (W) shift：P shift 未超過 VA").querySelector(".input-test-verdict.pass")).not.toBeNull();
     expect(screen.getByLabelText("第 1 行 VA > P (W) shift：P shift 未超過 VA").textContent).toBe("PASS");
     fireEvent.click(screen.getByText("切換頁面"));
-    expect(document.querySelector(".input-test-results-table tbody tr:not(.input-test-run-divider) td:nth-child(5)")?.textContent).toBe("1.4 kW");
+    expect(document.querySelector(".input-test-results-table tbody tr td:nth-child(5)")?.textContent).toBe("1.4 kW");
   });
   it("marks the three empty ATX rating fields and clears each mark after entry", () => {
     render(<Harness />);
@@ -110,6 +114,91 @@ describe("Annex B.2.5 verification pages", () => {
     expect(document.querySelector(".input-test-results-table tbody tr:not(.input-test-run-divider) td:nth-child(2)")?.textContent).toBe("--");
   });
 
+  it("pastes complete Hz columns from Word and Excel without changing adjacent fields", () => {
+    const view = render(<Harness />);
+    const html = "<table><tr><th>Hz</th></tr><tr><td>50</td></tr><tr><td>60</td></tr><tr><td>55</td></tr></table>";
+    fireEvent.paste(screen.getByLabelText("第 2 行 Hz"), { clipboardData: { getData: (type: string) => type === "text/html" ? html : "Hz\n50\n60\n55" } });
+    expect([2, 3, 4].map((row) => (screen.getByLabelText(`第 ${row} 行 Hz`) as HTMLInputElement).value)).toEqual(["50", "60", "55"]);
+    expect((screen.getByLabelText("第 2 行 iA") as HTMLInputElement).value).toBe("");
+    fireEvent.paste(screen.getByLabelText("第 8 行 Hz"), { clipboardData: { getData: (type: string) => type === "text/plain" ? "70\n71" : "" } });
+    expect(screen.getByTestId("row-count").textContent).toBe("9");
+    expect((screen.getByLabelText("第 9 行 Hz") as HTMLInputElement).value).toBe("71");
+    fireEvent.click(screen.getByText("切換頁面"));
+    expect(view.container.querySelectorAll<HTMLTableRowElement>(".input-test-results-table tbody tr")[8].cells[1].textContent).toBe("71");
+  });
+
+  it("keeps the upper and lower horizontal scrollbars synchronized", () => {
+    const view = render(<Harness />);
+    const top = view.container.querySelector<HTMLElement>(".input-test-top-scroll")!;
+    const table = view.container.querySelector<HTMLElement>(".input-test-table-wrap")!;
+    top.scrollLeft = 120;
+    fireEvent.scroll(top);
+    expect(table.scrollLeft).toBe(120);
+    table.scrollLeft = 240;
+    fireEvent.scroll(table);
+    expect(top.scrollLeft).toBe(240);
+  });
+
+  it("selects the result P column by whole-run verdicts and clears a recovered warning", () => {
+    const project = newProject();
+    project.groupsByTestItem["family-input-test-verification"] = [{ id: uid(), name: "Test Run 1", sortOrder: 0, rows: createInitialInputTestRows().slice(0, 2).map((row, index) => ({ ...row, inputTest: { ...emptyInputTestData(), uV: "281", iA: "5", pAcW: index ? "1403" : "1400" } })) }];
+    const view = render(<Harness initialProject={project} />);
+    const resultPowerCells = () => Array.from(view.container.querySelectorAll<HTMLTableCellElement>(".input-test-results-table tbody tr td:nth-child(5)"));
+    fireEvent.click(screen.getByText("切換頁面"));
+    expect(resultPowerCells().map((cell) => cell.textContent)).toEqual(["1400", "1403"]);
+    expect((screen.getByLabelText("Test Run 1 第 1 行 P rated (W)") as HTMLInputElement).value).toBe("--");
+    fireEvent.click(screen.getByText("切換頁面"));
+    fireEvent.change(screen.getByLabelText("第 2 行 P (W)"), { target: { value: "1400" } });
+    fireEvent.click(screen.getByText("切換頁面"));
+    expect(resultPowerCells().map((cell) => cell.textContent)).toEqual(["1.4 kW", "1.4 kW"]);
+    fireEvent.click(screen.getByText("切換頁面"));
+    fireEvent.change(screen.getByLabelText("第 1 行 P (W)"), { target: { value: "1500" } });
+    fireEvent.click(screen.getByText("切換頁面"));
+    expect(resultPowerCells().map((cell) => cell.textContent)).toEqual(["數據不合理", "數據不合理"]);
+    expect(resultPowerCells().every((cell) => cell.classList.contains("input-test-result-power-fail"))).toBe(true);
+    fireEvent.click(screen.getByText("切換頁面"));
+    fireEvent.change(screen.getByLabelText("第 1 行 P (W)"), { target: { value: "1400" } });
+    fireEvent.click(screen.getByText("切換頁面"));
+    expect(resultPowerCells().map((cell) => cell.textContent)).toEqual(["1.4 kW", "1.4 kW"]);
+    expect(resultPowerCells().every((cell) => !cell.classList.contains("input-test-result-power-fail"))).toBe(true);
+  });
+
+  it("shows P for filled rows while ignoring untouched template rows", () => {
+    const project = newProject();
+    const rows = createInitialInputTestRows();
+    rows[0] = { ...rows[0], inputTest: { ...emptyInputTestData(), uV: "90", hz: "50", iA: "12.5", iRatedA: "--", pAcW: "1117" } };
+    project.groupsByTestItem["family-input-test-verification"] = [{ id: uid(), name: "Test Run 1", sortOrder: 0, rows }];
+    const view = render(<Harness initialProject={project} />);
+    fireEvent.click(screen.getByText("切換頁面"));
+    const cells = view.container.querySelectorAll<HTMLTableCellElement>(".input-test-results-table tbody tr td:nth-child(5)");
+    expect(cells[0].textContent).toBe("1.12 kW");
+    expect(cells[1].textContent).toBe("");
+  });
+
+  it("falls back to raw P when the only filled row fails the shift comparison", () => {
+    const project = newProject();
+    const rows = createInitialInputTestRows();
+    rows[0] = { ...rows[0], inputTest: { ...emptyInputTestData(), uV: "90", hz: "50", iA: "12.5", iRatedA: "--", pAcW: "1123" } };
+    project.groupsByTestItem["family-input-test-verification"] = [{ id: uid(), name: "Test Run 1", sortOrder: 0, rows }];
+    const view = render(<Harness initialProject={project} />);
+    expect(screen.getByLabelText("第 1 行 VA > P (W) shift：P shift 大於 VA").querySelector(".input-test-verdict.fail")).not.toBeNull();
+    fireEvent.click(screen.getByText("切換頁面"));
+    expect(view.container.querySelector(".input-test-results-table tbody tr td:nth-child(5)")?.textContent).toBe("1123");
+  });
+
+  it("keeps raw P visible when an AC run also contains Vdc-labelled rows without verdicts", () => {
+    const project = newProject();
+    const rows = createInitialInputTestRows().slice(0, 3);
+    rows[0] = { ...rows[0], inputTest: { ...emptyInputTestData(), uV: "90", hz: "47", iA: "12.5", pAcW: "1123" } };
+    rows[1] = { ...rows[1], inputTest: { ...emptyInputTestData(), uV: "100", hz: "47", iA: "11.1", pAcW: "1104" } };
+    rows[2] = { ...rows[2], inputTest: { ...emptyInputTestData(), uV: "194 Vdc", hz: "--", iA: "18.2", pAcW: "3531" } };
+    project.groupsByTestItem["family-input-test-verification"] = [{ id: uid(), name: "Test Run 1", sortOrder: 0, rows }];
+    const view = render(<Harness initialProject={project} />);
+    fireEvent.click(screen.getByText("切換頁面"));
+    const powerCells = view.container.querySelectorAll<HTMLTableCellElement>(".input-test-results-table tbody tr td:nth-child(5)");
+    expect(Array.from(powerCells, (cell) => cell.textContent)).toEqual(["1123", "1104", "3531"]);
+  });
+
   it("creates 24 ATX voltage rows without 254 V and three result conditions only once", () => {
     render(<Harness />);
     fireEvent.click(screen.getByLabelText("ATX Power"));
@@ -124,7 +213,7 @@ describe("Annex B.2.5 verification pages", () => {
     expect(screen.queryByLabelText("第 9 行 uV")).toBeNull();
     expect((screen.getByLabelText("第 1 行 iA") as HTMLInputElement).value).toBe("1");
     fireEvent.click(screen.getByText("切換頁面"));
-    expect(screen.getByText("Test Run 1 · 8 行")).toBeTruthy();
+    expect(screen.getByText("Annex B.2.5 Input test (驗算) · Test Run 1")).toBeTruthy();
     expect(document.querySelector(".input-test-results-table tbody tr:not(.input-test-run-divider) td")?.textContent).toBe("");
     fireEvent.click(screen.getByText("切換頁面"));
     fireEvent.click(screen.getByLabelText("ATX Power"));
@@ -132,7 +221,7 @@ describe("Annex B.2.5 verification pages", () => {
     expect((screen.getByLabelText("第 1 行 uV") as HTMLInputElement).value).toBe("90");
     expect((screen.getByLabelText("第 1 行 iA") as HTMLInputElement).value).toBe("1");
     fireEvent.click(screen.getByText("切換頁面"));
-    expect(screen.getByText("Test Run 1 · 24 行")).toBeTruthy();
+    expect(screen.getByText("Annex B.2.5 Input test (驗算) · Test Run 1")).toBeTruthy();
     const expectedStatuses = ["A", "B", "C"].flatMap((letter) => [`Load condition ${letter}`, ...Array(7).fill("ditto")]);
     expect(expectedStatuses.map((_, index) => (screen.getByLabelText(`Test Run 1 第 ${index + 1} 行 Condition/status`) as HTMLInputElement).value)).toEqual(expectedStatuses);
   });
@@ -236,7 +325,7 @@ describe("Annex B.2.5 verification pages", () => {
     fireEvent.change(name, { target: { value: "AC 230 V" } });
     expect(name.value).toBe("AC 230 V");
     fireEvent.click(screen.getByText("切換頁面"));
-    expect(screen.getByText("AC 230 V · 8 行")).toBeTruthy();
+    expect(screen.getByText("Annex B.2.5 Input test (驗算) · AC 230 V")).toBeTruthy();
     expect(screen.getByText("目前設定：AC 230 V")).toBeTruthy();
   });
 
@@ -306,7 +395,7 @@ describe("Annex B.2.5 verification pages", () => {
 
   it("extends on multi-row Word paste and keeps row controls synchronized between pages", () => {
     const view = render(<Harness />);
-    fireEvent.paste(screen.getByLabelText("第 8 行 uV"), { clipboardData: { getData: (type: string) => type === "text/plain" ? "230\t0.8\t1\t150\t120\n240\t0.9\t1\t170\t140" : "" } });
+    fireEvent.paste(screen.getByLabelText("第 8 行 uV"), { clipboardData: { getData: (type: string) => type === "text/plain" ? "230\t50\t0.8\t1\t150\n240\t60\t0.9\t1\t170" : "" } });
     expect(screen.getByTestId("row-count").textContent).toBe("9");
     expect((screen.getByLabelText("第 9 行 uV") as HTMLInputElement).value).toBe("240");
     fireEvent.click(screen.getByText("切換頁面"));
@@ -319,21 +408,24 @@ describe("Annex B.2.5 verification pages", () => {
     expect(view.container.querySelectorAll(".input-test-data-table tbody tr")).toHaveLength(9);
   });
 
-  it("adds each new Test Run's rows to one result table and edits the correct run", () => {
+  it("shows only the selected Test Run and edits its own rows", () => {
     const view = render(<Harness />);
     fireEvent.click(screen.getByText("切換頁面"));
     expect(view.container.querySelectorAll(".input-test-results-table tbody tr:not(.input-test-run-divider)")).toHaveLength(8);
     fireEvent.click(screen.getByText("新增 Test Run"));
     expect(screen.getByTestId("all-row-count").textContent).toBe("16");
-    expect(view.container.querySelectorAll(".input-test-results-table tbody tr:not(.input-test-run-divider)")).toHaveLength(16);
-    expect(view.container.querySelectorAll(".input-test-run-divider")).toHaveLength(2);
+    expect(view.container.querySelectorAll(".input-test-results-table tbody tr")).toHaveLength(8);
+    expect(screen.getByText("Annex B.2.5 Input test (驗算) · Test Run 2")).toBeTruthy();
+    expect(screen.queryByLabelText("Test Run 1 第 1 行 Condition/status")).toBeNull();
     fireEvent.change(screen.getByLabelText("Test Run 2 第 1 行 Condition/status"), { target: { value: "Run 2 only" } });
+    fireEvent.click(screen.getByText("選擇 Test Run 1"));
     expect((screen.getByLabelText("Test Run 1 第 1 行 Condition/status") as HTMLInputElement).value).toBe("");
+    fireEvent.click(screen.getByText("選擇 Test Run 2"));
+    expect((screen.getByLabelText("Test Run 2 第 1 行 Condition/status") as HTMLInputElement).value).toBe("Run 2 only");
     fireEvent.click(screen.getByRole("button", { name: "刪除 Test Run 2 第 8 行" }));
     expect(screen.getByTestId("all-row-count").textContent).toBe("15");
-    expect(view.container.querySelectorAll(".input-test-results-table tbody tr:not(.input-test-run-divider)")).toHaveLength(15);
-    expect(view.container.querySelectorAll(".input-test-run-divider")[0].textContent).toContain("8 行");
-    expect(view.container.querySelectorAll(".input-test-run-divider")[1].textContent).toContain("7 行");
+    expect(view.container.querySelectorAll(".input-test-results-table tbody tr")).toHaveLength(7);
+    expect(view.container.querySelector(".input-test-run-divider")).toBeNull();
   });
 
   it("pastes a Word table into Condition/status from the selected row", () => {
@@ -347,6 +439,7 @@ describe("Annex B.2.5 verification pages", () => {
     fireEvent.click(screen.getByText("新增 Test Run"));
     fireEvent.paste(screen.getByLabelText("Test Run 2 第 1 行 Condition/status"), { clipboardData: { getData: (type: string) => type === "text/plain" ? "Run 2 first\nRun 2 second" : "" } });
     expect((screen.getByLabelText("Test Run 2 第 2 行 Condition/status") as HTMLInputElement).value).toBe("Run 2 second");
+    fireEvent.click(screen.getByText("選擇 Test Run 1"));
     expect((screen.getByLabelText("Test Run 1 第 8 行 Condition/status") as HTMLInputElement).value).toBe("Load A");
   });
 

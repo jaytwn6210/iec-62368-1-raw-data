@@ -171,6 +171,23 @@ export function recalculateInputTestRows(rows: MeasurementRow[], settings: Input
   return rows.map((row, index) => recalculateInputTestRow(row, settings, index === 0 ? "" : rows[0]?.inputTest?.ratedOutputW));
 }
 
+export function inputTestResultPowerSource(rows: MeasurementRow[], settings: InputTestSettings): { source: "shift" | "raw" | "none"; bothFailed: boolean } {
+  const results = rows.flatMap((row, index) => {
+    const data = row.inputTest ?? emptyInputTestData();
+    const result = data.result?.ruleVersion === INPUT_TEST_RULE_VERSION ? data.result : calculateInputTestResult({
+      ...data,
+      iRatedA: effectiveInputTestRatedCurrent(rows, index, settings),
+      ratedOutputW: effectiveInputTestRatedOutput(rows, index, settings),
+    }, settings);
+    // Only rows with an applicable comparison take part in the whole-column choice.
+    // Empty templates and rows such as "194 Vdc" in an AC run have no verdict.
+    return result.shiftVaVerdict || result.vaPowerVerdict ? [result] : [];
+  });
+  if (results.length > 0 && results.every((result) => result.shiftVaVerdict === "PASS")) return { source: "shift", bothFailed: false };
+  if (results.length > 0 && results.every((result) => result.vaPowerVerdict === "PASS")) return { source: "raw", bothFailed: false };
+  return { source: "none", bothFailed: results.some((result) => result.shiftVaVerdict === "FAIL") && results.some((result) => result.vaPowerVerdict === "FAIL") };
+}
+
 export function inputTestFuseNo(data: InputTestRowData, settings: InputTestSettings): string {
   if (!settings.considerFuse) return "--";
   if (!data.uV.trim()) return "";
@@ -220,13 +237,11 @@ export function pasteInputTestCells(rows: MeasurementRow[], startRow: number, st
     const shiftedFullTable = cells.length >= 11;
     const fullTable = cells.length >= 9;
     const legacyFullTable = cells.length >= 7 && !fullTable;
-    const legacyCompact = cells.length === 5 && startColumn === 0;
     const physicalStart = legacyFullTable ? [0, 0, 1, 2, 3, 6][startColumn] : shiftedFullTable ? [0, 1, 2, 3, 4, 9][startColumn] : [0, 1, 2, 3, 4, 7][startColumn];
     cells.forEach((value, columnOffset) => {
       const column = shiftedFullTable ? [0, 1, 2, 3, 4, -1, -1, -1, -1, 5, -1][physicalStart + columnOffset]
         : fullTable ? [0, 1, 2, 3, 4, -1, -1, 5, -1][physicalStart + columnOffset]
         : legacyFullTable ? [0, 2, 3, 4, -1, -1, 5, -1][physicalStart + columnOffset]
-        : legacyCompact ? [0, 2, 3, 4, 5][columnOffset]
         : startColumn + columnOffset;
       const field = EDITABLE_COLUMNS[column];
       if (!field) return;

@@ -1,14 +1,15 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { SEQUENTIAL_INPUT_DELAY_MS } from "../../components/SequentialInput";
 import { deserializeProject, serializeProject } from "../../data/project-store";
 import { newProject, uid, type ProjectState } from "../../domain/model";
 import { FanBladesEditor, FanBladesResults } from "./FanBladesEditor";
 import { createFanBladeRow, createInitialFanBladeRows, recalculateFanBladeRow } from "./calculations";
 
 const familyId = "family-mechanical-energy-fan-blades";
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 function Harness() {
   const [project, setProject] = useState<ProjectState>(() => {
@@ -69,6 +70,51 @@ describe("8.5.1 template", () => {
     expect(document.querySelectorAll(".fan-result-table tr[title^='Test Run 1']")).toHaveLength(3);
     fireEvent.click(screen.getByRole("button", { name: "刪除第 2 列" }));
     expect(screen.getAllByTitle("刪除列")).toHaveLength(2);
+  });
+
+  it("carries mass into an empty next row but keeps a manual override", () => {
+    render(<Harness />);
+    const first = screen.getByLabelText("Test Run 1 第 1 列 m (g)") as HTMLInputElement;
+    const second = screen.getByLabelText("Test Run 1 第 2 列 m (g)") as HTMLInputElement;
+    fireEvent.change(first, { target: { value: "50" } });
+    expect(second.value).toBe("50");
+    fireEvent.change(second, { target: { value: "60" } });
+    fireEvent.change(first, { target: { value: "55" } });
+    expect(second.value).toBe("60");
+    fireEvent.click(screen.getByRole("button", { name: "增加行" }));
+    expect((screen.getByLabelText("Test Run 1 第 3 列 m (g)") as HTMLInputElement).value).toBe("60");
+  });
+
+  it("keeps inherited mass and radius aligned with the final previous-row values", () => {
+    render(<Harness />);
+    const firstMass = screen.getByLabelText("Test Run 1 第 1 列 m (g)") as HTMLInputElement;
+    const secondMass = screen.getByLabelText("Test Run 1 第 2 列 m (g)") as HTMLInputElement;
+    const firstRadius = screen.getByLabelText("Test Run 1 第 1 列 r (mm)") as HTMLInputElement;
+    const secondRadius = screen.getByLabelText("Test Run 1 第 2 列 r (mm)") as HTMLInputElement;
+    fireEvent.change(firstMass, { target: { value: "3" } });
+    fireEvent.change(firstMass, { target: { value: "30" } });
+    fireEvent.change(firstRadius, { target: { value: "2" } });
+    fireEvent.change(firstRadius, { target: { value: "22" } });
+    expect(secondMass.value).toBe("30");
+    expect(secondRadius.value).toBe("22");
+    fireEvent.change(secondMass, { target: { value: "40" } });
+    fireEvent.change(firstMass, { target: { value: "31" } });
+    fireEvent.change(firstRadius, { target: { value: "23" } });
+    expect(secondMass.value).toBe("40");
+    expect(secondRadius.value).toBe("23");
+    const row = deserializeProject(screen.getByTestId("snapshot").textContent!).groupsByTestItem[familyId][0].rows[1];
+    expect(row.fanMassInherited).toBe(false);
+    expect(row.fanRadiusInherited).toBe(true);
+  });
+
+  it("does not automatically advance from Operating Condition", () => {
+    vi.useFakeTimers();
+    render(<Harness />);
+    const condition = screen.getByLabelText("Test Run 1 第 1 列 Operating Condition") as HTMLInputElement;
+    condition.focus();
+    fireEvent.change(condition, { target: { value: "S" } });
+    vi.advanceTimersByTime(SEQUENTIAL_INPUT_DELAY_MS);
+    expect(document.activeElement).toBe(condition);
   });
 
   it("keeps raw speed in the editor and formats it in results", () => {

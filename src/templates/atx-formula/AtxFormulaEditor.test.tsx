@@ -58,6 +58,9 @@ describe("ATX Formula editor", () => {
     const saved = deserializeProject(screen.getByTestId("snapshot").textContent!);
     expect(saved.groupsByTestItem[familyId].map(group => group.name)).toEqual(["Test Run 1", "Test Run 2", "Test Run 3"]);
     expect(screen.getByRole("region", { name: "Test Run 2" })).toBeTruthy();
+    for (const name of ["Test Run 1", "Test Run 2", "Test Run 3"]) {
+      expect(screen.getByRole("region", { name }).querySelector(".atx-result-model")?.textContent).toBe(`型號：${name}`);
+    }
   });
 
   it("shows results only after all inputs are valid and saves the snapshot", () => {

@@ -60,15 +60,21 @@ export function PowerSourceCircuitEditor({ group, activeItemId, update }: Templa
   }
 
   function addTable() {
-    updateTables([...tables, createPowerSourceTable("", isAnnexQ1 ? "" : undefined)], "measurement.table-created", `${displayName}：新增 ${sourceLabel} 表格 ${tables.length + 1}`);
+    updateTables([...tables, createPowerSourceTable()], "measurement.table-created", `${displayName}：新增 ${sourceLabel} 表格 ${tables.length + 1}`);
   }
 
   useEffect(() => {
     if (group.powerSourceTables === undefined) {
-      const table = createPowerSourceTable(group.eutDescription ?? "", group.description ?? (isAnnexQ1 ? "" : undefined), group.rows.length > 0 ? group.rows : undefined);
+      const description = group.description && group.description !== "Normal / ??? short" ? group.description : undefined;
+      const table = createPowerSourceTable(group.eutDescription ?? "", description, group.rows.length > 0 ? group.rows : undefined);
       updateGroup({ powerSourceTables: [table], rows: [], eutDescription: table.source, description: undefined }, "measurement.schema-normalized", `${displayName}：轉換為多組 Source 表格`);
-    } else if (tables.some((table) => !table.rowTemplateV2)) {
-      updateTables(tables.map((table) => table.rowTemplateV2 ? table : { ...table, rows: trimOldBlankPowerSourceRows(table.rows), rowTemplateV2: true }), "measurement.schema-normalized", `${displayName}：更新預設量測列`);
+    } else if (tables.some((table) => !table.rowTemplateV2 || (!table.descriptionEdited && (table.description === "Normal / ??? short" || (isAnnexQ1 && !table.description))))) {
+      updateTables(tables.map((table) => ({
+        ...table,
+        description: !table.descriptionEdited && (table.description === "Normal / ??? short" || (isAnnexQ1 && !table.description)) ? POWER_SOURCE_DEFAULT_DESCRIPTION : table.description,
+        rows: table.rowTemplateV2 ? table.rows : trimOldBlankPowerSourceRows(table.rows),
+        rowTemplateV2: true,
+      })), "measurement.schema-normalized", `${displayName}：更新預設量測列與說明`);
     }
   }, [group.id, group.powerSourceTables]);
 
@@ -83,11 +89,11 @@ export function PowerSourceCircuitEditor({ group, activeItemId, update }: Templa
         <div className="power-source-table-number">{sourceLabel} 表格 {tableIndex + 1}</div>
         {tableIndex === 0 && <div className="power-source-meta-row power-source-source-row">
           <label htmlFor={`power-source-source-${table.id}`}>{sourceLabel}</label>
-          <SequentialInput id={`power-source-source-${table.id}`} aria-label={`第 1 組 ${sourceLabel}`} autoAdvance={!isAnnexQ1} value={table.source} placeholder={group.name} onChange={(event) => updateTable(table.id, { source: event.target.value }, "test-run.description-updated", event.target.value.trim() || group.name)} />
+          <SequentialInput id={`power-source-source-${table.id}`} aria-label={`第 1 組 ${sourceLabel}`} autoAdvance={false} value={table.source} placeholder={group.name} onChange={(event) => updateTable(table.id, { source: event.target.value }, "test-run.description-updated", event.target.value.trim() || group.name)} />
         </div>}
         <div className="power-source-meta-row">
           <label htmlFor={`power-source-description-${table.id}`}>{descriptionLabel}</label>
-          <SequentialInput id={`power-source-description-${table.id}`} aria-label={`第 ${tableIndex + 1} 組 ${descriptionLabel}`} autoAdvance={!isAnnexQ1} value={table.description ?? ""} data-entry-pending={!isAnnexQ1 && table.description === POWER_SOURCE_DEFAULT_DESCRIPTION} placeholder={isAnnexQ1 ? "輸入 Components" : POWER_SOURCE_DEFAULT_DESCRIPTION} onChange={(event) => updateTable(table.id, { description: event.target.value }, "test-run.description-detail-updated", event.target.value.trim() || `清空 ${descriptionLabel}`)} />
+          <SequentialInput id={`power-source-description-${table.id}`} className="power-source-description-input" aria-label={`第 ${tableIndex + 1} 組 ${descriptionLabel}`} autoAdvance={false} value={table.description ?? ""} data-entry-pending={!table.descriptionEdited && table.description === POWER_SOURCE_DEFAULT_DESCRIPTION} data-entry-edited={table.descriptionEdited === true} placeholder={POWER_SOURCE_DEFAULT_DESCRIPTION} onChange={(event) => updateTable(table.id, { description: event.target.value, descriptionEdited: true }, "test-run.description-detail-updated", event.target.value.trim() || `清空 ${descriptionLabel}`)} />
         </div>
         <div className="power-source-measurement-row power-source-measurement-head">
           <span>Volts (V)<small className="voltage-label">電壓</small></span>

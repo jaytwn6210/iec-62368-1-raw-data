@@ -5,7 +5,7 @@ import { Button, Input } from "../../components/ui";
 import { SequentialInput, SequentialInputGroup, isDecimalInputValue } from "../../components/SequentialInput";
 import { audit, type MeasurementGroup, type MeasurementRow } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
-import { createFanBladeRow, currentFanBladeRow, FAN_DEMO_RULE_VERSION, fanScore2Display, formatFanK, formatFanScore, formatFanSpeed, recalculateFanBladeRow } from "./calculations";
+import { createFanBladeRow, currentFanBladeRow, FAN_DEMO_RULE_VERSION, fanScore2Display, formatFanK, formatFanScore, formatFanSpeed, recalculateFanBladeRow, synchronizeFanInheritedRows } from "./calculations";
 
 function calculated(value?: string) {
   return value ? formatFanScore(value) : "—";
@@ -51,23 +51,25 @@ export function FanBladesEditor({ group, activeItemId, update }: TemplateEditorP
   }
 
   useEffect(() => {
-    if (!group.rows.some((row) => row.fanCalculationVersion !== FAN_DEMO_RULE_VERSION)) return;
-    replaceGroup({ ...group, rows: group.rows.map(currentFanBladeRow) }, "measurement.rule-migrated", "8.5.1：依新版示範公式重算舊快照");
+    const needsRuleMigration = group.rows.some((row) => row.fanCalculationVersion !== FAN_DEMO_RULE_VERSION);
+    const currentRows = needsRuleMigration ? group.rows.map(currentFanBladeRow) : group.rows;
+    const rows = synchronizeFanInheritedRows(currentRows);
+    if (rows === group.rows) return;
+    replaceGroup({ ...group, rows }, needsRuleMigration ? "measurement.rule-migrated" : "measurement.inheritance-synced", "8.5.1：同步沿用上列的 m／r 數值與示範計算");
   }, [group.id, group.rows]);
 
   function updateRow(rowId: string, patch: Partial<MeasurementRow>) {
-    const rows = group.rows.map((row) => row.id === rowId ? recalculateFanBladeRow({ ...row, ...patch }) : row);
+    const sourceIndex = group.rows.findIndex((row) => row.id === rowId);
+    const rows = synchronizeFanInheritedRows(group.rows.map((row) => row.id === rowId ? recalculateFanBladeRow({
+      ...row, ...patch,
+      ...(sourceIndex > 0 && patch.fanMassG !== undefined ? { fanMassInherited: false } : {}),
+      ...(sourceIndex > 0 && patch.fanRadiusMm !== undefined ? { fanRadiusInherited: false } : {}),
+    }) : row));
     replaceGroup({ ...group, rows }, "measurement.updated", `8.5.1：更新量測列 ${rowId}`);
   }
 
-  function updateOperatingCondition(row: MeasurementRow, index: number, value: string) {
-    const previous = group.rows[index - 1];
-    const copyFromPrevious = value.trim() && !(row.fanOperatingCondition ?? "").trim() && previous;
-    updateRow(row.id, {
-      fanOperatingCondition: value,
-      ...(copyFromPrevious && !(row.fanMassG ?? "").trim() ? { fanMassG: previous.fanMassG ?? "" } : {}),
-      ...(copyFromPrevious && !(row.fanRadiusMm ?? "").trim() ? { fanRadiusMm: previous.fanRadiusMm ?? "" } : {}),
-    });
+  function updateOperatingCondition(row: MeasurementRow, value: string) {
+    updateRow(row.id, { fanOperatingCondition: value });
   }
 
   function numericInput(row: MeasurementRow, key: "fanMassG" | "fanRadiusMm" | "fanSpeedRpm", label: string) {
@@ -86,17 +88,20 @@ export function FanBladesEditor({ group, activeItemId, update }: TemplateEditorP
         <tr className="fan-meta-row"><th>Model:</th><td colSpan={8}><Input aria-label="Model" value={group.eutDescription ?? ""} onChange={(event) => replaceGroup({ ...group, eutDescription: event.target.value }, "test-run.description-updated", "8.5.1：更新型號" )} /></td></tr>
         <FanBladeColumns withAction />
         {group.rows.map((row, index) => <tr key={row.id}>
-          <td><SequentialInput aria-label={`${group.name} 第 ${index + 1} 列 Operating Condition`} isValidForAutoAdvance={(value) => Boolean(value.trim())} value={row.fanOperatingCondition ?? ""} onChange={(event) => updateOperatingCondition(row, index, event.target.value)} /></td>
+          <td><SequentialInput autoAdvance={false} aria-label={`${group.name} 第 ${index + 1} 列 Operating Condition`} value={row.fanOperatingCondition ?? ""} onChange={(event) => updateOperatingCondition(row, event.target.value)} /></td>
           <td>{numericInput(row, "fanMassG", "m (g)")}</td>
           <td>{numericInput(row, "fanRadiusMm", "r (mm)")}</td>
           <td>{numericInput(row, "fanSpeedRpm", "N (r/min)")}</td>
           <FanBladeValues row={row} />
           <td className="fan-action"><Button type="button" className="icon-button danger" aria-label={`刪除第 ${index + 1} 列`} title="刪除列" disabled={group.rows.length === 1}
-            onClick={() => replaceGroup({ ...group, rows: group.rows.filter((candidate) => candidate.id !== row.id).map((candidate, sequence) => ({ ...candidate, sequence: sequence + 1 })) }, "measurement.row-voided", `8.5.1：刪除第 ${index + 1} 列`)}><Trash2 size={14} /></Button></td>
+            onClick={() => replaceGroup({ ...group, rows: synchronizeFanInheritedRows(group.rows.filter((candidate) => candidate.id !== row.id).map((candidate, sequence) => ({ ...candidate, sequence: sequence + 1 }))) }, "measurement.row-voided", `8.5.1：刪除第 ${index + 1} 列`)}><Trash2 size={14} /></Button></td>
         </tr>)}
       </tbody></table>
     </SequentialInputGroup></div>
-    <div className="fan-add-row"><Button type="button" className="button-ghost" onClick={() => replaceGroup({ ...group, rows: [...group.rows, createFanBladeRow(group.rows.length + 1)] }, "measurement.row-created", "8.5.1：新增量測列")}><Plus size={15} />增加行</Button></div>
+    <div className="fan-add-row"><Button type="button" className="button-ghost" onClick={() => {
+      const previous = group.rows.at(-1);
+      replaceGroup({ ...group, rows: [...group.rows, { ...createFanBladeRow(group.rows.length + 1), fanMassG: previous?.fanMassG ?? "", fanRadiusMm: previous?.fanRadiusMm ?? "" }] }, "measurement.row-created", "8.5.1：新增量測列");
+    }}><Plus size={15} />增加行</Button></div>
     <figure className="fan-radius-diagram"><img src={radiusDiagram} alt="風扇軸心至扇葉邊緣的半徑測量示意圖" /></figure>
     <DemoNote />
   </div>;
@@ -104,11 +109,21 @@ export function FanBladesEditor({ group, activeItemId, update }: TemplateEditorP
 
 export function FanBladesResults({ groups = [], activeItemId, update }: TemplateEditorProps) {
   useEffect(() => {
-    if (!groups.some((group) => group.rows.some((row) => row.fanCalculationVersion !== FAN_DEMO_RULE_VERSION))) return;
+    const needsSync = groups.some((group) => {
+      const currentRows = group.rows.some((row) => row.fanCalculationVersion !== FAN_DEMO_RULE_VERSION)
+        ? group.rows.map(currentFanBladeRow) : group.rows;
+      return synchronizeFanInheritedRows(currentRows) !== group.rows;
+    });
+    if (!needsSync) return;
     update((state) => audit({ ...state, groupsByTestItem: {
       ...state.groupsByTestItem,
-      [activeItemId]: (state.groupsByTestItem[activeItemId] ?? []).map((group) => ({ ...group, rows: group.rows.map(currentFanBladeRow) })),
-    } }, "measurement.rule-migrated", activeItemId, "8.5.1：依新版示範公式重算舊快照"));
+      [activeItemId]: (state.groupsByTestItem[activeItemId] ?? []).map((group) => {
+        const currentRows = group.rows.some((row) => row.fanCalculationVersion !== FAN_DEMO_RULE_VERSION)
+          ? group.rows.map(currentFanBladeRow) : group.rows;
+        const rows = synchronizeFanInheritedRows(currentRows);
+        return rows === group.rows ? group : { ...group, rows };
+      }),
+    } }, "measurement.inheritance-synced", activeItemId, "8.5.1：同步沿用上列的 m／r 數值與示範計算"));
   }, [groups, activeItemId, update]);
   const active = groups.filter((group) => !group.voidedAt).sort((a, b) => a.sortOrder - b.sortOrder);
   const entries = active.flatMap((group) => resultRows(group).map((row) => ({ group, row })));

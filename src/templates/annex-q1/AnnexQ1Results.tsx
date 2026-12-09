@@ -110,7 +110,7 @@ export function AnnexQ1Results({ group, groups, activeItemId, selectedEditions, 
           if (run.id !== (hiddenTarget?.runId ?? group.id)) return run;
           const existing = run.powerSourceTables ?? [{ id: run.id, source: run.eutDescription ?? "", description: run.description ?? "", rows: run.rows }];
           const next = hiddenTarget ? existing.map((table) => table.id === hiddenTarget.id ? { ...table, q1ResultHidden: false, [hiddenField]: false } : table)
-            : [...existing, createPowerSourceTable("", "", [createPowerSourceRow(1)])];
+            : [...existing, createPowerSourceTable("", undefined, [createPowerSourceRow(1)])];
           return { ...run, rows: [], powerSourceTables: next };
         }),
       },

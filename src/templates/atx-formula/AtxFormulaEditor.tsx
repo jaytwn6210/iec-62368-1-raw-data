@@ -66,6 +66,7 @@ export function AtxFormulaResults(props: TemplateEditorProps) {
   const runs = [...(props.groups ?? [props.group])].filter((run) => !run.voidedAt).sort((left, right) => left.sortOrder - right.sortOrder);
   return <div className="atx-editor"><div className="table-title"><div><h2>ATX Formula 計算結果</h2><p>所有 Test Run 在此頁依序顯示。</p></div></div>
     {runs.map((run) => <section className="atx-run-result" key={run.id} aria-label={run.name}>
+      <div className="atx-result-model">型號：<strong>{run.name}</strong></div>
       {run.atxFormula?.result ? <AtxResultTables result={run.atxFormula.result} editorProps={{ ...props, group: run }} tableLabel={`ATX 輸出配置規格 ${run.name}`} /> : <p className="atx-awaiting">請先在「測試資料」填完 {run.name} 的七個輸入欄位。</p>}
     </section>)}
   </div>;

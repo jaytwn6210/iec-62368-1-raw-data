@@ -57,14 +57,14 @@ describe("PowerSourceCircuitEditor", () => {
     expect(screen.getByTestId("old-row-count").textContent).toBe("4");
     expect(screen.getByTestId("template-version").textContent).toBe("true");
   });
-  it("stores Source, Description and five measurement rows sequentially", () => {
+  it("keeps Source and Description focused until manually advanced, then advances measurements", () => {
     vi.useFakeTimers();
     render(<DataHarness />);
     const source = screen.getByLabelText("第 1 組 Source");
     const description = screen.getByLabelText("第 1 組 Description");
-    expect(description.getAttribute("value")).toBe("Normal / ??? short");
+    expect(description.getAttribute("value")).toBe("Normal / ???; SC");
     expect(description.getAttribute("data-entry-pending")).toBe("true");
-    expect(screen.getByTestId("stored-description").textContent).toBe("Normal / ??? short");
+    expect(screen.getByTestId("stored-description").textContent).toBe("Normal / ???; SC");
     const firstVolts = screen.getByLabelText("第 1 組第 1 列 Volts (V)");
     const firstLoad = screen.getByLabelText("第 1 組第 1 列 Load (A)");
     const secondVolts = screen.getByLabelText("第 1 組第 2 列 Volts (V)");
@@ -74,11 +74,16 @@ describe("PowerSourceCircuitEditor", () => {
     fireEvent.change(source, { target: { value: "PS-100" } });
     expect(screen.getByTestId("stored-source").textContent).toBe("PS-100");
     vi.advanceTimersByTime(SEQUENTIAL_INPUT_DELAY_MS);
+    expect(document.activeElement).toBe(source);
+    fireEvent.keyDown(source, { key: "Enter" });
     expect(document.activeElement).toBe(description);
     fireEvent.change(description, { target: { value: "Primary input" } });
     expect(screen.getByTestId("stored-description").textContent).toBe("Primary input");
     expect(description.getAttribute("data-entry-pending")).toBe("false");
+    expect(description.getAttribute("data-entry-edited")).toBe("true");
     vi.advanceTimersByTime(SEQUENTIAL_INPUT_DELAY_MS);
+    expect(document.activeElement).toBe(description);
+    fireEvent.keyDown(description, { key: "Enter" });
     expect(document.activeElement).toBe(firstVolts);
     fireEvent.change(firstVolts, { target: { value: "12.345" } });
     vi.advanceTimersByTime(SEQUENTIAL_INPUT_DELAY_MS);
@@ -121,7 +126,7 @@ describe("PowerSourceCircuitEditor", () => {
     fireEvent.click(screen.getByRole("button", { name: "新增 Source 表格" }));
     expect(screen.getByTestId("table-count").textContent).toBe("2");
     expect(screen.queryByLabelText("第 2 組 Source")).toBeNull();
-    expect(screen.getByLabelText("第 2 組 Description").getAttribute("value")).toBe("Normal / ??? short");
+    expect(screen.getByLabelText("第 2 組 Description").getAttribute("value")).toBe("Normal / ???; SC");
     expect(screen.getAllByLabelText(/第 2 組第 \d+ 列 Volts \(V\)/)).toHaveLength(5);
     expect(screen.getAllByRole("button", { name: "新增一列" })).toHaveLength(2);
   });

@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { createFanBladeRow, currentFanBladeRow, FAN_DEMO_RULE_VERSION, fanScore2Display, formatFanK, formatFanScore, formatFanSpeed, recalculateFanBladeRow } from "./calculations";
+import { createFanBladeRow, currentFanBladeRow, FAN_DEMO_RULE_VERSION, fanScore2Display, formatFanK, formatFanScore, formatFanSpeed, recalculateFanBladeRow, synchronizeFanInheritedRows } from "./calculations";
 
 describe("8.5.1 demo calculations", () => {
+  it("repairs inherited prefixes from older saved rows without changing independent values", () => {
+    const rows = [
+      { ...createFanBladeRow(1), fanMassG: "30", fanRadiusMm: "22" },
+      { ...createFanBladeRow(2), fanMassG: "3", fanRadiusMm: "2", fanMassInherited: undefined, fanRadiusInherited: undefined },
+      { ...createFanBladeRow(3), fanMassG: "40", fanRadiusMm: "25", fanMassInherited: undefined, fanRadiusInherited: undefined },
+    ];
+    const updated = synchronizeFanInheritedRows(rows);
+    expect(updated[1]).toMatchObject({ fanMassG: "30", fanRadiusMm: "22", fanMassInherited: true, fanRadiusInherited: true });
+    expect(updated[2]).toMatchObject({ fanMassG: "40", fanRadiusMm: "25", fanMassInherited: false, fanRadiusInherited: false });
+    expect(synchronizeFanInheritedRows(updated)).toBe(updated);
+  });
   it("keeps full precision and compares exact thresholds", () => {
     const base = { ...createFanBladeRow(1), fanOperatingCondition: "", fanMassG: "0", fanRadiusMm: "0" };
     const ms1 = recalculateFanBladeRow({ ...base, fanSpeedRpm: "15000" });

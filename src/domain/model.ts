@@ -70,6 +70,8 @@ export interface MeasurementRow {
   fanOperatingCondition?: string;
   fanMassG?: string;
   fanRadiusMm?: string;
+  fanMassInherited?: boolean;
+  fanRadiusInherited?: boolean;
   fanSpeedRpm?: string;
   fanCalculationVersion?: string;
   fanKExact?: string;
@@ -114,6 +116,7 @@ export interface PowerSourceTable {
   id: string;
   source: string;
   description: string;
+  descriptionEdited?: boolean;
   rows: MeasurementRow[];
   rowTemplateV2?: true;
   q1ResultHidden?: boolean;

@@ -10,12 +10,17 @@ import type { TemplateEditorProps } from "../types";
 import { calculatePlugTorque, calculateUlPlugPinDisplacement, createPlugTorqueRow, displayPlugTorqueMoment, getUlPlugPinGroup, getUlPlugPinLabel, getUlPlugPinSequence, normalizeUlPlugPinRows, recalculatePlugTorqueRow, recalculateUlPlugPinRow, removeUlEarthingPinRows, UL_PLUG_PIN_SEQUENCE } from "./calculations";
 
 type DirectPlugInEditorMode = "moment" | "ul_plug_pin";
+const BLADE_SECUREMENT_ID = "family-blade-securement";
+const INPUT_CONTACT_SECURITY_ID = "family-input-contact-security";
 
-function DirectPlugInEditor({ group, activeItemId, update, mode }: TemplateEditorProps & { mode: DirectPlugInEditorMode }) {
+function DirectPlugInEditor({ group, project, activeItemId, update, mode }: TemplateEditorProps & { mode: DirectPlugInEditorMode }) {
   const item = getTestItemDefinition(activeItemId);
   const itemName = item?.name ?? activeItemId;
   const hasMomentRules = mode === "moment";
-  const hasUlEvaluation = activeItemId === "family-blade-securement";
+  const hasUlEvaluation = activeItemId === BLADE_SECUREMENT_ID;
+  const linkedSource = activeItemId === INPUT_CONTACT_SECURITY_ID
+    ? project?.groupsByTestItem[BLADE_SECUREMENT_ID]?.find((candidate) => !candidate.voidedAt && candidate.sortOrder === group.sortOrder)
+    : undefined;
 
   function replaceGroup(nextGroup: typeof group, action = "measurement.updated", detail = `${nextGroup.rows.length} 列`) {
     update((state) => audit({
@@ -23,6 +28,10 @@ function DirectPlugInEditor({ group, activeItemId, update, mode }: TemplateEdito
       groupsByTestItem: {
         ...state.groupsByTestItem,
         [activeItemId]: (state.groupsByTestItem[activeItemId] ?? []).map((candidate) => candidate.id === group.id ? nextGroup : candidate),
+        ...(hasUlEvaluation && nextGroup.eutDescription !== group.eutDescription ? {
+          [INPUT_CONTACT_SECURITY_ID]: (state.groupsByTestItem[INPUT_CONTACT_SECURITY_ID] ?? []).map((candidate) =>
+            !candidate.voidedAt && candidate.sortOrder === group.sortOrder ? { ...candidate, eutDescription: nextGroup.eutDescription } : candidate),
+        } : {}),
       },
     }, action, group.id, detail));
   }
@@ -49,6 +58,19 @@ function DirectPlugInEditor({ group, activeItemId, update, mode }: TemplateEdito
 
   const displayName = group.eutDescription?.trim() || group.name;
 
+  function removeLinkedEarthingPins() {
+    update((state) => {
+      const groupsByTestItem = { ...state.groupsByTestItem };
+      for (const familyId of [BLADE_SECUREMENT_ID, INPUT_CONTACT_SECURITY_ID]) {
+        groupsByTestItem[familyId] = (groupsByTestItem[familyId] ?? []).map((candidate) =>
+          !candidate.voidedAt && candidate.sortOrder === group.sortOrder
+            ? { ...candidate, rows: removeUlEarthingPinRows(candidate.rows) }
+            : candidate);
+      }
+      return audit({ ...state, groupsByTestItem }, "measurement.row-voided", group.id, `${group.name}：連動刪除第 4、8、12 列 Earthing Pin`);
+    });
+  }
+
   useEffect(() => {
     if (hasMomentRules) return;
     const needsNormalization = group.rows.length === 0 || group.rows.length > 12 || group.rows.some((row, index) => row.sequence !== (getUlPlugPinSequence(row.plugPinGroup, row.plugPin) ?? index + 1) || row.plugPinGroup === undefined || !UL_PLUG_PIN_SEQUENCE.includes(row.plugPin as (typeof UL_PLUG_PIN_SEQUENCE)[number]) || (!hasUlEvaluation && (row.limitMm !== undefined || row.verdict !== undefined)));
@@ -58,6 +80,22 @@ function DirectPlugInEditor({ group, activeItemId, update, mode }: TemplateEdito
     }
   }, [group.id, hasMomentRules, hasUlEvaluation]);
 
+  useEffect(() => {
+    if (!linkedSource) return;
+    const sourceHasEarthingPin = linkedSource.rows.some((row) => row.plugPin === "Earthing Pin");
+    const targetHasEarthingPin = group.rows.some((row) => row.plugPin === "Earthing Pin");
+    if (group.eutDescription === linkedSource.eutDescription && (sourceHasEarthingPin || !targetHasEarthingPin)) return;
+    update((state) => audit({ ...state, groupsByTestItem: {
+      ...state.groupsByTestItem,
+      [INPUT_CONTACT_SECURITY_ID]: (state.groupsByTestItem[INPUT_CONTACT_SECURITY_ID] ?? []).map((candidate) =>
+        candidate.id === group.id ? {
+          ...candidate,
+          eutDescription: linkedSource.eutDescription,
+          rows: sourceHasEarthingPin ? candidate.rows : removeUlEarthingPinRows(candidate.rows),
+        } : candidate),
+    } }, "measurement.link-synced", group.id, "4.7 UL 同序 Test Run 型號與 Earthing Pin 列已同步"));
+  }, [group.id, group.eutDescription, group.rows, linkedSource?.eutDescription, linkedSource?.rows]);
+
   return <div className="plug-torque-editor">
     <div className="table-title">
       <div><h2>{displayName}</h2><p>{item?.code ?? "4.7"} {itemName}</p></div>
@@ -66,8 +104,8 @@ function DirectPlugInEditor({ group, activeItemId, update, mode }: TemplateEdito
 
     <label className="eut-description-field">
       <span>{hasMomentRules ? "EUT Description（待測物描述）" : "Model"}</span>
-      <Input value={group.eutDescription ?? ""} placeholder={group.name} onChange={(event) => replaceGroup({ ...group, eutDescription: event.target.value }, "test-run.description-updated", event.target.value.trim() || group.name)} />
-      <small>輸入後會即時同步至左側 TEST RUN 清單；清空時恢復原本編號。</small>
+      <Input value={linkedSource ? linkedSource.eutDescription ?? "" : group.eutDescription ?? ""} readOnly={Boolean(linkedSource)} placeholder={group.name} onChange={(event) => replaceGroup({ ...group, eutDescription: event.target.value }, "test-run.description-updated", event.target.value.trim() || group.name)} />
+      <small>{linkedSource ? "與 4.7 UL Blade securement 相同 Test Run 的 Model 連動。" : "輸入後會即時同步至左側 TEST RUN 清單；清空時恢復原本編號。"}</small>
     </label>
 
     {hasMomentRules ? <div className="plug-torque-table-wrap">
@@ -114,7 +152,7 @@ function DirectPlugInEditor({ group, activeItemId, update, mode }: TemplateEdito
             <SequentialInput className="numeric-input" aria-invalid={invalid} inputMode="decimal" isValidForAutoAdvance={isDecimalInputValue} value={afterLengthMm} placeholder="B" onChange={(event) => updateRow(row.id, { afterLengthMm: event.target.value })} />
             <span className="calculated-cell">{row.displacementMm || calculation.displacementMm || "—"}</span>
             {hasUlEvaluation && <><span className="calculated-cell">2.4</span><span className={`verdict-cell ${verdict?.toLowerCase() ?? "pending"}`}>{verdict ?? (invalid ? "輸入無效" : "—")}</span></>}
-            <span className="ul-plug-pin-delete-cell">{getUlPlugPinSequence(row.plugPinGroup, row.plugPin) === row.sequence && row.plugPin === "Earthing Pin" && <Button className="icon-button danger" title={`刪除第 ${row.sequence} 列 Earthing Pin`} onClick={() => replaceGroup({ ...group, rows: removeUlEarthingPinRows(group.rows) }, "measurement.row-voided", `${group.name}：連動刪除第 4、8、12 列 Earthing Pin`)}><Trash2 size={14} /></Button>}</span>
+            <span className="ul-plug-pin-delete-cell">{getUlPlugPinSequence(row.plugPinGroup, row.plugPin) === row.sequence && row.plugPin === "Earthing Pin" && <Button className="icon-button danger" title={`刪除第 ${row.sequence} 列 Earthing Pin`} onClick={removeLinkedEarthingPins}><Trash2 size={14} /></Button>}</span>
           </div>;
         })}
       </SequentialInputGroup>

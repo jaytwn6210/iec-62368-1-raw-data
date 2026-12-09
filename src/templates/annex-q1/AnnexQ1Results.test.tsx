@@ -56,7 +56,12 @@ describe("AnnexQ1Results", () => {
     vi.useFakeTimers();
     render(<DataHarness />);
     const outputCircuit = screen.getByLabelText("第 1 組 Output Circuit");
-    expect(screen.getByLabelText("第 1 組 Components").getAttribute("value")).toBe("");
+    const components = screen.getByLabelText("第 1 組 Components");
+    expect(components.getAttribute("value")).toBe("Normal / ???; SC");
+    expect(components.getAttribute("data-entry-pending")).toBe("true");
+    fireEvent.change(components, { target: { value: "Output capacitor" } });
+    expect(components.getAttribute("data-entry-pending")).toBe("false");
+    expect(components.getAttribute("data-entry-edited")).toBe("true");
     outputCircuit.focus();
     fireEvent.change(outputCircuit, { target: { value: "LPS Output" } });
     vi.advanceTimersByTime(SEQUENTIAL_INPUT_DELAY_MS);

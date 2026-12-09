@@ -108,14 +108,24 @@ describe("Annex B.2.5 verification calculations", () => {
     const settings = defaultInputTestSettings();
     const original = createInitialInputTestRows();
     original[7].inputTest = { ...emptyInputTestData(), iRatedA: "9" };
-    const grid = readInputTestClipboard("230\t0.8\t1\t150\t120\n240\t0.9\t1\t170\t140", "");
+    const grid = readInputTestClipboard("230\t50\t0.8\t1\t150\n240\t60\t0.9\t1\t170", "");
     expect(grid).toHaveLength(2);
     const pasted = pasteInputTestCells(original, 7, 0, grid!, settings);
     expect(pasted).toHaveLength(9);
     expect(pasted[7].inputTest?.uV).toBe("230");
-    expect(pasted[7].inputTest?.ratedOutputW).toBe("120");
+    expect(pasted[7].inputTest?.hz).toBe("50");
+    expect(pasted[7].inputTest?.pAcW).toBe("150");
     expect(pasted[8].inputTest?.result?.vaExact).toBe("216");
     expect(original[7].inputTest?.iRatedA).toBe("9");
+  });
+
+  it("maps the five columns copied from 90.docx in their visible order", () => {
+    const html = "<table><tr><td>90</td><td>47</td><td>12.5</td><td>--</td><td>1117</td></tr><tr><td>90</td><td>63</td><td>12.5</td><td>--</td><td>1117</td></tr></table>";
+    const grid = readInputTestClipboard("90\t47\t12.5\t--\t1117\n90\t63\t12.5\t--\t1117", html);
+    const pasted = pasteInputTestCells(createInitialInputTestRows(), 0, 0, grid!, defaultInputTestSettings());
+    expect(pasted[0].inputTest).toMatchObject({ uV: "90", hz: "47", iA: "12.5", iRatedA: "--", pAcW: "1117", ratedOutputW: "" });
+    expect(pasted[1].inputTest).toMatchObject({ uV: "90", hz: "63", iA: "12.5", iRatedA: "--", pAcW: "1117" });
+    expect(pasted[0].inputTest?.result?.vaExact).toBe("1125");
   });
 
   it("skips copied headers and ignores calculated columns in a full Word table", () => {

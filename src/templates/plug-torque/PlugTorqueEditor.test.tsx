@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { newProject, uid, type ProjectState } from "../../domain/model";
+import { deserializeProject, serializeProject } from "../../data/project-store";
 import { SEQUENTIAL_INPUT_DELAY_MS } from "../../components/SequentialInput";
 import { PlugTorqueEditor, UlDirectPlugInEditor } from "./PlugTorqueEditor";
 import { createInitialUlPlugPinRows, createPlugTorqueRow } from "./calculations";
@@ -51,7 +52,46 @@ function UlSecurityHarness() {
   return <UlDirectPlugInEditor group={group} activeItemId="family-input-contact-security" selectedEditions={["2", "3", "4"]} update={setProject} />;
 }
 
+function LinkedUlHarness() {
+  const [project, setProject] = useState<ProjectState>(() => {
+    const state = newProject();
+    for (const familyId of ["family-blade-securement", "family-input-contact-security"]) {
+      state.groupsByTestItem[familyId] = [0, 1].map((sortOrder) => ({ id: uid(), name: `Test Run ${sortOrder + 1}`, sortOrder, rows: createInitialUlPlugPinRows() }));
+    }
+    return state;
+  });
+  const source = project.groupsByTestItem["family-blade-securement"];
+  const target = project.groupsByTestItem["family-input-contact-security"];
+  return <>
+    <section aria-label="blade securement run 1"><UlDirectPlugInEditor project={project} group={source[0]} activeItemId="family-blade-securement" selectedEditions={["2"]} update={setProject} /></section>
+    <section aria-label="blade securement run 2"><UlDirectPlugInEditor project={project} group={source[1]} activeItemId="family-blade-securement" selectedEditions={["2"]} update={setProject} /></section>
+    <section aria-label="input contact run 1"><UlDirectPlugInEditor project={project} group={target[0]} activeItemId="family-input-contact-security" selectedEditions={["2"]} update={setProject} /></section>
+    <section aria-label="input contact run 2"><UlDirectPlugInEditor project={project} group={target[1]} activeItemId="family-input-contact-security" selectedEditions={["2"]} update={setProject} /></section>
+    <output data-testid="linked-project">{serializeProject(project)}</output>
+  </>;
+}
+
 describe("PlugTorqueEditor", () => {
+  it("links the model and Earthing Pin deletion only across corresponding UL Test Runs", () => {
+    render(<LinkedUlHarness />);
+    const source = screen.getByRole("region", { name: "blade securement run 1" });
+    const target = screen.getByRole("region", { name: "input contact run 1" });
+    const otherSource = screen.getByRole("region", { name: "blade securement run 2" });
+    const otherTarget = screen.getByRole("region", { name: "input contact run 2" });
+    fireEvent.change(source.querySelector(".eut-description-field input")!, { target: { value: "Model X" } });
+    expect((target.querySelector(".eut-description-field input") as HTMLInputElement).value).toBe("Model X");
+    expect((target.querySelector(".eut-description-field input") as HTMLInputElement).readOnly).toBe(true);
+    expect((otherTarget.querySelector(".eut-description-field input") as HTMLInputElement).value).toBe("");
+    fireEvent.click(target.querySelector(".ul-plug-pin-delete-cell button")!);
+    expect(source.querySelectorAll(".ul-plug-pin-delete-cell button")).toHaveLength(0);
+    expect(target.querySelectorAll(".ul-plug-pin-delete-cell button")).toHaveLength(0);
+    expect(otherSource.querySelectorAll(".ul-plug-pin-delete-cell button")).toHaveLength(3);
+    expect(otherTarget.querySelectorAll(".ul-plug-pin-delete-cell button")).toHaveLength(3);
+    const saved = deserializeProject(screen.getByTestId("linked-project").textContent!);
+    expect(saved.groupsByTestItem["family-blade-securement"][0].rows).toHaveLength(9);
+    expect(saved.groupsByTestItem["family-input-contact-security"][0].rows).toHaveLength(9);
+    expect(saved.groupsByTestItem["family-input-contact-security"][0].eutDescription).toBe("Model X");
+  });
   it.each([
     ["equipment moment", <Harness />, /EUT Description/],
     ["blade securement", <UlHarness />, /Model/],

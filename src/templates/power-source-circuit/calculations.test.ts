@@ -48,7 +48,7 @@ describe("power source circuit calculations", () => {
   it("creates an independent Source table with default content", () => {
     const first = createPowerSourceTable();
     const second = createPowerSourceTable();
-    expect(first.description).toBe("Normal / ??? short");
+    expect(first.description).toBe("Normal / ???; SC");
     expect(first.rows).toHaveLength(5);
     expect(second.id).not.toBe(first.id);
     expect(second.rows[0].id).not.toBe(first.rows[0].id);

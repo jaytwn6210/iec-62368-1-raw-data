@@ -100,7 +100,32 @@ export function displayExact(raw: string, places = 6): string {
 }
 
 export function createFanBladeRow(sequence: number): MeasurementRow {
-  return { id: uid(), sequence, fanOperatingCondition: "", fanMassG: "", fanRadiusMm: "", fanSpeedRpm: "", fanCalculationVersion: FAN_DEMO_RULE_VERSION };
+  return { id: uid(), sequence, fanOperatingCondition: "", fanMassG: "", fanRadiusMm: "", fanMassInherited: sequence > 1, fanRadiusInherited: sequence > 1, fanSpeedRpm: "", fanCalculationVersion: FAN_DEMO_RULE_VERSION };
+}
+
+export function synchronizeFanInheritedRows(rows: MeasurementRow[]): MeasurementRow[] {
+  let changed = false;
+  const next: MeasurementRow[] = [];
+  rows.forEach((row, index) => {
+    if (index === 0) { next.push(row); return; }
+    let updated = row;
+    let valuesChanged = false;
+    for (const [key, inheritedKey] of [["fanMassG", "fanMassInherited"], ["fanRadiusMm", "fanRadiusInherited"]] as const) {
+      const previous = next[index - 1][key] ?? "";
+      const current = row[key] ?? "";
+      // Older projects did not record inheritance. A shorter prefix can be a
+      // value copied while the previous row was still being typed.
+      const inherited = row[inheritedKey] ?? (!current.trim() || current === previous || Boolean(current.trim() && previous.startsWith(current)));
+      if (row[inheritedKey] === undefined) updated = { ...updated, [inheritedKey]: inherited };
+      if (inherited && current !== previous) {
+        updated = { ...updated, [key]: previous };
+        valuesChanged = true;
+      }
+    }
+    if (updated !== row) changed = true;
+    next.push(valuesChanged ? recalculateFanBladeRow(updated) : updated);
+  });
+  return changed ? next : rows;
 }
 
 export function createInitialFanBladeRows(): MeasurementRow[] {
