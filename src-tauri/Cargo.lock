@@ -1646,7 +1646,7 @@ dependencies = [
 
 [[package]]
 name = "iec-62368-raw-data"
-version = "1.0.11"
+version = "1.0.12"
 dependencies = [
  "chrono",
  "csv",
