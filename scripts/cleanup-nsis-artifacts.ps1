@@ -34,8 +34,12 @@ $installers = @(Get-ChildItem -LiteralPath $bundlePath -File | Where-Object {
   if ($version) { [pscustomobject]@{ File = $_; Version = $version } }
 })
 
-$built = @($installers | Where-Object { $_.Version -eq $BuiltVersion })
-if ($built.Count -lt 2 -or @($built | Where-Object { Test-Path -LiteralPath "$($_.File.FullName).sig" -PathType Leaf }).Count -lt 2) {
+$built = @($installers | Where-Object {
+  $_.Version -eq $BuiltVersion -and
+  $_.File.Name -eq "IEC 62368-1 rawdatat-Setup-v$BuiltVersion.exe" -and
+  (Test-Path -LiteralPath "$($_.File.FullName).sig" -PathType Leaf)
+})
+if ($built.Count -ne 1) {
   throw "Built installer or signature is missing; cleanup skipped: $BuiltVersion"
 }
 

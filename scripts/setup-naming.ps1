@@ -32,5 +32,7 @@ function Copy-SignedSetupToRelease {
   if ((Get-Content -LiteralPath $sourceSignature -Raw) -ne (Get-Content -LiteralPath "$releaseSetup.sig" -Raw)) {
     throw "Release Setup signature copy does not match the signed build."
   }
+  Remove-Item -LiteralPath $sourceSignature -Force
+  Remove-Item -LiteralPath $source -Force
   return $releaseSetup
 }
