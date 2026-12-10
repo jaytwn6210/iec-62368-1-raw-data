@@ -39,7 +39,7 @@ describe("Annex B.2.5 verification pages", () => {
     const oldResult = calculateInputTestResult(data, defaultInputTestSettings());
     project.groupsByTestItem["family-input-test-verification"] = [{ id: uid(), name: "Test Run 1", sortOrder: 0, rows: [{ ...createInitialInputTestRows()[0], inputTest: { ...data, result: { ...oldResult, ruleVersion: "annex-b25-verification-demo-v1", powerShiftDisplay: undefined, powerShiftEquivalentW: undefined } } }] }];
     render(<Harness initialProject={project} />);
-    await waitFor(() => expect(screen.getByTestId("result-rule-version").textContent).toBe("annex-b25-verification-demo-v2"));
+    await waitFor(() => expect(screen.getByTestId("result-rule-version").textContent).toBe("annex-b25-verification-demo-v3"));
     await waitFor(() => expect(screen.getByLabelText("第 1 行 P (W) shift").textContent).toBe("1.41 kW"));
     expect((screen.getByLabelText("第 1 行 P (W)") as HTMLInputElement).value).toBe("1403");
   });
@@ -97,6 +97,32 @@ describe("Annex B.2.5 verification pages", () => {
     expect(ratedOutput.getAttribute("data-entry-empty")).toBe("true");
     fireEvent.change(ratedOutput, { target: { value: "50" } });
     expect(ratedOutput.getAttribute("data-entry-empty")).toBe("false");
+  });
+
+  it("accepts -- Rated Output and leaves P versus Rated Output undecided", () => {
+    render(<Harness />);
+    fireEvent.change(screen.getByLabelText("第 1 行 uV"), { target: { value: "230" } });
+    fireEvent.change(screen.getByLabelText("第 1 行 iA"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("第 1 行 P (W)"), { target: { value: "180" } });
+    const ratedOutput = screen.getByLabelText("第 1 行 Rated Output (W)") as HTMLInputElement;
+    fireEvent.change(ratedOutput, { target: { value: "--" } });
+    expect(ratedOutput.value).toBe("--");
+    expect(ratedOutput.getAttribute("aria-invalid")).toBe("false");
+    expect(document.querySelector(".input-test-data-table tbody tr td:nth-child(12)")?.textContent).toBe("—");
+    fireEvent.change(ratedOutput, { target: { value: "170" } });
+    expect(document.querySelector(".input-test-data-table tbody tr td:nth-child(12)")?.textContent).toBe("PASS");
+  });
+
+  it("shows shifted P in DC results and skips the VA shift judgment", () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByLabelText("DC 輸入"));
+    fireEvent.change(screen.getByLabelText("第 1 行 uV"), { target: { value: "281" } });
+    fireEvent.change(screen.getByLabelText("第 1 行 iA"), { target: { value: "5" } });
+    fireEvent.change(screen.getByLabelText("第 1 行 P (W)"), { target: { value: "1403" } });
+    expect(screen.getByLabelText("第 1 行 P (W) shift").textContent).toBe("1.41 kW");
+    expect(screen.getByLabelText("第 1 行 VA > P (W) shift：未判定").textContent).toBe("--");
+    fireEvent.click(screen.getByText("切換頁面"));
+    expect(document.querySelector(".input-test-results-table tbody tr td:nth-child(5)")?.textContent).toBe("1.41 kW");
   });
 
   it("maps a manual AC Hz value to results and leaves DC Hz inapplicable", () => {
@@ -375,6 +401,7 @@ describe("Annex B.2.5 verification pages", () => {
     fireEvent.change(screen.getByLabelText("第 1 行 P (W)"), { target: { value: "250" } });
     expect(view.container.querySelectorAll(".input-test-data-table tbody td:nth-child(8) .input-test-verdict.pass")).toHaveLength(0);
     expect(view.container.querySelector(".input-test-data-table tbody tr td:nth-child(8)")?.textContent).toBe("--");
+    expect(view.container.querySelector(".input-test-data-table tbody tr td:nth-child(10)")?.textContent).toBe("--");
 
     fireEvent.click(screen.getByText("切換頁面"));
     const first = view.container.querySelector<HTMLTableRowElement>(".input-test-results-table tbody tr:not(.input-test-run-divider)")!;

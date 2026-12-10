@@ -201,7 +201,7 @@ export interface InputTestRowData {
 }
 
 export interface InputTestResult {
-  ruleVersion: "annex-b25-verification-demo-v1" | "annex-b25-verification-demo-v2";
+  ruleVersion: "annex-b25-verification-demo-v1" | "annex-b25-verification-demo-v2" | "annex-b25-verification-demo-v3";
   generatedAt: string;
   inputSnapshot: {
     mode: "ac" | "dc";

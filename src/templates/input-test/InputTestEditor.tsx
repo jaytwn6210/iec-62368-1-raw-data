@@ -6,7 +6,7 @@ import { getTestItemDefinition } from "../../domain/catalog";
 import { audit, type InputTestRowData, type InputTestSettings, type MeasurementGroup, type MeasurementRow } from "../../domain/model";
 import { calculateApparentPower } from "../power-source-circuit/calculations";
 import type { TemplateEditorProps } from "../types";
-import { INPUT_TEST_DEFAULT_ROWS, INPUT_TEST_RULE_VERSION, applyAtxInputTestTemplate, calculateInputTestResult, createInitialInputTestRows, createInputTestRow, defaultInputTestSettings, effectiveInputTestHz, effectiveInputTestRatedCurrent, effectiveInputTestRatedOutput, emptyInputTestData, inheritInputTestFuseDefaults, inputTestFuseNo, inputTestIFuse, inputTestResultPowerSource, isValidInputTestNumber, isValidInputTestRatedCurrent, parseAtxFrequency, parseAtxRatedCurrent, pasteInputTestCells, pasteInputTestConditions, readInputTestClipboard, recalculateInputTestRows } from "./calculations";
+import { INPUT_TEST_DEFAULT_ROWS, INPUT_TEST_RULE_VERSION, applyAtxInputTestTemplate, calculateInputTestResult, createInitialInputTestRows, createInputTestRow, defaultInputTestSettings, effectiveInputTestHz, effectiveInputTestRatedCurrent, effectiveInputTestRatedOutput, emptyInputTestData, inheritInputTestFuseDefaults, inputTestFuseNo, inputTestIFuse, inputTestResultPowerSource, isValidInputTestNumber, isValidInputTestRatedCurrent, isValidInputTestRatedOutput, parseAtxFrequency, parseAtxRatedCurrent, pasteInputTestCells, pasteInputTestConditions, readInputTestClipboard, recalculateInputTestRows } from "./calculations";
 
 const ENTRY_FIELDS = ["uV", "hz", "iA", "iRatedA", "pW"] as const;
 
@@ -173,8 +173,8 @@ export function InputTestEditor(props: TemplateEditorProps) {
             <td className="input-test-calculated">{result.vaExact || "—"}</td>
             <td>{settings.mode === "dc" ? "--" : verdict(result.vaPowerVerdict)}</td>
             <td className="input-test-calculated" aria-label={`第 ${rowIndex + 1} 行 P (W) shift`}>{result.powerShiftDisplay}</td>
-            <td aria-label={`第 ${rowIndex + 1} 行 VA > P (W) shift：${result.shiftVaVerdict === "FAIL" ? "P shift 大於 VA" : result.shiftVaVerdict === "PASS" ? "P shift 未超過 VA" : "未判定"}`}>{verdict(result.shiftVaVerdict)}</td>
-            <td><SequentialInput className="numeric-input" aria-label={`第 ${rowIndex + 1} 行 Rated Output (W)`} aria-invalid={Boolean(ratedOutputW.trim() && !isValidInputTestNumber(ratedOutputW))} inputMode="decimal" isValidForAutoAdvance={isValidInputTestNumber} value={ratedOutputW} onChange={(event) => editInputRow(props, row.id, { ratedOutputW: event.target.value }, `Annex B.2.5：第 ${rowIndex + 1} 行 Rated Output`)} onPaste={(event) => pasteBlock(event, rowIndex, 5)} /></td>
+            <td aria-label={`第 ${rowIndex + 1} 行 VA > P (W) shift：${result.shiftVaVerdict === "FAIL" ? "P shift 大於 VA" : result.shiftVaVerdict === "PASS" ? "P shift 未超過 VA" : "未判定"}`}>{settings.mode === "dc" ? "--" : verdict(result.shiftVaVerdict)}</td>
+            <td><SequentialInput className="numeric-input" aria-label={`第 ${rowIndex + 1} 行 Rated Output (W)`} aria-invalid={Boolean(ratedOutputW.trim() && !isValidInputTestRatedOutput(ratedOutputW))} inputMode="text" isValidForAutoAdvance={isValidInputTestRatedOutput} value={ratedOutputW} onChange={(event) => editInputRow(props, row.id, { ratedOutputW: event.target.value }, `Annex B.2.5：第 ${rowIndex + 1} 行 Rated Output`)} onPaste={(event) => pasteBlock(event, rowIndex, 5)} /></td>
             <td>{verdict(result.powerRatedVerdict)}</td>
             <td className="input-test-action"><Button type="button" className="icon-button danger" aria-label={`刪除第 ${rowIndex + 1} 行`} onClick={() => deleteInputRow(props, row)}><Trash2 size={14} /></Button></td>
           </tr>;

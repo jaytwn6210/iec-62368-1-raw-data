@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { deserializeProject, serializeProject } from "../../data/project-store";
 import { newProject } from "../../domain/model";
-import { applyAtxInputTestTemplate, calculateInputTestResult, createInitialInputTestRows, defaultInputTestSettings, effectiveInputTestHz, effectiveInputTestRatedCurrent, effectiveInputTestRatedOutput, emptyInputTestData, inheritInputTestFuseDefaults, inputTestFuseNo, inputTestIFuse, inputTestPowerShift, isValidInputTestRatedCurrent, parseAtxFrequency, parseAtxRatedCurrent, pasteInputTestCells, pasteInputTestConditions, readInputTestClipboard, recalculateInputTestRows } from "./calculations";
+import { applyAtxInputTestTemplate, calculateInputTestResult, createInitialInputTestRows, defaultInputTestSettings, effectiveInputTestHz, effectiveInputTestRatedCurrent, effectiveInputTestRatedOutput, emptyInputTestData, inheritInputTestFuseDefaults, inputTestFuseNo, inputTestIFuse, inputTestPowerShift, inputTestResultPowerSource, isValidInputTestRatedCurrent, isValidInputTestRatedOutput, parseAtxFrequency, parseAtxRatedCurrent, pasteInputTestCells, pasteInputTestConditions, readInputTestClipboard, recalculateInputTestRows } from "./calculations";
 
 describe("Annex B.2.5 verification calculations", () => {
   it("ceil formats shifted power and returns its displayed equivalent in watts", () => {
@@ -72,6 +72,26 @@ describe("Annex B.2.5 verification calculations", () => {
     expect(auto.vaPowerVerdict).toBeUndefined();
     expect(calculateInputTestResult({ ...data, pDcOverrideW: "175" }, settings).vaPowerVerdict).toBeUndefined();
     expect(calculateInputTestResult(data, { ...settings, mode: "ac" }).effectivePowerW).toBe("150");
+  });
+
+  it("uses shifted P for DC results without a VA shift verdict", () => {
+    const settings = { ...defaultInputTestSettings(), mode: "dc" as const };
+    const rows = createInitialInputTestRows().slice(0, 1);
+    rows[0].inputTest = { ...emptyInputTestData(), uV: "281", iA: "5", pDcOverrideW: "1403" };
+    const calculated = recalculateInputTestRows(rows, settings);
+    expect(calculated[0].inputTest?.result).toMatchObject({ effectivePowerW: "1403", powerShiftDisplay: "1.41 kW" });
+    expect(calculated[0].inputTest?.result?.shiftVaVerdict).toBeUndefined();
+    expect(inputTestResultPowerSource(calculated, settings)).toEqual({ source: "shift", bothFailed: false });
+  });
+
+  it("accepts -- for Rated Output and skips its comparison", () => {
+    const settings = defaultInputTestSettings();
+    const data = { ...emptyInputTestData(), uV: "230", iA: "1", pAcW: "180", ratedOutputW: "--" };
+    expect(isValidInputTestRatedOutput("--")).toBe(true);
+    expect(isValidInputTestRatedOutput("- ")).toBe(false);
+    expect(isValidInputTestRatedOutput("0")).toBe(true);
+    expect(calculateInputTestResult(data, settings).powerRatedVerdict).toBeUndefined();
+    expect(calculateInputTestResult({ ...data, ratedOutputW: "170" }, settings).powerRatedVerdict).toBe("PASS");
   });
 
   it("uses the first Rated Output as the run default while preserving row overrides and exact results", () => {

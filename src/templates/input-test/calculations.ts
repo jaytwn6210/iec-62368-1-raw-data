@@ -2,7 +2,7 @@ import { uid, type InputTestResult, type InputTestRowData, type InputTestSetting
 import { calculateApparentPower, compareDecimalValues } from "../power-source-circuit/calculations";
 
 export const INPUT_TEST_DEFAULT_ROWS = 8;
-export const INPUT_TEST_RULE_VERSION = "annex-b25-verification-demo-v2" as const;
+export const INPUT_TEST_RULE_VERSION = "annex-b25-verification-demo-v3" as const;
 const ATX_VOLTAGES_PER_CONDITION = [90, 90, 100, 100, 240, 240, 264, 264];
 export const ATX_INPUT_VOLTAGES = Array.from({ length: 3 }, () => ATX_VOLTAGES_PER_CONDITION.map(String)).flat();
 
@@ -55,6 +55,10 @@ export function isValidInputTestNumber(value: string, positive = false): boolean
 
 export function isValidInputTestRatedCurrent(value: string): boolean {
   return value.trim() === "--" || isValidInputTestNumber(value, true);
+}
+
+export function isValidInputTestRatedOutput(value: string): boolean {
+  return value.trim() === "--" || isValidInputTestNumber(value);
 }
 
 export function parseAtxRatedCurrent(value: string): { at100A: string; at240A: string } | undefined {
@@ -139,7 +143,7 @@ export function calculateInputTestResult(data: InputTestRowData, settings: Input
     effectivePowerW,
     powerShiftDisplay: powerShift?.display ?? "",
     powerShiftEquivalentW: powerShift?.equivalentW ?? "",
-    shiftVaVerdict: vaExact && powerShift ? (compareDecimalValues(powerShift.equivalentW, vaExact) > 0 ? "FAIL" : "PASS") : undefined,
+    shiftVaVerdict: settings.mode === "ac" && vaExact && powerShift ? (compareDecimalValues(powerShift.equivalentW, vaExact) > 0 ? "FAIL" : "PASS") : undefined,
     currentVerdict: currentValid ? (compareDecimalValues(data.iA, currentLimit) > 0 ? "FAIL" : "PASS") : undefined,
     vaPowerVerdict: settings.mode === "ac" && vaExact && powerValid ? (compareDecimalValues(vaExact, effectivePowerW) > 0 ? "PASS" : "FAIL") : undefined,
     powerRatedVerdict: powerValid && ratedOutputValid ? (compareDecimalValues(effectivePowerW, data.ratedOutputW) > 0 ? "PASS" : "FAIL") : undefined,
@@ -172,6 +176,7 @@ export function recalculateInputTestRows(rows: MeasurementRow[], settings: Input
 }
 
 export function inputTestResultPowerSource(rows: MeasurementRow[], settings: InputTestSettings): { source: "shift" | "raw" | "none"; bothFailed: boolean } {
+  if (settings.mode === "dc") return { source: "shift", bothFailed: false };
   const results = rows.flatMap((row, index) => {
     const data = row.inputTest ?? emptyInputTestData();
     const result = data.result?.ruleVersion === INPUT_TEST_RULE_VERSION ? data.result : calculateInputTestResult({
