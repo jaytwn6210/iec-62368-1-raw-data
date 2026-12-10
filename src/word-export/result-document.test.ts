@@ -25,8 +25,11 @@ describe("calculation result Word document", () => {
     expect(bytes[1]).toBe(0x4b);
     expect(blob.type).toBe("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
     expect(contents).toContain('w:gridSpan w:val="2"');
-    expect(contents).toContain('<w:gridCol w:w="9792"/>');
-    expect(contents).toContain('<w:gridCol w:w="2448"/>');
+    expect(contents).toContain('<w:pgMar w:top="576" w:right="998" w:bottom="576" w:left="998"/>');
+    expect(contents).toContain('<w:tblW w:w="13844" w:type="dxa"/>');
+    expect(contents).toContain('<w:gridCol w:w="9229"/>');
+    expect(contents).toContain('<w:gridCol w:w="2307"/>');
+    expect(contents).toContain('<w:gridCol w:w="2308"/>');
     expect(contents).toContain('w:shd w:fill="F8CACA"');
     expect(contents).toContain("Test Run 1");
     expect(contents).toContain("Test Run 2");

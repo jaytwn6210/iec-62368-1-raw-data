@@ -8,6 +8,8 @@
 
 ## 分層
 
+工具列「匯出 Word」產生的計算結果 DOCX 使用橫向頁面，表格寬度與頁面左右邊界一致；左右各距頁緣 1.76 cm（OOXML 最接近的 998 twips）。
+
 ```text
 測項模板
 └─ WordFieldMapping：Test Run → WordWriteOperation[]

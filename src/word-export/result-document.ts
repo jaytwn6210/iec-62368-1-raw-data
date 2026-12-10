@@ -1,5 +1,8 @@
 const encoder = new TextEncoder();
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const PAGE_WIDTH_TWIPS = 15840;
+const SIDE_MARGIN_TWIPS = 998; // Nearest twip to 1.76 cm.
+const TABLE_WIDTH_TWIPS = PAGE_WIDTH_TWIPS - SIDE_MARGIN_TWIPS * 2;
 
 function xml(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
@@ -29,7 +32,7 @@ function wordTable(table: HTMLTableElement): string {
   const measured = unmerged ? Array.from(unmerged.cells, (cell) => cell.getBoundingClientRect().width) : [];
   const pixels = measured.length === columnCount && measured.every((width) => width > 0) ? measured : Array(columnCount).fill(1);
   const totalPixels = pixels.reduce((sum, width) => sum + width, 0);
-  const widths = pixels.map((width, index) => index === columnCount - 1 ? 14688 - pixels.slice(0, -1).reduce((sum, value) => sum + Math.round(value / totalPixels * 14688), 0) : Math.round(width / totalPixels * 14688));
+  const widths = pixels.map((width, index) => index === columnCount - 1 ? TABLE_WIDTH_TWIPS - pixels.slice(0, -1).reduce((sum, value) => sum + Math.round(value / totalPixels * TABLE_WIDTH_TWIPS), 0) : Math.round(width / totalPixels * TABLE_WIDTH_TWIPS));
   const grid = `<w:tblGrid>${widths.map((width) => `<w:gridCol w:w="${width}"/>`).join("")}</w:tblGrid>`;
   const verticalMerges = new Map<number, { remaining: number; span: number }>();
   const rows = Array.from(table.rows).map((row) => {
@@ -56,7 +59,7 @@ function wordTable(table: HTMLTableElement): string {
     }
     return `<w:tr>${cells.join("")}</w:tr>`;
   }).join("");
-  return `<w:tbl><w:tblPr><w:tblW w:w="14688" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="single" w:sz="6"/><w:left w:val="single" w:sz="6"/><w:bottom w:val="single" w:sz="6"/><w:right w:val="single" w:sz="6"/><w:insideH w:val="single" w:sz="6"/><w:insideV w:val="single" w:sz="6"/></w:tblBorders></w:tblPr>${grid}${rows}</w:tbl>`;
+  return `<w:tbl><w:tblPr><w:tblW w:w="${TABLE_WIDTH_TWIPS}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="single" w:sz="6"/><w:left w:val="single" w:sz="6"/><w:bottom w:val="single" w:sz="6"/><w:right w:val="single" w:sz="6"/><w:insideH w:val="single" w:sz="6"/><w:insideV w:val="single" w:sz="6"/></w:tblBorders></w:tblPr>${grid}${rows}</w:tbl>`;
 }
 
 function crc32(bytes: Uint8Array): number {
@@ -115,7 +118,7 @@ function zipStore(entries: Array<[string, string]>): Blob {
 export function createResultWordDocument(title: string, sections: ResultWordSection[]): Blob {
   if (!sections.length || sections.some(({ table }) => table && !table.rows.length)) throw new Error("目前沒有可匯出的計算結果表格。");
   const body = sections.map(({ title: sectionTitle, table, note }) => `${paragraph(sectionTitle)}${table ? wordTable(table) : paragraph(note ?? "")}`).join("");
-  const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${paragraph(title)}${body}<w:sectPr><w:pgSz w:w="15840" w:h="12240" w:orient="landscape"/><w:pgMar w:top="576" w:right="576" w:bottom="576" w:left="576"/></w:sectPr></w:body></w:document>`;
+  const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${paragraph(title)}${body}<w:sectPr><w:pgSz w:w="${PAGE_WIDTH_TWIPS}" w:h="12240" w:orient="landscape"/><w:pgMar w:top="576" w:right="${SIDE_MARGIN_TWIPS}" w:bottom="576" w:left="${SIDE_MARGIN_TWIPS}"/></w:sectPr></w:body></w:document>`;
   return zipStore([
     ["[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'],
     ["_rels/.rels", '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
