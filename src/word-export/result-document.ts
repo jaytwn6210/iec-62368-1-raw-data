@@ -1,6 +1,7 @@
 const encoder = new TextEncoder();
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-const PAGE_WIDTH_TWIPS = 15840;
+const PAGE_WIDTH_TWIPS = 12240;
+const PAGE_HEIGHT_TWIPS = 15840;
 const SIDE_MARGIN_TWIPS = 998; // Nearest twip to 1.76 cm.
 const TABLE_WIDTH_TWIPS = PAGE_WIDTH_TWIPS - SIDE_MARGIN_TWIPS * 2;
 
@@ -118,7 +119,7 @@ function zipStore(entries: Array<[string, string]>): Blob {
 export function createResultWordDocument(title: string, sections: ResultWordSection[]): Blob {
   if (!sections.length || sections.some(({ table }) => table && !table.rows.length)) throw new Error("目前沒有可匯出的計算結果表格。");
   const body = sections.map(({ title: sectionTitle, table, note }) => `${paragraph(sectionTitle)}${table ? wordTable(table) : paragraph(note ?? "")}`).join("");
-  const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${paragraph(title)}${body}<w:sectPr><w:pgSz w:w="${PAGE_WIDTH_TWIPS}" w:h="12240" w:orient="landscape"/><w:pgMar w:top="576" w:right="${SIDE_MARGIN_TWIPS}" w:bottom="576" w:left="${SIDE_MARGIN_TWIPS}"/></w:sectPr></w:body></w:document>`;
+  const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${paragraph(title)}${body}<w:sectPr><w:pgSz w:w="${PAGE_WIDTH_TWIPS}" w:h="${PAGE_HEIGHT_TWIPS}" w:orient="portrait"/><w:pgMar w:top="576" w:right="${SIDE_MARGIN_TWIPS}" w:bottom="576" w:left="${SIDE_MARGIN_TWIPS}"/></w:sectPr></w:body></w:document>`;
   return zipStore([
     ["[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'],
     ["_rels/.rels", '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
