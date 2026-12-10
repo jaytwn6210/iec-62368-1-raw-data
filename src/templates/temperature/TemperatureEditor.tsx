@@ -71,10 +71,13 @@ export function TemperatureEditor({ project = newProject(), group, activeItemId,
   }, [focusPointId, data.points]);
 
   function replaceData(next: TemperatureData, action: string, detail: string) {
-    const calculated = recalculateTemperatureData(next, settings, undefined, project.selectedEditions);
     update((state) => audit({ ...state, groupsByTestItem: {
       ...state.groupsByTestItem,
-      [activeItemId]: (state.groupsByTestItem[activeItemId] ?? []).map((item) => item.id === group.id ? { ...item, temperature: calculated } : item),
+      [activeItemId]: (state.groupsByTestItem[activeItemId] ?? []).map((item) => {
+        if (item.id !== group.id) return item;
+        const merged = { ...item.temperature, ...next };
+        return { ...item, temperature: recalculateTemperatureData(merged, temperatureSettingsForGroup(state, { ...item, temperature: merged }), undefined, state.selectedEditions) };
+      }),
     } }, action, group.id, detail));
   }
 

@@ -146,6 +146,8 @@ describe("TemperatureEditor PDF import", () => {
     const { container } = render(<Harness />);
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
     const conditionName = screen.getByRole("textbox", { name: "第 1 組測試條件名稱" });
+    const tma = screen.getByRole("textbox", { name: "客戶定義 Tma" });
+    fireEvent.change(tma, { target: { value: "35" } });
     const importFile = (name: string) => {
       fireEvent.click(screen.getByRole("button", { name: `${input.files?.length ? "重新匯入" : "匯入"} PDF：第 1 組` }));
       fireEvent.change(input, { target: { files: [new File(["%PDF- sample"], name, { type: "application/pdf" })] } });
@@ -153,16 +155,20 @@ describe("TemperatureEditor PDF import", () => {
     importFile("Heating 180 V.pdf");
     await waitFor(() => expect(conditionName).toHaveProperty("value", "Heating 180 V"));
     expect(screen.getByTestId("stored-temperature").textContent).toContain('"fileName":"Heating 180 V.pdf"');
+    expect(tma).toHaveProperty("value", "35");
+    expect(screen.getByTestId("stored-temperature").textContent).toContain('"tmaC":"35"');
 
     fireEvent.click(screen.getByRole("button", { name: "重新匯入 PDF：第 1 組" }));
     fireEvent.change(input, { target: { files: [new File(["%PDF- sample"], "Heating 240 V.pdf", { type: "application/pdf" })] } });
     await waitFor(() => expect(conditionName).toHaveProperty("value", "Heating 240 V"));
+    expect(tma).toHaveProperty("value", "35");
 
     fireEvent.change(conditionName, { target: { value: "Customer override" } });
     fireEvent.click(screen.getByRole("button", { name: "重新匯入 PDF：第 1 組" }));
     fireEvent.change(input, { target: { files: [new File(["%PDF- sample"], "Heating 264 V.pdf", { type: "application/pdf" })] } });
     await waitFor(() => expect(screen.getByTestId("stored-temperature").textContent).toContain('"fileName":"Heating 264 V.pdf"'));
     expect(conditionName).toHaveProperty("value", "Customer override");
+    expect(tma).toHaveProperty("value", "35");
   });
 
   it("auto-maps existing points without a confirmation panel and allows immediate channel adjustment", async () => {
