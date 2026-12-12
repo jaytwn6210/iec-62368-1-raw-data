@@ -259,6 +259,7 @@ button { cursor: pointer; }
 .input-test-data-table th small { display: block; font-size: 10px; font-weight: 400; }
 .input-test-data-table .input { width: 100%; text-align: center; }
 .input-test-data-table .input-test-current-fail { border-color: #c34646; background: #fff0f0; }
+.input-test-results-table .input-test-result-current-fail { color: #a82626; background: #fce9e9; font-weight: 700; }
 .input-test-calculated { background: #f4f6f4; font-weight: 700; }
 .input-test-verdict { display: inline-block; min-width: 60px; padding: 6px 8px; border-radius: 5px; font-weight: 700; }
 .input-test-verdict.pass { color: #17643b; background: #e7f5eb; }

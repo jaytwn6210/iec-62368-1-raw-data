@@ -201,13 +201,14 @@ export interface InputTestRowData {
 }
 
 export interface InputTestResult {
-  ruleVersion: "annex-b25-verification-demo-v1" | "annex-b25-verification-demo-v2" | "annex-b25-verification-demo-v3";
+  ruleVersion: "annex-b25-verification-demo-v1" | "annex-b25-verification-demo-v2" | "annex-b25-verification-demo-v3" | "annex-b25-verification-demo-v4";
   generatedAt: string;
   inputSnapshot: {
     mode: "ac" | "dc";
     uV: string;
     iA: string;
     iRatedA: string;
+    currentColumnMode?: "formatted" | "raw";
     pAcW: string;
     pDcOverrideW?: string;
     ratedOutputW: string;
@@ -218,6 +219,8 @@ export interface InputTestResult {
   powerShiftEquivalentW?: string;
   shiftVaVerdict?: "PASS" | "FAIL";
   currentVerdict?: "PASS" | "FAIL";
+  currentDisplay?: string;
+  currentEquivalentA?: string;
   vaPowerVerdict?: "PASS" | "FAIL";
   powerRatedVerdict?: "PASS" | "FAIL";
 }

@@ -1,17 +1,46 @@
 import { describe, expect, it } from "vitest";
 import { deserializeProject, serializeProject } from "../../data/project-store";
 import { newProject } from "../../domain/model";
-import { applyAtxInputTestTemplate, calculateInputTestResult, createInitialInputTestRows, defaultInputTestSettings, effectiveInputTestHz, effectiveInputTestRatedCurrent, effectiveInputTestRatedOutput, emptyInputTestData, inheritInputTestFuseDefaults, inputTestFuseNo, inputTestIFuse, inputTestPowerShift, inputTestResultPowerSource, isValidInputTestRatedCurrent, isValidInputTestRatedOutput, parseAtxFrequency, parseAtxRatedCurrent, pasteInputTestCells, pasteInputTestConditions, readInputTestClipboard, recalculateInputTestRows } from "./calculations";
+import { applyAtxInputTestTemplate, calculateInputTestResult, createInitialInputTestRows, defaultInputTestSettings, effectiveInputTestHz, effectiveInputTestRatedCurrent, effectiveInputTestRatedOutput, emptyInputTestData, inheritInputTestFuseDefaults, inputTestCurrentDisplay, inputTestFuseNo, inputTestIFuse, inputTestPowerShift, inputTestResultPowerSource, isValidInputTestRatedCurrent, isValidInputTestRatedOutput, parseAtxFrequency, parseAtxRatedCurrent, pasteInputTestCells, pasteInputTestConditions, readInputTestClipboard, recalculateInputTestRows } from "./calculations";
 
 describe("Annex B.2.5 verification calculations", () => {
-  it("uses the unrounded I (A) input for display and dependent calculations", () => {
+  it("formats I (A) in A or mA while retaining the original source", () => {
+    expect(inputTestCurrentDisplay("")).toBeUndefined();
+    expect(inputTestCurrentDisplay("--")).toBeUndefined();
+    expect(inputTestCurrentDisplay("0")).toEqual({ display: "0", equivalentA: "0" });
+    expect(inputTestCurrentDisplay("0.435")).toEqual({ display: "435 mA", equivalentA: "0.435" });
+    expect(inputTestCurrentDisplay("1.001")).toEqual({ display: "1.01", equivalentA: "1.01" });
+    expect(inputTestCurrentDisplay("9.999")).toEqual({ display: "10", equivalentA: "10" });
+    expect(inputTestCurrentDisplay("10.01")).toEqual({ display: "10.1", equivalentA: "10.1" });
+    expect(inputTestCurrentDisplay("12.00")).toEqual({ display: "12", equivalentA: "12" });
     const data = { ...emptyInputTestData(), uV: "100", iA: "0.435", iRatedA: "--" };
     const result = calculateInputTestResult(data, defaultInputTestSettings());
     expect(result.inputSnapshot.iA).toBe("0.435");
+    expect(result.currentDisplay).toBe("435 mA");
     expect(result.vaExact).toBe("43.5");
     expect(result.currentVerdict).toBeUndefined();
     expect(calculateInputTestResult({ ...data, iRatedA: "0.4" }, defaultInputTestSettings()).currentVerdict).toBe("PASS");
     expect(calculateInputTestResult({ ...data, iRatedA: "0.39" }, defaultInputTestSettings()).currentVerdict).toBe("FAIL");
+  });
+
+  it("switches every row to raw I after one stage-one failure and uses final raw verdicts", () => {
+    const settings = defaultInputTestSettings();
+    const rows = createInitialInputTestRows().slice(0, 3);
+    rows[0].inputTest = { ...emptyInputTestData(), uV: "100", iA: "1.001", iRatedA: "0.913" };
+    rows[1].inputTest = { ...emptyInputTestData(), uV: "100", iA: "10.01", iRatedA: "9" };
+    rows[2].inputTest = { ...emptyInputTestData(), uV: "100", iA: "0.435", iRatedA: "--" };
+    const calculated = recalculateInputTestRows(rows, settings);
+    expect(calculated.map((row) => row.inputTest?.result?.currentDisplay)).toEqual(["1.001", "10.01", "0.435"]);
+    expect(calculated.map((row) => row.inputTest?.result?.currentVerdict)).toEqual(["PASS", "FAIL", undefined]);
+    expect(calculated[0].inputTest?.result?.vaExact).toBe("100.1");
+    expect(calculated[0].inputTest?.iA).toBe("1.001");
+    const recovered = recalculateInputTestRows(calculated.map((row, index) => index === 0 ? { ...row, inputTest: { ...row.inputTest!, iRatedA: "1" } } : index === 1 ? { ...row, inputTest: { ...row.inputTest!, iA: "9" } } : row), settings);
+    expect(recovered.map((row) => row.inputTest?.result?.currentDisplay)).toEqual(["1.01", "9", "435 mA"]);
+    expect(recovered[0].inputTest?.result?.vaExact).toBe("101");
+    expect(recovered.every((row) => row.inputTest?.result?.currentVerdict !== "FAIL")).toBe(true);
+    const saved = newProject();
+    saved.groupsByTestItem["family-input-test-verification"] = [{ id: "run-1", name: "Test Run 1", sortOrder: 0, rows: calculated, inputTestSettings: settings }];
+    expect(deserializeProject(serializeProject(saved)).groupsByTestItem["family-input-test-verification"][0].rows[0].inputTest?.result?.currentDisplay).toBe("1.001");
   });
 
   it("ceil formats shifted power and returns its displayed equivalent in watts", () => {

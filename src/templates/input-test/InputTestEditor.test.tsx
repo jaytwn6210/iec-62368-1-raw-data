@@ -33,17 +33,58 @@ function Harness({ initialProject }: { initialProject?: ProjectState } = {}) {
 }
 
 describe("Annex B.2.5 verification pages", () => {
-  it("shows the raw I value without rounding on both pages", () => {
+  it("shows formatted I while preserving the editable source and result display", () => {
     const project = newProject();
     const rows = createInitialInputTestRows().slice(0, 1);
     rows[0].inputTest = { ...emptyInputTestData(), uV: "100", iA: "0.435", iRatedA: "--", pAcW: "100" };
     project.groupsByTestItem["family-input-test-verification"] = [{ id: uid(), name: "Test Run 1", sortOrder: 0, rows }];
     render(<Harness initialProject={project} />);
     const current = screen.getByLabelText("第 1 行 iA") as HTMLInputElement;
+    expect(current.value).toBe("435 mA");
+    fireEvent.focus(current);
     expect(current.value).toBe("0.435");
+    fireEvent.blur(current);
+    expect(current.value).toBe("435 mA");
     expect(document.querySelector(".input-test-data-table tbody tr td:nth-child(7)")?.textContent).toBe("43.5");
     fireEvent.click(screen.getByText("切換頁面"));
-    expect(document.querySelector(".input-test-results-table tbody tr td:nth-child(3)")?.textContent).toBe("0.435");
+    expect(document.querySelector(".input-test-results-table tbody tr td:nth-child(3)")?.textContent).toBe("435 mA");
+  });
+
+  it("shows FAIL in the full results I column only while a final raw-current failure remains", () => {
+    const project = newProject();
+    const rows = createInitialInputTestRows().slice(0, 3);
+    rows[0].inputTest = { ...emptyInputTestData(), uV: "100", iA: "1.001", iRatedA: "0.913" };
+    rows[1].inputTest = { ...emptyInputTestData(), uV: "100", iA: "10.01", iRatedA: "9" };
+    project.groupsByTestItem["family-input-test-verification"] = [{ id: uid(), name: "Test Run 1", sortOrder: 0, rows }];
+    const view = render(<Harness initialProject={project} />);
+    const current = (index: number) => screen.getByLabelText(`第 ${index} 行 iA`) as HTMLInputElement;
+    expect(current(1).value).toBe("1.001");
+    expect(current(2).value).toBe("10.01");
+    expect(current(1).classList.contains("input-test-current-fail")).toBe(false);
+    expect(current(2).classList.contains("input-test-current-fail")).toBe(true);
+    fireEvent.click(screen.getByText("切換頁面"));
+    const resultCells = () => Array.from(view.container.querySelectorAll<HTMLTableCellElement>(".input-test-results-table tbody tr td:nth-child(3)"));
+    expect(resultCells().map((cell) => cell.textContent)).toEqual(["FAIL", "FAIL", "FAIL"]);
+    fireEvent.click(screen.getByText("切換頁面"));
+    fireEvent.change(current(2), { target: { value: "9" } });
+    fireEvent.change(screen.getByLabelText("第 1 行 iRatedA"), { target: { value: "1" } });
+    expect(current(1).value).toBe("1.01");
+    expect(current(2).classList.contains("input-test-current-fail")).toBe(false);
+    fireEvent.click(screen.getByText("切換頁面"));
+    expect(resultCells().map((cell) => cell.textContent)).toEqual(["1.01", "9", ""]);
+  });
+
+  it("keeps the raw column but does not mark results FAIL when stage two clears the only failure", () => {
+    const project = newProject();
+    const rows = createInitialInputTestRows().slice(0, 2);
+    rows[0].inputTest = { ...emptyInputTestData(), iA: "1.001", iRatedA: "0.913" };
+    rows[1].inputTest = { ...emptyInputTestData(), iA: "0.435", iRatedA: "--" };
+    project.groupsByTestItem["family-input-test-verification"] = [{ id: uid(), name: "Test Run 1", sortOrder: 0, rows }];
+    const view = render(<Harness initialProject={project} />);
+    expect((screen.getByLabelText("第 1 行 iA") as HTMLInputElement).value).toBe("1.001");
+    expect((screen.getByLabelText("第 1 行 iA") as HTMLInputElement).classList.contains("input-test-current-fail")).toBe(false);
+    fireEvent.click(screen.getByText("切換頁面"));
+    expect(Array.from(view.container.querySelectorAll(".input-test-results-table tbody tr td:nth-child(3)"), (cell) => cell.textContent)).toEqual(["1.001", "0.435"]);
   });
 
   it("recalculates a saved v1 result from its original power without changing the source", async () => {
@@ -52,7 +93,7 @@ describe("Annex B.2.5 verification pages", () => {
     const oldResult = calculateInputTestResult(data, defaultInputTestSettings());
     project.groupsByTestItem["family-input-test-verification"] = [{ id: uid(), name: "Test Run 1", sortOrder: 0, rows: [{ ...createInitialInputTestRows()[0], inputTest: { ...data, result: { ...oldResult, ruleVersion: "annex-b25-verification-demo-v1", powerShiftDisplay: undefined, powerShiftEquivalentW: undefined } } }] }];
     render(<Harness initialProject={project} />);
-    await waitFor(() => expect(screen.getByTestId("result-rule-version").textContent).toBe("annex-b25-verification-demo-v3"));
+    await waitFor(() => expect(screen.getByTestId("result-rule-version").textContent).toBe("annex-b25-verification-demo-v4"));
     await waitFor(() => expect(screen.getByLabelText("第 1 行 P (W) shift").textContent).toBe("1.41 kW"));
     expect((screen.getByLabelText("第 1 行 P (W)") as HTMLInputElement).value).toBe("1403");
   });

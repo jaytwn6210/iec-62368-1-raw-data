@@ -2,7 +2,7 @@ import { uid, type InputTestResult, type InputTestRowData, type InputTestSetting
 import { calculateApparentPower, compareDecimalValues } from "../power-source-circuit/calculations";
 
 export const INPUT_TEST_DEFAULT_ROWS = 8;
-export const INPUT_TEST_RULE_VERSION = "annex-b25-verification-demo-v3" as const;
+export const INPUT_TEST_RULE_VERSION = "annex-b25-verification-demo-v4" as const;
 const ATX_VOLTAGES_PER_CONDITION = [90, 90, 100, 100, 240, 240, 264, 264];
 export const ATX_INPUT_VOLTAGES = Array.from({ length: 3 }, () => ATX_VOLTAGES_PER_CONDITION.map(String)).flat();
 
@@ -94,15 +94,48 @@ function atxRatedCurrentForVoltage(voltage: string, ratedCurrent: string): strin
   return "--";
 }
 
-export function effectiveInputTestPower(data: InputTestRowData, settings: InputTestSettings): string {
+export function effectiveInputTestPower(data: InputTestRowData, settings: InputTestSettings, currentA = data.iA): string {
   if (settings.mode === "ac") return data.pAcW;
   if (data.pDcOverrideW !== undefined) return data.pDcOverrideW;
-  return calculateInputTestVa(data);
+  return calculateInputTestVa(data, currentA);
 }
 
-export function calculateInputTestVa(data: InputTestRowData): string {
-  if (!isValidInputTestNumber(data.uV) || !isValidInputTestNumber(data.iA)) return "";
-  return calculateApparentPower(data.uV, data.iA).exactVa;
+export function calculateInputTestVa(data: InputTestRowData, currentA = data.iA): string {
+  if (!isValidInputTestNumber(data.uV) || !isValidInputTestNumber(currentA)) return "";
+  return calculateApparentPower(data.uV, currentA).exactVa;
+}
+
+/** Display current without changing the saved source string. The equivalent is always in A. */
+export function inputTestCurrentDisplay(raw: string): { display: string; equivalentA: string } | undefined {
+  if (!isValidInputTestNumber(raw)) return undefined;
+  if (compareDecimalValues(raw, "0") === 0) return { display: "0", equivalentA: "0" };
+  if (compareDecimalValues(raw, "1") < 0) {
+    return { display: `${calculateApparentPower(raw, "1000").exactVa} mA`, equivalentA: calculateApparentPower(raw, "1").exactVa };
+  }
+  const [whole, fraction = ""] = raw.trim().split(".");
+  const denominator = 10n ** BigInt(fraction.length);
+  const numerator = BigInt(`${whole || "0"}${fraction}`);
+  const places = compareDecimalValues(raw, "10") >= 0 ? 1 : 2;
+  const scale = 10n ** BigInt(places);
+  const rounded = (numerator * scale + denominator - 1n) / denominator;
+  const fractionPart = (rounded % scale).toString().padStart(places, "0").replace(/0+$/, "");
+  const display = `${rounded / scale}${fractionPart ? `.${fractionPart}` : ""}`;
+  return { display, equivalentA: display };
+}
+
+export type InputTestCurrentColumnMode = "formatted" | "raw";
+
+function currentExceedsRated(currentA: string, ratedA: string): boolean {
+  return isValidInputTestNumber(currentA) && isValidInputTestNumber(ratedA, true)
+    && compareDecimalValues(currentA, calculateApparentPower("1.1", ratedA).exactVa) > 0;
+}
+
+/** A first-stage failure switches the entire run to raw-current display and comparison. */
+export function inputTestCurrentColumnMode(rows: MeasurementRow[], settings: InputTestSettings): InputTestCurrentColumnMode {
+  return rows.some((row, index) => {
+    const data = row.inputTest ?? emptyInputTestData();
+    return currentExceedsRated(inputTestCurrentDisplay(data.iA)?.equivalentA ?? "", effectiveInputTestRatedCurrent(rows, index, settings));
+  }) ? "raw" : "formatted";
 }
 
 /** Round upward in the displayed unit, then return the same value converted back to watts. */
@@ -124,11 +157,13 @@ export function inputTestPowerShift(raw: string): { display: string; equivalentW
   return { display: kilowatts ? `${number} kW` : number, equivalentW: kilowatts ? (rounded * 1000n / scale).toString() : number };
 }
 
-export function calculateInputTestResult(data: InputTestRowData, settings: InputTestSettings, generatedAt = new Date().toISOString()): InputTestResult {
-  const vaExact = calculateInputTestVa(data);
-  const effectivePowerW = effectiveInputTestPower(data, settings);
+export function calculateInputTestResult(data: InputTestRowData, settings: InputTestSettings, generatedAt = new Date().toISOString(), currentColumnMode: InputTestCurrentColumnMode = "formatted"): InputTestResult {
+  const formattedCurrent = inputTestCurrentDisplay(data.iA);
+  const currentA = currentColumnMode === "raw" ? data.iA : formattedCurrent?.equivalentA ?? data.iA;
+  const vaExact = calculateInputTestVa(data, currentA);
+  const effectivePowerW = effectiveInputTestPower(data, settings, currentA);
   const powerShift = inputTestPowerShift(effectivePowerW);
-  const currentValid = isValidInputTestNumber(data.iA) && isValidInputTestNumber(data.iRatedA, true);
+  const currentValid = isValidInputTestNumber(currentA) && isValidInputTestNumber(data.iRatedA, true);
   const powerValid = isValidInputTestNumber(effectivePowerW);
   const ratedOutputValid = isValidInputTestNumber(data.ratedOutputW);
   const currentLimit = currentValid ? calculateApparentPower("1.1", data.iRatedA).exactVa : "";
@@ -136,7 +171,7 @@ export function calculateInputTestResult(data: InputTestRowData, settings: Input
     ruleVersion: INPUT_TEST_RULE_VERSION,
     generatedAt,
     inputSnapshot: {
-      mode: settings.mode, uV: data.uV, iA: data.iA, iRatedA: data.iRatedA,
+      mode: settings.mode, uV: data.uV, iA: data.iA, iRatedA: data.iRatedA, currentColumnMode,
       pAcW: data.pAcW, pDcOverrideW: data.pDcOverrideW, ratedOutputW: data.ratedOutputW,
     },
     vaExact,
@@ -144,7 +179,9 @@ export function calculateInputTestResult(data: InputTestRowData, settings: Input
     powerShiftDisplay: powerShift?.display ?? "",
     powerShiftEquivalentW: powerShift?.equivalentW ?? "",
     shiftVaVerdict: settings.mode === "ac" && vaExact && powerShift ? (compareDecimalValues(powerShift.equivalentW, vaExact) > 0 ? "FAIL" : "PASS") : undefined,
-    currentVerdict: currentValid ? (compareDecimalValues(data.iA, currentLimit) > 0 ? "FAIL" : "PASS") : undefined,
+    currentDisplay: currentColumnMode === "raw" ? data.iA : formattedCurrent?.display ?? data.iA,
+    currentEquivalentA: isValidInputTestNumber(currentA) ? currentA : "",
+    currentVerdict: currentValid ? (compareDecimalValues(currentA, currentLimit) > 0 ? "FAIL" : "PASS") : undefined,
     vaPowerVerdict: settings.mode === "ac" && vaExact && powerValid ? (compareDecimalValues(vaExact, effectivePowerW) > 0 ? "PASS" : "FAIL") : undefined,
     powerRatedVerdict: powerValid && ratedOutputValid ? (compareDecimalValues(effectivePowerW, data.ratedOutputW) > 0 ? "PASS" : "FAIL") : undefined,
   };
@@ -161,18 +198,19 @@ export function effectiveInputTestRatedOutput(rows: MeasurementRow[], index: num
   return index === 0 || own !== "" ? own : rows[0]?.inputTest?.ratedOutputW ?? "";
 }
 
-export function recalculateInputTestRow(row: MeasurementRow, settings: InputTestSettings, inheritedRatedOutputW = ""): MeasurementRow {
+export function recalculateInputTestRow(row: MeasurementRow, settings: InputTestSettings, inheritedRatedOutputW = "", currentColumnMode: InputTestCurrentColumnMode = "formatted"): MeasurementRow {
   const data = row.inputTest ?? emptyInputTestData();
   const effective = {
     ...data,
     iRatedA: data.iRatedA || (settings.inputCategory === "atx" ? atxRatedCurrentForVoltage(data.uV, settings.atxRatedInputCurrentA ?? "") : ""),
     ratedOutputW: data.ratedOutputW || (settings.inputCategory === "atx" ? settings.atxRatedOutputW ?? "" : inheritedRatedOutputW),
   };
-  return { ...row, inputTest: { ...data, result: calculateInputTestResult(effective, settings) } };
+  return { ...row, inputTest: { ...data, result: calculateInputTestResult(effective, settings, undefined, currentColumnMode) } };
 }
 
 export function recalculateInputTestRows(rows: MeasurementRow[], settings: InputTestSettings): MeasurementRow[] {
-  return rows.map((row, index) => recalculateInputTestRow(row, settings, index === 0 ? "" : rows[0]?.inputTest?.ratedOutputW));
+  const mode = inputTestCurrentColumnMode(rows, settings);
+  return rows.map((row, index) => recalculateInputTestRow(row, settings, index === 0 ? "" : rows[0]?.inputTest?.ratedOutputW, mode));
 }
 
 export function inputTestResultPowerSource(rows: MeasurementRow[], settings: InputTestSettings): { source: "shift" | "raw" | "none"; bothFailed: boolean } {
@@ -202,7 +240,7 @@ export function inputTestFuseNo(data: InputTestRowData, settings: InputTestSetti
 export function inputTestIFuse(data: InputTestRowData, settings: InputTestSettings): string {
   if (!settings.considerFuse) return "--";
   const fuseNo = inputTestFuseNo(data, settings).trim();
-  return data.iFuseOverrideA ?? (fuseNo && fuseNo !== "--" ? data.iA : "");
+  return data.iFuseOverrideA ?? (fuseNo && fuseNo !== "--" ? data.result?.currentEquivalentA ?? data.iA : "");
 }
 
 const EDITABLE_COLUMNS = ["uV", "hz", "iA", "iRatedA", "pW", "ratedOutputW"] as const;
