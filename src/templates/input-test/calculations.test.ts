@@ -4,6 +4,16 @@ import { newProject } from "../../domain/model";
 import { applyAtxInputTestTemplate, calculateInputTestResult, createInitialInputTestRows, defaultInputTestSettings, effectiveInputTestHz, effectiveInputTestRatedCurrent, effectiveInputTestRatedOutput, emptyInputTestData, inheritInputTestFuseDefaults, inputTestFuseNo, inputTestIFuse, inputTestPowerShift, inputTestResultPowerSource, isValidInputTestRatedCurrent, isValidInputTestRatedOutput, parseAtxFrequency, parseAtxRatedCurrent, pasteInputTestCells, pasteInputTestConditions, readInputTestClipboard, recalculateInputTestRows } from "./calculations";
 
 describe("Annex B.2.5 verification calculations", () => {
+  it("uses the unrounded I (A) input for display and dependent calculations", () => {
+    const data = { ...emptyInputTestData(), uV: "100", iA: "0.435", iRatedA: "--" };
+    const result = calculateInputTestResult(data, defaultInputTestSettings());
+    expect(result.inputSnapshot.iA).toBe("0.435");
+    expect(result.vaExact).toBe("43.5");
+    expect(result.currentVerdict).toBeUndefined();
+    expect(calculateInputTestResult({ ...data, iRatedA: "0.4" }, defaultInputTestSettings()).currentVerdict).toBe("PASS");
+    expect(calculateInputTestResult({ ...data, iRatedA: "0.39" }, defaultInputTestSettings()).currentVerdict).toBe("FAIL");
+  });
+
   it("ceil formats shifted power and returns its displayed equivalent in watts", () => {
     expect(inputTestPowerShift("")).toBeUndefined();
     expect(inputTestPowerShift("invalid")).toBeUndefined();
@@ -173,7 +183,8 @@ describe("Annex B.2.5 verification calculations", () => {
     const grid = readInputTestClipboard("U (V)\tHz\tI (A)\tI rated (A)\tP (W)\tVA\tVA > P (W)\tP (W) shift\tVA > P (W) shift\tRated Output (W)\tP > Rated\n230\t60\t0.8\t1\t150\t184\tPASS\t151\tPASS\t120\tPASS", "");
     const row = pasteInputTestCells(createInitialInputTestRows(), 0, 0, grid!, defaultInputTestSettings())[0].inputTest!;
     expect(row).toMatchObject({ uV: "230", hz: "60", iA: "0.8", pAcW: "150", ratedOutputW: "120" });
-    expect(JSON.stringify(row)).not.toContain("151");
+    expect(row.result?.powerShiftDisplay).toBe("150");
+    expect(row.result?.powerShiftEquivalentW).toBe("150");
   });
 
   it("round-trips optional inputs and exact results through the project snapshot", () => {

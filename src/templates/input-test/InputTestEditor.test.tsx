@@ -33,6 +33,19 @@ function Harness({ initialProject }: { initialProject?: ProjectState } = {}) {
 }
 
 describe("Annex B.2.5 verification pages", () => {
+  it("shows the raw I value without rounding on both pages", () => {
+    const project = newProject();
+    const rows = createInitialInputTestRows().slice(0, 1);
+    rows[0].inputTest = { ...emptyInputTestData(), uV: "100", iA: "0.435", iRatedA: "--", pAcW: "100" };
+    project.groupsByTestItem["family-input-test-verification"] = [{ id: uid(), name: "Test Run 1", sortOrder: 0, rows }];
+    render(<Harness initialProject={project} />);
+    const current = screen.getByLabelText("第 1 行 iA") as HTMLInputElement;
+    expect(current.value).toBe("0.435");
+    expect(document.querySelector(".input-test-data-table tbody tr td:nth-child(7)")?.textContent).toBe("43.5");
+    fireEvent.click(screen.getByText("切換頁面"));
+    expect(document.querySelector(".input-test-results-table tbody tr td:nth-child(3)")?.textContent).toBe("0.435");
+  });
+
   it("recalculates a saved v1 result from its original power without changing the source", async () => {
     const project = newProject();
     const data = { ...emptyInputTestData(), uV: "281", iA: "5", pAcW: "1403" };

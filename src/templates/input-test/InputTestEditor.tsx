@@ -122,7 +122,8 @@ export function InputTestEditor(props: TemplateEditorProps) {
     updateRun(props, (run) => ({ ...run, rows: pasteInputTestCells(run.rows, rowIndex, columnIndex, grid, run.inputTestSettings ?? defaultInputTestSettings()) }), "measurement.rows-pasted", `Annex B.2.5：貼上 ${grid.length} 行`);
   }
 
-  const failedRows = group.rows.filter((row) => (row.inputTest?.result ?? calculateInputTestResult(row.inputTest ?? emptyInputTestData(), settings)).currentVerdict === "FAIL");
+  const failedRows = group.rows.map((row, index) => ({ row, rated: effectiveInputTestRatedCurrent(group.rows, index, settings) }))
+    .filter(({ row, rated }) => (row.inputTest?.result ?? calculateInputTestResult({ ...(row.inputTest ?? emptyInputTestData()), iRatedA: rated }, settings)).currentVerdict === "FAIL");
 
   return <div className="input-test-editor">
     <div className="table-title"><div><SequentialInput className="input-test-run-name" autoAdvance={false} aria-label="Test Run 名稱" value={group.name} placeholder={`Test Run ${group.sortOrder + 1}`} onChange={(event) => renameInputRun(props, event.target.value)} onBlur={(event) => renameInputRun(props, event.target.value.trim() || `Test Run ${group.sortOrder + 1}`)} /><p>Annex B.2.5 {itemName}</p></div><Badge tone="warning">demo／不可用於合規判定</Badge></div>
@@ -181,9 +182,9 @@ export function InputTestEditor(props: TemplateEditorProps) {
         })}</tbody>
       </table>
     </SequentialInputGroup></div>
-    {failedRows.length > 0 && <div className="input-test-fail-notice" role="alert">{failedRows.map((row) => <p key={row.id}>第 {row.sequence} 行 FAIL：I = {row.inputTest?.iA} A，大於 1.1 × I rated = {calculateApparentPower("1.1", row.inputTest?.iRatedA ?? "").exactVa} A。</p>)}</div>}
+    {failedRows.length > 0 && <div className="input-test-fail-notice" role="alert">{failedRows.map(({ row, rated }) => <p key={row.id}>第 {row.sequence} 行 FAIL：I = {row.inputTest?.iA} A，大於 1.1 × I rated = {calculateApparentPower("1.1", rated).exactVa} A。</p>)}</div>}
     <div className="input-test-add-row"><Button type="button" className="button-ghost" onClick={() => addInputRow(props)}><Plus size={15} />新增一列</Button></div>
-    <p className="precision-note">VA 保留完整精度；P (W) shift 依顯示值換算回 W 後比較，其餘判定仍使用原始 P。空白或無效數值暫不判定。此為驗算示範，不可用於合規判定。</p>
+    <p className="precision-note">I (A) 保留原始輸入及完整精度用於 VA 與額定電流判定；P (W) shift 依顯示值換算回 W 後比較。空白或無效數值暫不判定。此為驗算示範，不可用於合規判定。</p>
   </div>;
 }
 
