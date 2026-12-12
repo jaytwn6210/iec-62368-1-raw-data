@@ -109,4 +109,29 @@ describe("MainPageTemplate", () => {
     expect(screen.queryByText("格式已建立／規則待提供")).toBeNull();
     expect(screen.queryByText("模板待設計")).toBeNull();
   });
+
+  it("moves between selected test items with buttons and shortcuts without hijacking inputs", () => {
+    const onSelectItem = vi.fn();
+    const props = {
+      projectName: "案件.iecproj", editions: ["2" as const], dirty: false,
+      prepareForUpdate: vi.fn(async () => undefined),
+      testItems: TEST_CATALOG.slice(0, 3), activeItem: TEST_CATALOG[1],
+      activeTab: "data" as const, secondarySidebar: <aside>資料組</aside>,
+      onImport: vi.fn(), onCloseCase: vi.fn(), onReset: vi.fn(), onExport: vi.fn(),
+      onExportWord: vi.fn(), canExportWord: false, onSelectItem,
+      onManageItems: vi.fn(), onTabChange: vi.fn(),
+    };
+    const view = render(<MainPageTemplate {...props}><input aria-label="測試輸入" /></MainPageTemplate>);
+    fireEvent.click(screen.getByRole("button", { name: "上一步" }));
+    expect(onSelectItem).toHaveBeenLastCalledWith(TEST_CATALOG[0]);
+    fireEvent.keyDown(document, { key: "ArrowDown", altKey: true });
+    expect(onSelectItem).toHaveBeenLastCalledWith(TEST_CATALOG[2]);
+    const calls = onSelectItem.mock.calls.length;
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "測試輸入" }), { key: "ArrowDown", altKey: true });
+    expect(onSelectItem).toHaveBeenCalledTimes(calls);
+    view.rerender(<MainPageTemplate {...props} activeItem={TEST_CATALOG[0]}><input aria-label="測試輸入" /></MainPageTemplate>);
+    expect(screen.getByRole("button", { name: "上一步" }).hasAttribute("disabled")).toBe(true);
+    view.rerender(<MainPageTemplate {...props} activeItem={TEST_CATALOG[2]}><input aria-label="測試輸入" /></MainPageTemplate>);
+    expect(screen.getByRole("button", { name: "下一步" }).hasAttribute("disabled")).toBe(true);
+  });
 });

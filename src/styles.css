@@ -147,6 +147,9 @@ button { cursor: pointer; }
 .content-inset { min-width: 0; overflow-y: auto; background: #f5f7f6; }
 .content-sticky { position: sticky; top: 0; z-index: 12; background: white; }
 .content-header { min-height: 88px; background: white; display: flex; align-items: center; justify-content: space-between; padding: 18px 26px; border-bottom: 1px solid var(--border); }
+.content-header-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; min-width: 0; }
+.test-item-step-nav { display: flex; gap: 8px; }
+.test-item-step-nav .button { display: inline-flex; align-items: center; gap: 4px; padding: 5px 9px; font-size: 12px; }
 .content-heading { min-width: 0; }
 .breadcrumb { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 11px; }
 .content-header h1 { display: flex; align-items: baseline; gap: 10px; font-size: 20px; margin: 6px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
