@@ -10,6 +10,8 @@
 
 工具列「匯出 Word」產生的計算結果 DOCX 使用直式頁面，表格寬度與頁面左右邊界一致；左右各距頁緣 1.76 cm（OOXML 最接近的 998 twips）。
 
+計算結果 DOCX 依已選測試項目及 Test Run 排序，逐一匯出所有未作廢 Test Run 的結果表格；有多個 Test Run 的測項不只輸出第一組。此流程與下述寫入既有 Word 範本的欄位 mapping 分開。
+
 ```text
 測項模板
 └─ WordFieldMapping：Test Run → WordWriteOperation[]

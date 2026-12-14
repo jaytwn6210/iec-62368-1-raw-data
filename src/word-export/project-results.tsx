@@ -43,12 +43,11 @@ export function collectProjectResultSections(project: ProjectState): ResultWordS
       sections.push({ title: itemTitle, note: "尚無 Test Run，沒有可匯出的計算結果。" });
       continue;
     }
-    const perRun = id === TEMPERATURE_ITEM_ID || id === "family-atx-formula";
     const editions = id === "family-rack-mounting" ? project.selectedEditions : [project.selectedEditions[0] ?? "2"];
     for (const edition of editions) {
-      for (const run of perRun ? groups : [groups[0]]) {
-        const tables = renderResultTables(project, item, perRun ? [run] : groups, edition);
-        const context = [id === "family-rack-mounting" ? `E${edition}` : "", perRun ? id === TEMPERATURE_ITEM_ID ? temperatureRunLabel(run.name) : run.name : ""].filter(Boolean).join(" · ");
+      for (const run of groups) {
+        const tables = renderResultTables(project, item, [run], edition);
+        const context = [id === "family-rack-mounting" ? `E${edition}` : "", id === TEMPERATURE_ITEM_ID ? temperatureRunLabel(run.name) : run.name].filter(Boolean).join(" · ");
         if (!tables.length) {
           sections.push({ title: [itemTitle, context].filter(Boolean).join(" · "), note: "目前尚無可匯出的計算結果。" });
           continue;
