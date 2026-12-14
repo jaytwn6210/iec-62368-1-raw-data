@@ -151,7 +151,6 @@ export function AnnexH2Results(props: TemplateEditorProps) {
     });
   });
 
-  const outOfRange = resultRows.filter((item) => item.evaluation.status === "out-of-range");
   const warning = warnings[0];
   const its2Warning = !warning ? its2Warnings[0] : undefined;
   return <div className="h2-results">
@@ -179,7 +178,6 @@ export function AnnexH2Results(props: TemplateEditorProps) {
         })}
       </tbody>)}
     </table></div>
-    {outOfRange.map((item) => <p className="h2-curve-notice" role="alert" key={item.key}>{item.runName} · {item.location.resultLabel}：t1 超出 Figure H.2 適用範圍（{item.data.t1Ms} ms）；ITS1 暫不判定。</p>)}
     <p className="precision-note">IDC、IP、IPP 依原始輸入除以 5；後續計算引用各欄目前顯示的數值，時間以 ms 換算。ITS1 與 ITS2 依顯示後數值判定。</p>
     {warning && <div className="h2-warning-overlay" onKeyDown={(event) => { if (event.key === "Escape") setWarnings((items) => items.slice(1)); }}>
       <div className="h2-warning-dialog" role="alertdialog" aria-modal="true" aria-label="ITS1 超限警示">

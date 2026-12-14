@@ -20,6 +20,26 @@ function Harness({ initial }: { initial?: ProjectState }) {
 }
 
 describe("Annex H.2 template", () => {
+  it("keeps out-of-range values in the table without showing the repeated notices below it", () => {
+    const project = newProject();
+    const rows = createInitialH2Rows();
+    rows[0].h2 = { ...rows[0].h2!, vp: "0", t1Ms: "0", ringing: "continuous" };
+    project.groupsByTestItem[H2_FAMILY_ID] = [{ id: uid(), name: "Single-fault: U7", h2Condition: "single-fault", h2FaultDescription: "U7", sortOrder: 0, rows }];
+    const { container } = render(<Harness initial={project} />);
+    fireEvent.click(screen.getByRole("button", { name: "切換頁面" }));
+    expect(screen.getByRole("table", { name: "Annex H.2 計算結果" })).toBeTruthy();
+    expect(container.querySelector(".h2-curve-notice")).toBeNull();
+  });
+  it("keeps out-of-range values in the table without showing the repeated notices below it", () => {
+    const project = newProject();
+    const rows = createInitialH2Rows();
+    rows[0].h2 = { ...rows[0].h2!, vp: "0", t1Ms: "0", ringing: "continuous" };
+    project.groupsByTestItem[H2_FAMILY_ID] = [{ id: uid(), name: "Single-fault: U7", h2Condition: "single-fault", h2FaultDescription: "U7", sortOrder: 0, rows }];
+    const { container } = render(<Harness initial={project} />);
+    fireEvent.click(screen.getByRole("button", { name: "切換頁面" }));
+    expect(screen.getByRole("table", { name: "Annex H.2 計算結果" })).toBeTruthy();
+    expect(container.querySelector(".h2-curve-notice")).toBeNull();
+  });
   it("keeps three fixed locations, synchronizes the run name, and displays mapped results", () => {
     render(<Harness />);
     const dataTable = screen.getByRole("table", { name: "Annex H.2 測試資料" });
