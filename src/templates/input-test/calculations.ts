@@ -237,10 +237,10 @@ export function inputTestFuseNo(data: InputTestRowData, settings: InputTestSetti
   return data.fuseNoOverride ?? settings.commonFuseNo;
 }
 
-export function inputTestIFuse(data: InputTestRowData, settings: InputTestSettings, ratedCurrentA = data.iRatedA): string {
+export function inputTestIFuse(data: InputTestRowData, settings: InputTestSettings, currentDisplay = data.result?.currentDisplay ?? data.iA): string {
   if (!settings.considerFuse) return "--";
-  // Keep an explicit per-row override, otherwise mirror the effective rated current.
-  return data.iFuseOverrideA ?? ratedCurrentA;
+  // Keep an explicit per-row override, otherwise mirror the displayed measured current.
+  return data.iFuseOverrideA ?? currentDisplay;
 }
 
 const EDITABLE_COLUMNS = ["uV", "hz", "iA", "iRatedA", "pW", "ratedOutputW"] as const;

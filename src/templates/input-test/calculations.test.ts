@@ -151,14 +151,14 @@ describe("Annex B.2.5 verification calculations", () => {
     expect(effectiveInputTestRatedOutput(updated, 2, defaultInputTestSettings())).toBe("200");
   });
 
-  it("mirrors rated current when Fuse is enabled while preserving row overrides", () => {
+  it("mirrors measured current when Fuse is enabled while preserving row overrides", () => {
     const settings = { ...defaultInputTestSettings(), considerFuse: true, commonFuseNo: "F1" };
-    const data = { ...emptyInputTestData(), uV: "230", iA: "0.8", iRatedA: "1" };
+    const data = { ...emptyInputTestData(), uV: "230", iA: "0.724", iRatedA: "2.6" };
     expect(inputTestFuseNo(data, settings)).toBe("F1");
-    expect(inputTestIFuse(data, settings)).toBe("1");
-    expect(inputTestIFuse(data, { ...settings, commonFuseNo: "" })).toBe("1");
-    expect(inputTestIFuse({ ...data, iRatedA: "1.4" }, settings)).toBe("1.4");
-    expect(inputTestIFuse(data, settings, "2")).toBe("2");
+    expect(inputTestIFuse(data, settings)).toBe("0.724");
+    expect(inputTestIFuse(data, { ...settings, commonFuseNo: "" }, "724 mA")).toBe("724 mA");
+    expect(inputTestIFuse({ ...data, iRatedA: "1.4" }, settings)).toBe("0.724");
+    expect(inputTestIFuse(data, settings, "724 mA")).toBe("724 mA");
     expect(inputTestIFuse({ ...data, iFuseOverrideA: "1.2" }, settings)).toBe("1.2");
     expect(inputTestFuseNo({ ...data, fuseNoOverride: "F2" }, settings)).toBe("F2");
     expect(inputTestFuseNo({ ...data, uV: "" }, settings)).toBe("");
