@@ -110,8 +110,10 @@ describe("MainPageTemplate", () => {
     expect(screen.queryByText("模板待設計")).toBeNull();
   });
 
-  it("moves between selected test items with buttons and shortcuts without hijacking inputs", () => {
+  it("uses buttons and shortcuts to undo and redo test data without switching items", () => {
     const onSelectItem = vi.fn();
+    const onStepBack = vi.fn();
+    const onStepForward = vi.fn();
     const props = {
       projectName: "案件.iecproj", editions: ["2" as const], dirty: false,
       prepareForUpdate: vi.fn(async () => undefined),
@@ -119,19 +121,22 @@ describe("MainPageTemplate", () => {
       activeTab: "data" as const, secondarySidebar: <aside>資料組</aside>,
       onImport: vi.fn(), onCloseCase: vi.fn(), onReset: vi.fn(), onExport: vi.fn(),
       onExportWord: vi.fn(), canExportWord: false, onSelectItem,
+      canStepBack: true, canStepForward: true, onStepBack, onStepForward,
       onManageItems: vi.fn(), onTabChange: vi.fn(),
     };
     const view = render(<MainPageTemplate {...props}><input aria-label="測試輸入" /></MainPageTemplate>);
     fireEvent.click(screen.getByRole("button", { name: "上一步" }));
-    expect(onSelectItem).toHaveBeenLastCalledWith(TEST_CATALOG[0]);
+    expect(onStepBack).toHaveBeenCalledTimes(1);
     fireEvent.keyDown(document, { key: "ArrowDown", altKey: true });
-    expect(onSelectItem).toHaveBeenLastCalledWith(TEST_CATALOG[2]);
-    const calls = onSelectItem.mock.calls.length;
-    fireEvent.keyDown(screen.getByRole("textbox", { name: "測試輸入" }), { key: "ArrowDown", altKey: true });
-    expect(onSelectItem).toHaveBeenCalledTimes(calls);
-    view.rerender(<MainPageTemplate {...props} activeItem={TEST_CATALOG[0]}><input aria-label="測試輸入" /></MainPageTemplate>);
+    expect(onStepForward).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "測試輸入" }), { key: "ArrowUp", altKey: true });
+    expect(onStepBack).toHaveBeenCalledTimes(2);
+    expect(onSelectItem).not.toHaveBeenCalled();
+    view.rerender(<MainPageTemplate {...props} canStepBack={false}><input aria-label="測試輸入" /></MainPageTemplate>);
     expect(screen.getByRole("button", { name: "上一步" }).hasAttribute("disabled")).toBe(true);
-    view.rerender(<MainPageTemplate {...props} activeItem={TEST_CATALOG[2]}><input aria-label="測試輸入" /></MainPageTemplate>);
+    view.rerender(<MainPageTemplate {...props} canStepForward={false}><input aria-label="測試輸入" /></MainPageTemplate>);
     expect(screen.getByRole("button", { name: "下一步" }).hasAttribute("disabled")).toBe(true);
+    view.rerender(<MainPageTemplate {...props} activeTab="results"><input aria-label="測試輸入" /></MainPageTemplate>);
+    expect(screen.queryByRole("navigation", { name: "測試資料操作紀錄" })).toBeNull();
   });
 });

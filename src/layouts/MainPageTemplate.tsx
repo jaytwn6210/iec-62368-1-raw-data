@@ -29,6 +29,10 @@ export interface MainPageTemplateProps extends ProjectToolbarActionsProps {
   secondarySidebar: ReactNode;
   children: ReactNode;
   onSelectItem: (item: TestItemDefinition) => void;
+  canStepBack?: boolean;
+  canStepForward?: boolean;
+  onStepBack?: () => void;
+  onStepForward?: () => void;
   onManageItems: () => void;
   onTabChange: (tab: WorkspaceTab) => void;
 }
@@ -50,28 +54,29 @@ export function MainPageTemplate({
   onExportWord,
   canExportWord,
   onSelectItem,
+  canStepBack = false,
+  canStepForward = false,
+  onStepBack,
+  onStepForward,
   onManageItems,
   onTabChange,
 }: MainPageTemplateProps) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const activeIndex = testItems.findIndex((item) => item.id === activeItem?.id);
-  const previousItem = activeIndex > 0 ? testItems[activeIndex - 1] : undefined;
-  const nextItem = activeIndex >= 0 ? testItems[activeIndex + 1] : undefined;
-
   useEffect(() => {
     function handleStepShortcut(event: globalThis.KeyboardEvent) {
-      if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) return;
+      if (activeTab !== "data" || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) return;
       if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
       const target = event.target;
-      if (target instanceof Element && target.closest("input, textarea, select, [contenteditable], [role='dialog']")) return;
-      const destination = event.key === "ArrowUp" ? previousItem : nextItem;
-      if (!destination) return;
+      if (target instanceof Element && target.closest("[contenteditable], [role='dialog']")) return;
+      const available = event.key === "ArrowUp" ? canStepBack : canStepForward;
+      if (!available) return;
       event.preventDefault();
-      onSelectItem(destination);
+      if (event.key === "ArrowUp") onStepBack?.();
+      else onStepForward?.();
     }
     document.addEventListener("keydown", handleStepShortcut);
     return () => document.removeEventListener("keydown", handleStepShortcut);
-  }, [previousItem, nextItem, onSelectItem]);
+  }, [activeTab, canStepBack, canStepForward, onStepBack, onStepForward]);
 
   return <div className="main-page-template">
     <header className="topbar main-toolbar">
@@ -115,7 +120,7 @@ export function MainPageTemplate({
               <div className="breadcrumb"><span>測試項目</span><ChevronRight size={12} /><span>{activeItem.chapter}</span></div>
               <h1><span>{activeItem.code}</span>{activeItem.name}</h1>
             </div>
-            <div className="content-header-actions"><div className="header-tags"><Badge tone="warning">{activeItem.templateStatus === "layout_ready" ? "格式示範" : "示範規則"}</Badge>{activeItem.templateStatus === "awaiting_design" && <Badge tone="warning">模板待設計</Badge>}{activeItem.templateStatus === "layout_ready" && <Badge tone="warning">格式已建立／規則待提供</Badge>}<Badge tone="muted">{activeItem.sharingMode.replaceAll("_", " ")}</Badge></div><nav className="test-item-step-nav" aria-label="測試項目步驟"><Button className="button-ghost" disabled={!previousItem} aria-keyshortcuts="Alt+ArrowUp" title="上一步（Alt+↑）" onClick={() => previousItem && onSelectItem(previousItem)}><ChevronLeft size={15} />上一步</Button><Button className="button-ghost" disabled={!nextItem} aria-keyshortcuts="Alt+ArrowDown" title="下一步（Alt+↓）" onClick={() => nextItem && onSelectItem(nextItem)}>下一步<ChevronRight size={15} /></Button></nav></div>
+            <div className="content-header-actions"><div className="header-tags"><Badge tone="warning">{activeItem.templateStatus === "layout_ready" ? "格式示範" : "示範規則"}</Badge>{activeItem.templateStatus === "awaiting_design" && <Badge tone="warning">模板待設計</Badge>}{activeItem.templateStatus === "layout_ready" && <Badge tone="warning">格式已建立／規則待提供</Badge>}<Badge tone="muted">{activeItem.sharingMode.replaceAll("_", " ")}</Badge></div>{activeTab === "data" && <nav className="test-item-step-nav" aria-label="測試資料操作紀錄"><Button className="button-ghost" disabled={!canStepBack} aria-keyshortcuts="Alt+ArrowUp" title="復原上一筆測試資料操作（Alt+↑）" onClick={onStepBack}><ChevronLeft size={15} />上一步</Button><Button className="button-ghost" disabled={!canStepForward} aria-keyshortcuts="Alt+ArrowDown" title="重做已復原的測試資料操作（Alt+↓）" onClick={onStepForward}>下一步<ChevronRight size={15} /></Button></nav>}</div>
           </div>
           <div className="tabs" role="tablist" aria-label="測項工作區">
             {WORKSPACE_TABS.map((workspaceTab) => <button

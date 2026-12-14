@@ -57,6 +57,23 @@ describe("B.2.5 verification preview", () => {
     expect(project.groupsByTestItem["family-input-test-verification"][0].name).toBe("Test Run 1");
     expect(project.groupsByTestItem["family-input-test-verification"][0].rows).toHaveLength(8);
   });
+
+  it("undoes and redoes an input edit without leaving the current test data", async () => {
+    window.history.replaceState({}, "", "?preview=b.2.5");
+    try {
+      render(<App />);
+      const input = await screen.findByRole("textbox", { name: "第 1 行 uV" }) as HTMLInputElement;
+      fireEvent.change(input, { target: { value: "90" } });
+      expect(input.value).toBe("90");
+      fireEvent.click(screen.getByRole("button", { name: "上一步" }));
+      expect(input.value).toBe("");
+      fireEvent.keyDown(input, { key: "ArrowDown", altKey: true });
+      expect(input.value).toBe("90");
+      expect(screen.getByRole("tab", { name: "測試資料" }).getAttribute("aria-selected")).toBe("true");
+    } finally {
+      window.history.replaceState({}, "", "/");
+    }
+  });
 });
 
 describe("8.11 full-program preview", () => {

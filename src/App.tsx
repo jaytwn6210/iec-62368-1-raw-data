@@ -6,6 +6,7 @@ import { Archive, ChevronLeft, ChevronRight, Copy, FlaskConical, GripVertical, M
 import { getTestItemDefinition, LEGACY_TEST_CATALOG, TEST_CATALOG } from "./domain/catalog";
 import { dataFamilyId } from "./domain/catalog";
 import { audit, duplicateMeasurementGroup, newProject, previewProject, uid, type Edition, type MeasurementGroup, type ProjectState, type TestItemDefinition } from "./domain/model";
+import { emptyTestDataHistory, recordTestDataChange, stepTestDataHistory, testDataScope } from "./domain/test-data-history";
 import { deserializeProject, loadProject } from "./data/project-store";
 import { exportProjectFile, exportWordFile } from "./data/file-export";
 import { exportSealedProjectFile, writeUnlockedSealedFile } from "./data/file-export";
@@ -144,6 +145,7 @@ export function App() {
   const [unlockBusy, setUnlockBusy] = useState(false);
   const importRef = useRef<HTMLInputElement>(null);
   const projectRef = useRef(project);
+  const testDataHistoryRef = useRef(emptyTestDataHistory());
   const closeBusyRef = useRef(false);
   const plainSaveRef = useRef<Promise<unknown>>(Promise.resolve());
   const sealedWriteRef = useRef<Promise<unknown>>(Promise.resolve());
@@ -289,8 +291,33 @@ export function App() {
   }
 
   function update(mutator: (current: ProjectState) => ProjectState) {
-    setProject((current) => mutator(current));
+    const current = projectRef.current;
+    const next = mutator(current);
+    if (next === current) return;
+    if (view === "workspace" && tab === "data" && next.audit.at(-1)?.action !== "measurement.rows-initialized") {
+      const focused = document.activeElement;
+      const inputToken = focused instanceof HTMLInputElement && focused.type !== "checkbox" && focused.type !== "radio"
+        ? focused : focused instanceof HTMLTextAreaElement ? focused : undefined;
+      testDataHistoryRef.current = recordTestDataChange(testDataHistoryRef.current, current, next, inputToken);
+    } else if (current.groupsByTestItem !== next.groupsByTestItem || testDataScope(current) !== testDataScope(next)) {
+      testDataHistoryRef.current = emptyTestDataHistory();
+    }
+    projectRef.current = next;
+    setProject(next);
     setDirty(true);
+  }
+
+  function stepTestData(direction: "undo" | "redo") {
+    const focused = document.activeElement;
+    const input = focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement ? focused : null;
+    if (input) input.blur(); // Cancel a pending delayed jump before restoring the value.
+    const result = stepTestDataHistory(testDataHistoryRef.current, projectRef.current, direction);
+    if (!result) return;
+    testDataHistoryRef.current = result.history;
+    projectRef.current = result.project;
+    setProject(result.project);
+    setDirty(true);
+    if (input) window.setTimeout(() => { if (input.isConnected) input.focus(); }, 0);
   }
 
   async function resetCase() {
@@ -317,6 +344,7 @@ export function App() {
         window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
       }
       projectRef.current = next;
+      testDataHistoryRef.current = emptyTestDataHistory();
       setProject(next);
       setView("editions");
       setTab("data");
@@ -411,6 +439,7 @@ export function App() {
       sealedSessionRef.current = null;
       sourcePathRef.current = path;
       setProject(loaded);
+      testDataHistoryRef.current = emptyTestDataHistory();
       setView(loaded.selectedTestItemIds.length ? "workspace" : loaded.selectedEditions.length ? "items" : "editions");
       setDirty(false);
     } catch (error) {
@@ -429,6 +458,7 @@ export function App() {
       sealedSessionRef.current = { path: unlockRequest.path, envelope: unlocked.envelope, key: unlocked.key };
       sourcePathRef.current = null;
       setProject(loaded);
+      testDataHistoryRef.current = emptyTestDataHistory();
       setView(loaded.selectedTestItemIds.length ? "workspace" : loaded.selectedEditions.length ? "items" : "editions");
       setDirty(false);
       setUnlockRequest(null);
@@ -451,6 +481,7 @@ export function App() {
     const loaded = upgradeTemperatureResultRules(upgradeRackMountingRules(deserializeProject(raw)));
     sealedSessionRef.current = null;
     setProject(loaded);
+    testDataHistoryRef.current = emptyTestDataHistory();
     setRackEdition(loaded.selectedEditions[0] ?? "2");
     setView(loaded.selectedTestItemIds.length ? "workspace" : loaded.selectedEditions.length ? "items" : "editions");
     setDirty(true);
@@ -501,6 +532,10 @@ export function App() {
           secondarySidebar={<GroupSidebar project={project} activeItemId={activeItem?.id} groups={groups} update={update} />}
           {...toolbarActions}
           onSelectItem={(item) => update((state) => selectTestItem(state, item))}
+          canStepBack={testDataHistoryRef.current.scope === testDataScope(project) && testDataHistoryRef.current.undo.length > 0}
+          canStepForward={testDataHistoryRef.current.scope === testDataScope(project) && testDataHistoryRef.current.redo.length > 0}
+          onStepBack={() => stepTestData("undo")}
+          onStepForward={() => stepTestData("redo")}
           onManageItems={() => setView("items")}
           onTabChange={setTab}
         >
