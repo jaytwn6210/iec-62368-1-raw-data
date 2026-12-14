@@ -18,12 +18,12 @@ function DataHarness() {
     <output data-testid="stored-va">{project.groupsByTestItem["family-annex-q1"][0].powerSourceTables?.[0]?.rows[0]?.apparentPowerVa}</output></>;
 }
 
-function ResultHarness({ editions = ["2", "3", "4"], firstVolts = "3.3", firstLoad = "0", legacyTime, existingE2PowerLimit }: { editions?: Edition[]; firstVolts?: string; firstLoad?: string; legacyTime?: string; existingE2PowerLimit?: string }) {
+function ResultHarness({ editions = ["2", "3", "4"], firstVolts = "3.3", secondVolts = "3.2", firstLoad = "0", legacyTime, existingE2PowerLimit }: { editions?: Edition[]; firstVolts?: string; secondVolts?: string; firstLoad?: string; legacyTime?: string; existingE2PowerLimit?: string }) {
   const initial = newProject();
   initial.groupsByTestItem["family-annex-q1"] = [{ id: "run-1", name: "Test Run 1", sortOrder: 0, rows: [], powerSourceTables: [
     { id: "table-1", source: "LPS output", description: "Normal", q1E34TimeS: legacyTime, q1E2PowerLimitVa: existingE2PowerLimit, rows: [
       { id: "row-1", sequence: 1, voltsV: firstVolts, loadA: firstLoad, apparentPowerVa: "0" },
-      { id: "row-2", sequence: 2, voltsV: "3.2", loadA: "2", apparentPowerVa: "6.4" },
+      { id: "row-2", sequence: 2, voltsV: secondVolts, loadA: "2", apparentPowerVa: "6.4" },
     ] },
     { id: "table-2", source: "", description: "Short", rows: [
       { id: "row-3", sequence: 1, voltsV: "5", loadA: "0", apparentPowerVa: "0" },
@@ -85,6 +85,13 @@ describe("AnnexQ1Results", () => {
     expect([...e2[0].querySelectorAll("td")].slice(0, 7).map((cell) => cell.textContent)).toEqual(["LPS output", "Normal", "3.3", "2", "", "6.4", ""]);
     expect([...e2[1].querySelectorAll("td")].slice(0, 7).map((cell) => cell.textContent)).toEqual(["--", "Short", "5", "3", "", "14.7", ""]);
     expect(e34[0].textContent).toContain("6.4");
+  });
+
+  it("uses the largest nonzero measured voltage and leaves all-zero readings blank", () => {
+    const view = render(<ResultHarness firstVolts="0" secondVolts="3.2" />);
+    expect(view.container.querySelector(".annex-q1-e2-output tbody tr td:nth-child(3)")?.textContent).toBe("3.2");
+    view.rerender(<ResultHarness key="zero" firstVolts="0" secondVolts="0" />);
+    expect(view.container.querySelector(".annex-q1-e2-output tbody tr td:nth-child(3)")?.textContent).toBe("—");
   });
 
   it("uses the test-data VA display rule in both edition result tables", () => {

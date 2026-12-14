@@ -23,11 +23,11 @@ function resultLimitValue(table: Q1ResultTable, field: Q1LimitField): string {
   return table[field] ?? table.rows[0]?.[field] ?? DEFAULT_LIMITS[field];
 }
 
-function maximumDecimal(rows: MeasurementRow[], field: "voltsV" | "loadA"): string {
+function maximumDecimal(rows: MeasurementRow[], field: "voltsV" | "loadA", nonzero = false): string {
   let maximum: string | undefined;
   for (const row of rows) {
     const value = row[field]?.trim();
-    if (!value || !isDecimalInputValue(value)) continue;
+    if (!value || !isDecimalInputValue(value) || (nonzero && compareDecimalValues(value, "0") === 0)) continue;
     if (maximum === undefined || compareDecimalValues(value, maximum) > 0) maximum = value;
   }
   return maximum ?? "";
@@ -52,7 +52,7 @@ function exceedsLimit(measured: string, limit: string): boolean {
 }
 
 function evaluateResultRow(table: Q1ResultTable, withTime: boolean) {
-  const rawVolts = maximumDecimal(table.rows, "voltsV");
+  const rawVolts = maximumDecimal(table.rows, "voltsV", true);
   const rawCurrent = maximumDecimal(table.rows, "loadA");
   const volts = rawVolts ? formatPowerOutputNumber(rawVolts) : "";
   const current = rawCurrent ? formatPowerOutputNumber(rawCurrent) : "";

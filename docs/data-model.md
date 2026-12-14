@@ -24,11 +24,12 @@ Annex B.2.5 的次要 Test Run 以可選的 `fuseDefaultsInitialized` 標記是�
 
 Annex B.2.5 的 `InputTestResult` v2 另保存唯讀 `powerShiftDisplay`、`powerShiftEquivalentW` 與 shift 對 VA 的示範判定。來源 `pAcW`／`pDcOverrideW`、`effectivePowerW` 與完整精度 `vaExact` 均保留，結果頁 P (W) 依目前 Test Run 的整欄判定即時選用 shift 顯示值或原始 P；兩判定欄各有 FAIL 時顯示「數據不合理」並標紅，未完成判定時留空。舊版 v1 快照於開啟測項時依原始輸入重新計算，不覆寫來源欄位；schema version 維持 1。
 
+
 Annex H.2 在 `MeasurementGroup` 可選欄位保存 Normal／Single-fault 條件與故障說明，並同步更新 Test Run 名稱；Single-fault 顯示名稱包含冒號。每個 Test Run 固定三列 `MeasurementRow.h2`，只保存 Vdc、Vp、Vpp、t1、t2 原始輸入字串及響鈴形式；Location 用固定識別碼對應資料頁與結果頁名稱。IDC、IP、IPP 由各列電壓精確除以 5 即時推導，結果頁依共用數值顯示規則無條件進位（絕對值 ≥ 1 顯示三位有效數字；< 1 顯示兩位），後續欄位引用其顯示後數值；無輸入或無效輸入時結果為空白，不另存重複計算值。t1、t2 的原始毫秒值達 1000 時，結果頁改以秒顯示到小數第二位，下一位無條件進位；後續公式使用顯示值換算回的毫秒數。ITS1 取顯示後的 IP、IPP 與 t1 依三段公式即時計算；Normal 間歇性使用 Figure H.2 曲線，Normal 連續性使用 16 mA，Single-fault 使用 MAX(曲線, 20 mA)。判定使用按目前顯示規則處理後的 ITS1 與完整精度限制值；曲線適用範圍外暫不判定。超限警示只保存在目前執行期間的記憶體，不寫入快照。ITS2 依 `sqrt((t1/t2) × ITS1² + ((t2−t1)/t2) × (IDC²/3.75²))` 即時計算，輸入的 ITS1 與 IDC 均採顯示處理後的值；以顯示處理後 ITS2 對 Normal 16 mA／Single-fault 20 mA 判定，t2 必須大於 0 且 t2 ≥ t1 ≥ 0。響鈴形式未選時兩欄保持空白。這些欄位為向後相容的可選擴充，快照 schema version 維持 1。
 
 Annex Q.1 每組 `powerSourceTables` 保存一列彙總結果。E2 的 `q1E2CurrentLimitA`、`q1E2PowerLimitVa`，以及 E3／E4 共用的 `q1E34TimeS`、`q1E34CurrentLimitA`、`q1E34PowerLimitVa` 保存在表格層，保留原始輸入字串。舊版快照若將這些欄位保存在首筆量測列，結果頁仍會讀取。`q1E2ResultHidden` 與 `q1E34ResultHidden` 分別控制兩種結果表列的顯示，刪除結果列不移除量測表或量測資料；`q1ResultHidden` 僅供舊快照相容。這些可選欄位不覆蓋量測值，也不建立尚未核對的自動判定。
 
-Limit 欄位缺值時，E2 與 E3／E4 的 S Limit 在介面顯示預設值 `100`，兩者的 Isc Limit 顯示預設值 `8`；首次修改後保存使用者原始字串。使用者清空欄位會保存空字串，不重新套用預設值。E3／E4 Time 選單只供新輸入選擇 `5` 或 `60`，未選或舊快照的其他值以提示色顯示，選定後恢復白底；舊值仍顯示為「既有值」供改選。紅色提醒由即時量測值與目前顯示的 Limit 推導，不另存判定結果。
+Limit 欄位缺值時，E2 與 E3／E4 的 S Limit 在介面顯示預設值 `100`，兩者的 Isc Limit 顯示預設值 `8`；首次修改後保存使用者原始字串。使用者清空欄位會保存空字串，不重新套用預設值。E3／E4 Time 選單只供新輸入選擇 `5` 或 `60`，未選或舊快照的其他值以提示色顯示，選定後恢復白底；舊值仍顯示為「既有值」供改選。紅色提醒由即時量測值與目前顯示的 Limit 推導，不另存判定結果。Uoc Meas. 顯示同一來源表格所有非零 Volts (V) 的最大值；若沒有有效非零數值則留空。
 
 `src/domain/number-display.ts` 保留原有有效數格式，並新增 6.2.2 與 Annex Q.1 的區間進位格式：零顯示 `0`，至少 100 進位至整數，10 至未滿 100 進位並固定顯示一位小數，正值未滿 10 進位至兩位小數後去除尾端 0；進位跨至 10 或 100 時直接顯示整數。量測原始字串及完整精度 VA 保留，結果頁引用已處理的顯示值進行示範判定。
 
