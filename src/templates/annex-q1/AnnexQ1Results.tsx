@@ -23,11 +23,13 @@ function resultLimitValue(table: Q1ResultTable, field: Q1LimitField): string {
   return table[field] ?? table.rows[0]?.[field] ?? DEFAULT_LIMITS[field];
 }
 
-function maximumDecimal(rows: MeasurementRow[], field: "voltsV" | "loadA", nonzero = false): string {
+function maximumDecimal(rows: MeasurementRow[], field: "voltsV" | "loadA", requireNonzeroVolts = false): string {
   let maximum: string | undefined;
   for (const row of rows) {
+    const volts = row.voltsV?.trim();
+    if (requireNonzeroVolts && (!volts || !isDecimalInputValue(volts) || compareDecimalValues(volts, "0") === 0)) continue;
     const value = row[field]?.trim();
-    if (!value || !isDecimalInputValue(value) || (nonzero && compareDecimalValues(value, "0") === 0)) continue;
+    if (!value || !isDecimalInputValue(value)) continue;
     if (maximum === undefined || compareDecimalValues(value, maximum) > 0) maximum = value;
   }
   return maximum ?? "";
@@ -53,7 +55,7 @@ function exceedsLimit(measured: string, limit: string): boolean {
 
 function evaluateResultRow(table: Q1ResultTable, withTime: boolean) {
   const rawVolts = maximumDecimal(table.rows, "voltsV", true);
-  const rawCurrent = maximumDecimal(table.rows, "loadA");
+  const rawCurrent = maximumDecimal(table.rows, "loadA", true);
   const volts = rawVolts ? formatPowerOutputNumber(rawVolts) : "";
   const current = rawCurrent ? formatPowerOutputNumber(rawCurrent) : "";
   const power = maximumVa(table.rows);
@@ -178,6 +180,6 @@ export function AnnexQ1Results({ group, groups, activeItemId, selectedEditions, 
         </SequentialInputGroup>
       </PowerSourceOutputCard>}
     </div>
-    <p className="precision-note">每組 Output Circuit 顯示一列；Uoc、Isc Meas. 與 S Meas. 分別取該組 Volts、Load、VA 的最大有效值，依數值區間無條件進位顯示。Time 選擇 5 或 60 秒；E2 與 E3／E4 的 S Limit 預設 100，其餘 Limit 預設 8，均可修改。紅色表示顯示值超過目前限制。30 V &lt; Uoc ≤ 60 V 時顯示 150/Uoc 的 Isc 限值提醒。刪除結果列會保留量測資料；不可用於合規判定。</p>
+    <p className="precision-note">每組 Output Circuit 顯示一列；Uoc 取非零 Volts 最大值；Isc Meas. 只取同列 Volts 非零的 Load 最大值；S Meas. 取 VA 最大有效值，依數值區間無條件進位顯示。Time 選擇 5 或 60 秒；E2 與 E3／E4 的 S Limit 預設 100，其餘 Limit 預設 8，均可修改。紅色表示顯示值超過目前限制。30 V &lt; Uoc ≤ 60 V 時顯示 150/Uoc 的 Isc 限值提醒。刪除結果列會保留量測資料；不可用於合規判定。</p>
   </div>;
 }

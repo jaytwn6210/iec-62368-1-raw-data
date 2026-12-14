@@ -94,6 +94,15 @@ describe("AnnexQ1Results", () => {
     expect(view.container.querySelector(".annex-q1-e2-output tbody tr td:nth-child(3)")?.textContent).toBe("—");
   });
 
+  it("excludes zero-voltage rows when finding Isc Meas. in both edition tables", () => {
+    const view = render(<ResultHarness firstVolts="0.00" firstLoad="9" secondVolts="3.2" />);
+    expect(view.container.querySelector(".annex-q1-e2-output tbody tr td:nth-child(4)")?.textContent).toBe("2");
+    expect(view.container.querySelector(".annex-q1-e34-output tbody tr td:nth-child(5)")?.textContent).toBe("2");
+
+    view.rerender(<ResultHarness key="all-zero" firstVolts="0" secondVolts="0" firstLoad="9" />);
+    expect(view.container.querySelector(".annex-q1-e2-output tbody tr td:nth-child(4)")?.textContent).toBe("—");
+    expect(view.container.querySelector(".annex-q1-e34-output tbody tr td:nth-child(5)")?.textContent).toBe("—");
+  });
   it("uses the test-data VA display rule in both edition result tables", () => {
     const { container, rerender } = render(<ResultHarness firstVolts="60.50" firstLoad="1" />);
     expect(container.querySelector(".annex-q1-e2-output tbody tr td:nth-child(6)")?.textContent).toBe("60.5");
