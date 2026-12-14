@@ -151,11 +151,14 @@ describe("Annex B.2.5 verification calculations", () => {
     expect(effectiveInputTestRatedOutput(updated, 2, defaultInputTestSettings())).toBe("200");
   });
 
-  it("applies the common fuse only to rows with U and allows independent overrides", () => {
+  it("mirrors rated current when Fuse is enabled while preserving row overrides", () => {
     const settings = { ...defaultInputTestSettings(), considerFuse: true, commonFuseNo: "F1" };
-    const data = { ...emptyInputTestData(), uV: "230", iA: "0.8" };
+    const data = { ...emptyInputTestData(), uV: "230", iA: "0.8", iRatedA: "1" };
     expect(inputTestFuseNo(data, settings)).toBe("F1");
-    expect(inputTestIFuse(data, settings)).toBe("0.8");
+    expect(inputTestIFuse(data, settings)).toBe("1");
+    expect(inputTestIFuse(data, { ...settings, commonFuseNo: "" })).toBe("1");
+    expect(inputTestIFuse({ ...data, iRatedA: "1.4" }, settings)).toBe("1.4");
+    expect(inputTestIFuse(data, settings, "2")).toBe("2");
     expect(inputTestIFuse({ ...data, iFuseOverrideA: "1.2" }, settings)).toBe("1.2");
     expect(inputTestFuseNo({ ...data, fuseNoOverride: "F2" }, settings)).toBe("F2");
     expect(inputTestFuseNo({ ...data, uV: "" }, settings)).toBe("");

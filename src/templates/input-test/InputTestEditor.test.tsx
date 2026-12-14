@@ -467,7 +467,7 @@ describe("Annex B.2.5 verification pages", () => {
     fireEvent.click(screen.getByLabelText("考量 Fuse No & I fuse (A) 欄位"));
     fireEvent.change(screen.getByLabelText("共用 Fuse No"), { target: { value: "F1" } });
     expect((within(first as HTMLElement).getByLabelText("Test Run 1 第 1 行 Fuse No") as HTMLInputElement).value).toBe("F1");
-    expect((within(first as HTMLElement).getByLabelText("Test Run 1 第 1 行 I fuse (A)") as HTMLInputElement).value).toBe("1.2");
+    expect((within(first as HTMLElement).getByLabelText("Test Run 1 第 1 行 I fuse (A)") as HTMLInputElement).value).toBe("1");
     fireEvent.change(within(first as HTMLElement).getByLabelText("Test Run 1 第 1 行 I fuse (A)"), { target: { value: "1.5" } });
     fireEvent.click(screen.getByLabelText("考量 Fuse No & I fuse (A) 欄位"));
     fireEvent.click(screen.getByLabelText("考量 Fuse No & I fuse (A) 欄位"));
