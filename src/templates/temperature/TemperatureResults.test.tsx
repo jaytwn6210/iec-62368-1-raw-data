@@ -33,6 +33,15 @@ function renderResults(customer: "other" | "advantech", secondCondition = false,
 }
 
 describe("Temperature results table", () => {
+  it("omits accessible points and their reference rows for G.5.3.3", () => {
+    for (const customer of ["other", "advantech"] as const) {
+      const rows = renderResults(customer, false, false, false, "G.5.3.3 - Transformer overload");
+      expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(customer === "advantech"
+        ? ["Component A", "Tamb"] : ["Component A", "Tma", "Tamb"]);
+      cleanup();
+    }
+  });
+
   it("shows component and accessible rows for B.4 like other test names", () => {
     for (const customer of ["other", "advantech"] as const) {
       const rows = renderResults(customer, false, false, false, "B.4 - Single Fault condition");

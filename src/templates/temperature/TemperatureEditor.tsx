@@ -290,6 +290,7 @@ export function TemperatureResults({ project = newProject(), group, activeItemId
   const showRaw = settings.customer === "advantech";
   if (!data) return <div className="temp-panel temp-empty">尚無溫升資料。請至「測試資料」新增點位並匯入 PDF。</div>;
   const resultFormat = data.resultFormat ?? "default";
+  const hideAccessibleResults = /^G\.5\.3\.3(?:\s|$)/.test(group.name.trim());
   function changeResultFormat(format: "default" | "tuv-rh") {
     if (format === resultFormat) return;
     update((state) => audit({ ...state, groupsByTestItem: {
@@ -330,8 +331,8 @@ export function TemperatureResults({ project = newProject(), group, activeItemId
     {measuredRows("component")}
     {!showRaw && referenceRow("Tma", undefined, tma)}
     {referenceRow("Tamb", ambient, showRaw ? tma : undefined)}
-    {measuredRows("accessible")}
-    {!showRaw && referenceRow("Tamb (shift to 25°C)", undefined, accessibleTarget)}
-    {referenceRow("Tamb", ambient, showRaw ? accessibleTarget : undefined)}
+    {!hideAccessibleResults && measuredRows("accessible")}
+    {!hideAccessibleResults && !showRaw && referenceRow("Tamb (shift to 25°C)", undefined, accessibleTarget)}
+    {!hideAccessibleResults && referenceRow("Tamb", ambient, showRaw ? accessibleTarget : undefined)}
   </tbody></table></div></div>;
 }
