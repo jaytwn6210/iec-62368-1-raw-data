@@ -3,7 +3,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { SequentialInput, SequentialInputGroup, isDecimalInputValue } from "../../components/SequentialInput";
 import { Badge, Button } from "../../components/ui";
 import { getTestItemDefinition } from "../../domain/catalog";
-import { formatPowerOutputNumber } from "../../domain/number-display";
+import { formatPowerOutputNumber, formatPowerOutputWatts } from "../../domain/number-display";
 import { audit } from "../../domain/model";
 import type { MeasurementRow, PowerSourceTable } from "../../domain/model";
 import type { TemplateEditorProps } from "../types";
@@ -156,8 +156,9 @@ export function PowerSourceCircuitResults({ group, groups, activeItemId, selecte
           </tr></thead>
           {tables.map((table) => {
             const maximum = findMaximumPowerSourceRow(table.rows);
-            const power = maximum ? formatPowerOutputNumber(maximum.exactVa) : "";
-            const time = power ? powerSourceTimeSeconds(power) : undefined;
+            const powerForRules = maximum ? formatPowerOutputNumber(maximum.exactVa) : "";
+            const power = maximum ? formatPowerOutputWatts(maximum.exactVa) : "";
+            const time = powerForRules ? powerSourceTimeSeconds(powerForRules) : undefined;
             const result = (column: 3 | 5, value: string) => !maximum ? "—" : time === column ? value : "--";
             const volts = maximum?.row.voltsV?.trim() ? formatPowerOutputNumber(maximum.row.voltsV) : "—";
             const load = maximum?.row.loadA?.trim() ? formatPowerOutputNumber(maximum.row.loadA) : "—";
@@ -165,7 +166,7 @@ export function PowerSourceCircuitResults({ group, groups, activeItemId, selecte
               <tr>
                 <td rowSpan={3}>{table.source.trim() || "--"}</td><td rowSpan={3}>{table.description.trim() || "—"}</td>
                 <th scope="row">Power (W)</th><td className="power-source-output-value">{result(3, power)}</td><td className="power-source-output-value">{result(5, power)}</td>
-                <td className="power-source-output-value" rowSpan={3}>{power ? classifyPowerSourceVa(power) : "—"}</td>
+                <td className="power-source-output-value" rowSpan={3}>{powerForRules ? classifyPowerSourceVa(powerForRules) : "—"}</td>
               </tr>
               <tr><th scope="row">V<sub>A</sub> (V)</th><td className="power-source-output-value">{result(3, volts)}</td><td className="power-source-output-value">{result(5, volts)}</td></tr>
               <tr><th scope="row">I<sub>A</sub> (A)</th><td className="power-source-output-value">{result(3, load)}</td><td className="power-source-output-value">{result(5, load)}</td></tr>
@@ -181,12 +182,13 @@ export function PowerSourceCircuitResults({ group, groups, activeItemId, selecte
           </tr></thead>
           <tbody>{tables.map((table) => {
             const maximum = findMaximumPowerSourceRow(table.rows);
-            const power = maximum ? formatPowerOutputNumber(maximum.exactVa) : "";
+            const powerForRules = maximum ? formatPowerOutputNumber(maximum.exactVa) : "";
+            const power = maximum ? formatPowerOutputWatts(maximum.exactVa) : "";
             return <tr key={table.id}>
               <td>{table.source.trim() || "--"}</td><td>{table.description.trim() || "—"}</td>
               <td className="power-source-output-value">{maximum?.row.voltsV?.trim() ? formatPowerOutputNumber(maximum.row.voltsV) : "—"}</td><td className="power-source-output-value">{maximum?.row.loadA?.trim() ? formatPowerOutputNumber(maximum.row.loadA) : "—"}</td>
-              <td className="power-source-output-value">{power || "—"}</td><td className="power-source-output-value">{power ? powerSourceTimeSeconds(power) : "—"}</td>
-              <td className="power-source-output-value">{power ? classifyPowerSourceVa(power) : "—"}</td>
+              <td className="power-source-output-value">{power || "—"}</td><td className="power-source-output-value">{powerForRules ? powerSourceTimeSeconds(powerForRules) : "—"}</td>
+              <td className="power-source-output-value">{powerForRules ? classifyPowerSourceVa(powerForRules) : "—"}</td>
             </tr>;
           })}</tbody>
         </table>

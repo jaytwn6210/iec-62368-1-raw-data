@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDisplayNumber, formatPowerOutputNumber } from "./number-display";
+import { formatDisplayNumber, formatPowerOutputNumber, formatPowerOutputWatts } from "./number-display";
 
 describe("shared numeric display", () => {
   it.each([
@@ -33,5 +33,15 @@ describe("power output magnitude display", () => {
     ["", ""], ["bad", "bad"], ["--", "--"],
   ])("ceil-displays %s as %s", (input, expected) => {
     expect(formatPowerOutputNumber(input)).toBe(expected);
+  });
+});
+
+describe("result power in watts or kilowatts", () => {
+  it.each([
+    ["999", "999"], ["1000", "1 kW"], ["1111", "1.12 kW"],
+    ["1110", "1.11 kW"], ["1100", "1.1 kW"], ["1000.001", "1.01 kW"],
+    ["", ""], ["bad", "bad"],
+  ])("formats %s as %s", (raw, expected) => {
+    expect(formatPowerOutputWatts(raw)).toBe(expected);
   });
 });

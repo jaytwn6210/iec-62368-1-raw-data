@@ -44,6 +44,15 @@ export function formatPowerOutputNumber(raw: string): string {
   return trimmedFraction ? `${whole}.${trimmedFraction}` : whole.toString();
 }
 
+/** Show result-table power in kW from 1000 W upward, ceiling to two decimal places. */
+export function formatPowerOutputWatts(raw: string): string {
+  const value = parseExactNumber(raw);
+  if (!value || value.numerator < 1000n * value.denominator) return formatPowerOutputNumber(raw);
+  const hundredths = ceilDiv(value.numerator * 100n, value.denominator * 1000n);
+  const fraction = (hundredths % 100n).toString().padStart(2, "0").replace(/0+$/, "");
+  return `${hundredths / 100n}${fraction ? `.${fraction}` : ""} kW`;
+}
+
 function ceilDiv(numerator: bigint, denominator: bigint): bigint {
   return (numerator + denominator - 1n) / denominator;
 }

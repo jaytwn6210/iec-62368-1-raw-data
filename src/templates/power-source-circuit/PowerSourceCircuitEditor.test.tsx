@@ -194,6 +194,20 @@ describe("PowerSourceCircuitEditor", () => {
     expect(e34.map((row) => row.querySelectorAll("td")[6].textContent)).toEqual(["PS1", "PS2", "PS3"]);
   });
 
+  it("shows kilowatts in both result power columns without changing time or classification", () => {
+    const group = { ...resultGroup, powerSourceTables: [{ id: "table-kw", source: "Source kW", description: "Normal", rows: [
+      { id: "row-kw", sequence: 1, voltsV: "1111", loadA: "1", apparentPowerVa: "1111" },
+    ] }] };
+    const { container } = render(<PowerSourceCircuitResults group={group} activeItemId="family-power-source-circuit-classification" selectedEditions={["2", "3", "4"]} update={vi.fn()} />);
+    const e2 = container.querySelector(".power-source-e2-output tbody tr")!;
+    expect(e2.querySelectorAll("td")[3].textContent).toBe("1.12 kW");
+    expect(e2.querySelectorAll("td")[4].textContent).toBe("PS3");
+    const e34 = container.querySelector(".power-source-e34-output tbody tr")!;
+    expect(e34.querySelectorAll("td")[4].textContent).toBe("1.12 kW");
+    expect(e34.querySelectorAll("td")[5].textContent).toBe("5");
+    expect(e34.querySelectorAll("td")[6].textContent).toBe("PS3");
+  });
+
   it("leaves derived fields blank when no valid VA exists", () => {
     const group = { ...resultGroup, powerSourceTables: [{ id: "table-1", source: "Input", description: "Normal", rows: [{ id: "row-1", sequence: 1, voltsV: "bad", loadA: "2" }] }] };
     const { container } = render(<PowerSourceCircuitResults group={group} activeItemId="family-power-source-circuit-classification" selectedEditions={["2", "3"]} update={vi.fn()} />);
